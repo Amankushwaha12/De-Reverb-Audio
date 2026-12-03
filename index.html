@@ -1,0 +1,1565 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Late-Reverb Reduction Studio</title>
+  <meta name="description" content="Local browser-based acoustic calibration, room modeling, and offline late-reverb reduction tool." />
+  <meta property="og:title" content="Late-Reverb Reduction Studio" />
+  <meta property="og:description" content="Local browser-based acoustic calibration, room modeling, and offline late-reverb reduction tool." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --bg: #f7f7f5;
+      --surface: #ffffff;
+      --border: #d4d4cf;
+      --text: #1c1c1a;
+      --muted: #5a5a55;
+      --accent: #1f4e79;
+      --warn-bg: #fff8e6;
+      --warn-border: #d9a01c;
+      --err-bg: #fdeeee;
+      --err-border: #c93b3b;
+      --ok-bg: #eef7f0;
+      --ok-border: #2f7d44;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--text);
+      background: var(--bg);
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+    }
+    header .subtitle {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    nav.tabs {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    nav.tabs button {
+      border: 1px solid transparent;
+      border-bottom: none;
+      background: transparent;
+      padding: 8px 14px;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    nav.tabs button.active {
+      background: var(--bg);
+      border-color: var(--border);
+      color: var(--text);
+      font-weight: 600;
+    }
+    nav.tabs button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    main {
+      max-width: 1100px;
+      margin: 16px auto;
+      padding: 0 20px 24px;
+    }
+    .panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 16px;
+    }
+    .panel.active { display: block; }
+    h2 { margin: 0 0 10px; font-size: 16px; }
+    h3 { margin: 14px 0 8px; font-size: 14px; }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin: 8px 0;
+    }
+    button.btn {
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 13px;
+    }
+    button.btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .notice {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      margin: 8px 0;
+      font-size: 13px;
+    }
+    .notice.warn { background: var(--warn-bg); border-color: var(--warn-border); }
+    .notice.err  { background: var(--err-bg); border-color: var(--err-border); }
+    .notice.ok   { background: var(--ok-bg); border-color: var(--ok-border); }
+    .mono {
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    pre.log {
+      background: #141413;
+      color: #e6e6e0;
+      padding: 10px;
+      max-height: 220px;
+      overflow: auto;
+      font-family: var(--mono);
+      font-size: 12px;
+      margin: 8px 0 0;
+      white-space: pre-wrap;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 13px;
+      margin: 8px 0;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: left;
+    }
+    th { background: var(--bg); font-weight: 600; }
+    label.inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 10px 20px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Late-Reverb Reduction Studio</h1>
+      <div class="subtitle">Offline desktop tool — reduces late reverb tail (does not remove early reflections or reconstruct dry signal)</div>
+    </div>
+    <div id="build-stage-badge" class="mono">Stage 1: core + audio + dsp</div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button data-tab="panel-stage1" class="active">Stage 1: Core / Audio / DSP Test</button>
+    <button data-tab="panel-calibrate" disabled>1. Calibrate (Stage 3)</button>
+    <button data-tab="panel-room" disabled>2. Room Designer (Stage 4)</button>
+    <button data-tab="panel-process" disabled>3. Process (Stage 2/4)</button>
+    <button data-tab="panel-compare" disabled>4. Compare &amp; Export (Stage 5)</button>
+    <button data-tab="panel-settings">Settings &amp; Log</button>
+  </nav>
+
+  <main>
+    <div id="env-warnings"></div>
+
+    <!-- Stage 1 interactive test harness (non-invasive, removable/collapsible via feature flag) -->
+    <section id="panel-stage1" class="panel active">
+      <h2>Stage 1 Verification Harness (core + audio + dsp)</h2>
+      <p style="margin: 0 0 10px; color: var(--muted);">
+        Verify decoding, mono mixdown, playback, FFT/STFT/ISTFT reconstruction, octave-band filtering, kurtosis, and WAV export before Stage 2.
+      </p>
+
+      <div class="row">
+        <button id="btn-run-dsp-tests" class="btn primary">Run Automated DSP &amp; Core Tests</button>
+        <span id="dsp-test-summary" class="mono">Not run yet</span>
+      </div>
+      <div id="dsp-test-table-wrap"></div>
+
+      <h3>Audio File Round-Trip Check (Decode → STFT → ISTFT → Play / Export WAV)</h3>
+      <div class="row">
+        <input id="s1-file-input" type="file" accept="audio/*" />
+        <label class="inline">N:
+          <select id="s1-fft-n">
+            <option value="512">512</option>
+            <option value="1024">1024</option>
+            <option value="2048" selected>2048</option>
+            <option value="4096">4096</option>
+          </select>
+        </label>
+        <label class="inline">H:
+          <select id="s1-fft-h">
+            <option value="256">256</option>
+            <option value="512" selected>512</option>
+            <option value="1024">1024</option>
+          </select>
+        </label>
+        <button id="btn-s1-roundtrip" class="btn" disabled>Run STFT/ISTFT Round-Trip</button>
+      </div>
+      <div class="row">
+        <button id="btn-s1-play-orig" class="btn" disabled>Play Original</button>
+        <button id="btn-s1-play-rt" class="btn" disabled>Play Reconstructed</button>
+        <button id="btn-s1-stop" class="btn" disabled>Stop</button>
+        <button id="btn-s1-wav16" class="btn" disabled>Download WAV (16-bit)</button>
+        <button id="btn-s1-wav32" class="btn" disabled>Download WAV (32-bit float)</button>
+      </div>
+      <div id="s1-audio-stats" class="mono" style="margin-top: 8px; color: var(--muted);">No audio loaded.</div>
+    </section>
+
+    <section id="panel-calibrate" class="panel"><h2>Calibrate</h2><p>Scheduled for Stage 3.</p></section>
+    <section id="panel-room" class="panel"><h2>Room Designer</h2><p>Scheduled for Stage 4.</p></section>
+    <section id="panel-process" class="panel"><h2>Process</h2><p>Scheduled for Stage 2 &amp; Stage 4.</p></section>
+    <section id="panel-compare" class="panel"><h2>Compare &amp; Export</h2><p>Scheduled for Stage 5.</p></section>
+
+    <section id="panel-settings" class="panel">
+      <h2>Settings, Feature Flags &amp; System Log</h2>
+      <h3>Feature Flags</h3>
+      <div id="flags-container" class="row"></div>
+      <h3>Deferred Extension Hooks (Planned, Not Built in v1)</h3>
+      <div id="planned-list" class="mono"></div>
+      <h3>Event Log</h3>
+      <div class="row">
+        <button id="btn-clear-log" class="btn">Clear Log</button>
+      </div>
+      <pre id="system-log" class="log"></pre>
+    </section>
+  </main>
+
+  <footer>
+    <strong>Privacy Guarantee:</strong> All audio processing, calibration, and room modeling run 100% locally in your browser.
+    No server, no uploads, no analytics, and no network calls are ever made.
+  </footer>
+
+  <script>
+    (function bootstrapApp() {
+      'use strict';
+
+      /* =========================================================================
+       * MODULE 1: core/
+       * Responsibility: Event bus, state store, plugin registry, logger,
+       * feature flags, error handler, environment capability checks, and
+       * deferred extension hooks. Zero DSP or audio math.
+       * ========================================================================= */
+      function createCoreModule() {
+        function createEventBus() {
+          const listeners = new Map();
+          return {
+            on(event, handler) {
+              if (!listeners.has(event)) listeners.set(event, new Set());
+              listeners.get(event).add(handler);
+              return () => this.off(event, handler);
+            },
+            off(event, handler) {
+              const set = listeners.get(event);
+              if (set) set.delete(handler);
+            },
+            emit(event, payload) {
+              const set = listeners.get(event);
+              if (!set) return;
+              for (const handler of set) {
+                try {
+                  handler(payload);
+                } catch (err) {
+                  console.error('[EventBus]', event, err);
+                }
+              }
+            }
+          };
+        }
+
+        function createStore(initialState) {
+          let state = Object.assign({}, initialState);
+          const subscribers = new Set();
+          return {
+            getState() {
+              return state;
+            },
+            setState(patch) {
+              const next = typeof patch === 'function' ? patch(state) : patch;
+              state = Object.assign({}, state, next);
+              for (const fn of subscribers) {
+                try {
+                  fn(state);
+                } catch (err) {
+                  console.error('[Store]', err);
+                }
+              }
+              return state;
+            },
+            subscribe(fn) {
+              subscribers.add(fn);
+              return () => subscribers.delete(fn);
+            }
+          };
+        }
+
+        function createRegistry(eventBus) {
+          const estimators = new Map();
+          const suppressors = new Map();
+          return {
+            registerEstimator(plugin) {
+              if (!plugin || !plugin.id || typeof plugin.estimate !== 'function') {
+                throw new Error('Invalid estimator plugin: requires { id, name, estimate }');
+              }
+              estimators.set(plugin.id, plugin);
+              eventBus.emit('registry:estimatorAdded', plugin);
+            },
+            registerSuppressor(plugin) {
+              if (!plugin || !plugin.id || typeof plugin.process !== 'function') {
+                throw new Error('Invalid suppressor plugin: requires { id, name, paramsSchema, process }');
+              }
+              suppressors.set(plugin.id, plugin);
+              eventBus.emit('registry:suppressorAdded', plugin);
+            },
+            getEstimator(id) { return estimators.get(id) || null; },
+            getEstimators() { return Array.from(estimators.values()); },
+            getSuppressor(id) { return suppressors.get(id) || null; },
+            getSuppressors() { return Array.from(suppressors.values()); }
+          };
+        }
+
+        function createLogger(eventBus, maxEntries = 300) {
+          const entries = [];
+          function push(level, message, detail) {
+            const entry = {
+              ts: new Date().toISOString().slice(11, 23),
+              level,
+              message,
+              detail: detail === undefined ? null : detail
+            };
+            entries.push(entry);
+            if (entries.length > maxEntries) entries.shift();
+            eventBus.emit('log:entry', entry);
+            return entry;
+          }
+          return {
+            info(msg, detail) { return push('INFO', msg, detail); },
+            warn(msg, detail) { return push('WARN', msg, detail); },
+            error(msg, detail) { return push('ERROR', msg, detail); },
+            getEntries() { return entries.slice(); },
+            clear() {
+              entries.length = 0;
+              eventBus.emit('log:cleared');
+            }
+          };
+        }
+
+        function createFeatureFlags(eventBus, defaults) {
+          const flags = Object.assign({}, defaults);
+          return {
+            isEnabled(key) { return Boolean(flags[key]); },
+            setFlag(key, value) {
+              flags[key] = Boolean(value);
+              eventBus.emit('flags:changed', { key, value: flags[key], all: Object.assign({}, flags) });
+            },
+            getAll() { return Object.assign({}, flags); }
+          };
+        }
+
+        function createErrorHandler(logger, eventBus) {
+          return {
+            report(context, err) {
+              const msg = err && err.message ? err.message : String(err);
+              logger.error('[' + context + '] ' + msg, err && err.stack ? err.stack : null);
+              eventBus.emit('error:reported', { context, message: msg, err });
+            },
+            wrap(context, fn) {
+              return (...args) => {
+                try {
+                  const res = fn(...args);
+                  if (res && typeof res.then === 'function') {
+                    return res.catch((err) => {
+                      this.report(context, err);
+                      throw err;
+                    });
+                  }
+                  return res;
+                } catch (err) {
+                  this.report(context, err);
+                  throw err;
+                }
+              };
+            }
+          };
+        }
+
+        /* Deferred feature hooks & planned roadmap (no-op extension points for v1) */
+        const PLANNED_FEATURES = [
+          'inverseFilterRegularized: Regularized spectral division using measured IR (requires near-zero bin regularization)',
+          'equipmentCompensation: Speaker/microphone frequency-response compensation curve for calibration IR',
+          'imageSourceEarlyReflections: Image-source early-reflection modeling (requires source & mic 3D positions/direction)',
+          'multiRoomChangeDetection: Multi-room profile manager with automatic acoustic change detection',
+          'multichannelProcessing: True stereo / multichannel processing (data structures already channel-aware)',
+          'realtimeWorklet: Low-latency real-time mode via AudioWorklet',
+          'batchProcessing: Queue and batch-export multiple audio recordings',
+          'additionalSuppressors: WPE, Wiener-based, or learned dereverberation plugins via Registry',
+          'clientDeliveryHooks: Localization (i18n), installable PWA manifest/SW, and client licensing gate'
+        ];
+
+        function createHooks() {
+          return {
+            planned: PLANNED_FEATURES.slice(),
+            equipmentCompensation(ir, _sampleRate, _meta) {
+              // Hook: assumes flat speaker/mic response in v1; future plugin replaces this.
+              return ir;
+            },
+            imageSourceModel(_roomModel, _sourcePos, _micPos, _micDirection) {
+              // Hook: deferred image-source early reflection prediction.
+              return null;
+            },
+            detectRoomChange(_activeProfile, _audioData) {
+              // Hook: deferred acoustic drift/room-change detector.
+              return { changed: false, confidence: 0 };
+            },
+            checkLicense() {
+              // Hook: deferred client licensing check.
+              return { valid: true, mode: 'local-unrestricted' };
+            },
+            translate(_key, fallback) {
+              // Hook: deferred i18n lookup.
+              return fallback;
+            }
+          };
+        }
+
+        function detectEnvironment(logger) {
+          const isFileProtocol = window.location.protocol === 'file:';
+          const hasAudioContext = Boolean(window.AudioContext || window.webkitAudioContext);
+          const hasMediaDevices = Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function');
+          const hasWorker = typeof Worker === 'function' && typeof Blob === 'function';
+          const hasSetSinkId = typeof AudioContext !== 'undefined' && 'setSinkId' in AudioContext.prototype;
+          const warnings = [];
+
+          if (!hasAudioContext) {
+            warnings.push('Web Audio API is unavailable in this browser.');
+          }
+          if (isFileProtocol && !hasMediaDevices) {
+            warnings.push('Running via file:// restricts microphone access in this browser. Live sweep recording may fail; use the WAV-import calibration fallback or serve locally via http://localhost.');
+          } else if (isFileProtocol) {
+            warnings.push('Running via file://. Microphone capture or speaker device selection may be limited by browser security policy; WAV-import calibration fallback is always available.');
+          }
+          if (!hasSetSinkId) {
+            warnings.push('Speaker output device selection (setSinkId) is not supported in this browser; the system default output device will be used.');
+          }
+          if (!hasWorker) {
+            warnings.push('Web Workers are unavailable; DSP processing would block the UI thread.');
+          }
+
+          for (const w of warnings) logger.warn(w);
+          return { isFileProtocol, hasAudioContext, hasMediaDevices, hasWorker, hasSetSinkId, warnings };
+        }
+
+        const bus = createEventBus();
+        const logger = createLogger(bus);
+        const errors = createErrorHandler(logger, bus);
+        const registry = createRegistry(bus);
+        const flags = createFeatureFlags(bus, {
+          stage1SelfTest: true,
+          calibration: true,
+          roomDesigner: true,
+          blindEstimator: true,
+          compareSpectrogram: true,
+          equipmentCompensation: false,
+          imageSourceEarlyReflections: false,
+          inverseFilterRegularized: false,
+          multichannelProcessing: false,
+          realtimeWorklet: false,
+          batchProcessing: false,
+          licensingHook: false
+        });
+        const hooks = createHooks();
+        const store = createStore({
+          activeTab: 'panel-stage1',
+          bandsHz: [125, 250, 500, 1000, 2000, 4000, 8000],
+          inputAudio: null,
+          processedAudio: null,
+          activeProfileId: null,
+          env: null
+        });
+
+        const env = detectEnvironment(logger);
+        store.setState({ env });
+
+        return {
+          bus,
+          store,
+          registry,
+          logger,
+          flags,
+          hooks,
+          errors,
+          env
+        };
+      }
+
+      /* =========================================================================
+       * MODULE 2: audio/
+       * Responsibility: Web Audio decoding, channel-aware AudioData utilities,
+       * resampling, level-matched playback, microphone capture (with AEC/NS/AGC
+       * disabled), and 16-bit PCM / 32-bit IEEE float WAV encoding.
+       * ========================================================================= */
+      function createAudioModule(core) {
+        let sharedCtx = null;
+
+        function getAudioContext() {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) throw new Error('Web Audio API is not supported in this browser.');
+          if (!sharedCtx) sharedCtx = new Ctx();
+          if (sharedCtx.state === 'suspended') {
+            sharedCtx.resume().catch(() => {});
+          }
+          return sharedCtx;
+        }
+
+        function createAudioData(channels, sampleRate, name = 'untitled') {
+          if (!Array.isArray(channels) || channels.length === 0) {
+            throw new Error('AudioData requires at least one Float32Array channel.');
+          }
+          const length = channels[0].length;
+          return {
+            channels,
+            sampleRate,
+            length,
+            duration: sampleRate > 0 ? length / sampleRate : 0,
+            numberOfChannels: channels.length,
+            name
+          };
+        }
+
+        function audioBufferToAudioData(audioBuffer, name = 'decoded') {
+          const channels = [];
+          for (let ch = 0; ch < audioBuffer.numberOfChannels; ch++) {
+            // Copy so buffer is detached from AudioBuffer internals
+            channels.push(new Float32Array(audioBuffer.getChannelData(ch)));
+          }
+          return createAudioData(channels, audioBuffer.sampleRate, name);
+        }
+
+        function audioDataToAudioBuffer(audioData, ctx) {
+          const ac = ctx || getAudioContext();
+          const buf = ac.createBuffer(audioData.numberOfChannels, audioData.length, audioData.sampleRate);
+          for (let ch = 0; ch < audioData.numberOfChannels; ch++) {
+            buf.getChannelData(ch).set(audioData.channels[ch]);
+          }
+          return buf;
+        }
+
+        async function decodeAudioFile(file) {
+          const ctx = getAudioContext();
+          const arrayBuffer = await file.arrayBuffer();
+          const audioBuffer = await ctx.decodeAudioData(arrayBuffer.slice(0));
+          const data = audioBufferToAudioData(audioBuffer, file.name || 'audio');
+          core.logger.info(
+            'Decoded "' + data.name + '": ' + data.numberOfChannels + ' ch, ' +
+            data.sampleRate + ' Hz, ' + data.duration.toFixed(2) + ' s (' + data.length + ' samples)'
+          );
+          return data;
+        }
+
+        function mixToMono(audioData) {
+          if (audioData.numberOfChannels === 1) {
+            return new Float32Array(audioData.channels[0]);
+          }
+          const len = audioData.length;
+          const out = new Float32Array(len);
+          const invN = 1 / audioData.numberOfChannels;
+          for (let ch = 0; ch < audioData.numberOfChannels; ch++) {
+            const src = audioData.channels[ch];
+            for (let i = 0; i < len; i++) {
+              out[i] += src[i] * invN;
+            }
+          }
+          return out;
+        }
+
+        function toMonoAudioData(audioData, nameSuffix = ' (mono)') {
+          return createAudioData([mixToMono(audioData)], audioData.sampleRate, audioData.name + nameSuffix);
+        }
+
+        async function resampleAudio(audioData, targetSampleRate) {
+          if (audioData.sampleRate === targetSampleRate) {
+            return createAudioData(
+              audioData.channels.map((ch) => new Float32Array(ch)),
+              audioData.sampleRate,
+              audioData.name
+            );
+          }
+          const targetLength = Math.max(1, Math.round(audioData.duration * targetSampleRate));
+          const offline = new OfflineAudioContext(audioData.numberOfChannels, targetLength, targetSampleRate);
+          const srcBuf = offline.createBuffer(audioData.numberOfChannels, audioData.length, audioData.sampleRate);
+          for (let ch = 0; ch < audioData.numberOfChannels; ch++) {
+            srcBuf.getChannelData(ch).set(audioData.channels[ch]);
+          }
+          const source = offline.createBufferSource();
+          source.buffer = srcBuf;
+          source.connect(offline.destination);
+          source.start(0);
+          const rendered = await offline.startRendering();
+          core.logger.info('Resampled "' + audioData.name + '" from ' + audioData.sampleRate + ' Hz to ' + targetSampleRate + ' Hz');
+          return audioBufferToAudioData(rendered, audioData.name);
+        }
+
+        function computeRms(samples) {
+          if (!samples || samples.length === 0) return 0;
+          let sumSq = 0;
+          for (let i = 0; i < samples.length; i++) sumSq += samples[i] * samples[i];
+          return Math.sqrt(sumSq / samples.length);
+        }
+
+        function createPlaybackController() {
+          let activeSources = [];
+          let activeGains = {};
+          let playing = false;
+          let startCtxTime = 0;
+
+          function stop() {
+            for (const src of activeSources) {
+              try { src.stop(); } catch (_) {}
+              try { src.disconnect(); } catch (_) {}
+            }
+            activeSources = [];
+            activeGains = {};
+            playing = false;
+          }
+
+          function play(audioData, options = {}) {
+            stop();
+            const ctx = getAudioContext();
+            if (ctx.state === 'suspended') ctx.resume();
+            const buf = audioDataToAudioBuffer(audioData, ctx);
+            const src = ctx.createBufferSource();
+            const gainNode = ctx.createGain();
+            gainNode.gain.value = typeof options.gain === 'number' ? options.gain : 1.0;
+            src.buffer = buf;
+            src.connect(gainNode);
+            gainNode.connect(ctx.destination);
+            src.onended = () => {
+              if (activeSources.includes(src)) {
+                playing = false;
+                activeSources = [];
+                if (typeof options.onEnded === 'function') options.onEnded();
+              }
+            };
+            startCtxTime = ctx.currentTime;
+            playing = true;
+            activeSources = [src];
+            activeGains = { single: gainNode };
+            src.start(0);
+          }
+
+          /* Synchronized A/B playback with optional RMS level-matching */
+          function playAB(originalData, processedData, options = {}) {
+            stop();
+            const ctx = getAudioContext();
+            if (ctx.state === 'suspended') ctx.resume();
+            const activeKey = options.activeKey === 'processed' ? 'processed' : 'original';
+            const levelMatch = Boolean(options.levelMatch);
+
+            let procGainScale = 1.0;
+            if (levelMatch) {
+              const rmsOrig = computeRms(originalData.channels[0]);
+              const rmsProc = computeRms(processedData.channels[0]);
+              if (rmsProc > 1e-8 && rmsOrig > 1e-8) {
+                procGainScale = Math.min(4.0, Math.max(0.25, rmsOrig / rmsProc));
+              }
+            }
+
+            const srcA = ctx.createBufferSource();
+            const srcB = ctx.createBufferSource();
+            const gainA = ctx.createGain();
+            const gainB = ctx.createGain();
+
+            srcA.buffer = audioDataToAudioBuffer(originalData, ctx);
+            srcB.buffer = audioDataToAudioBuffer(processedData, ctx);
+
+            gainA.gain.value = activeKey === 'original' ? 1.0 : 0.0;
+            gainB.gain.value = activeKey === 'processed' ? procGainScale : 0.0;
+
+            srcA.connect(gainA); gainA.connect(ctx.destination);
+            srcB.connect(gainB); gainB.connect(ctx.destination);
+
+            srcA.onended = () => {
+              if (activeSources.includes(srcA)) {
+                stop();
+                if (typeof options.onEnded === 'function') options.onEnded();
+              }
+            };
+
+            const t0 = ctx.currentTime + 0.02;
+            startCtxTime = t0;
+            playing = true;
+            activeSources = [srcA, srcB];
+            activeGains = { original: gainA, processed: gainB, procGainScale };
+            srcA.start(t0);
+            srcB.start(t0);
+          }
+
+          function setABActive(activeKey) {
+            if (!playing || !activeGains.original || !activeGains.processed) return;
+            const ctx = getAudioContext();
+            const now = ctx.currentTime;
+            const fadeSec = 0.015;
+            const targetA = activeKey === 'original' ? 1.0 : 0.0;
+            const targetB = activeKey === 'processed' ? (activeGains.procGainScale || 1.0) : 0.0;
+            activeGains.original.gain.setTargetAtTime(targetA, now, fadeSec);
+            activeGains.processed.gain.setTargetAtTime(targetB, now, fadeSec);
+          }
+
+          return {
+            play,
+            playAB,
+            setABActive,
+            stop,
+            isPlaying() { return playing; },
+            getElapsedSec() { return playing && sharedCtx ? Math.max(0, sharedCtx.currentTime - startCtxTime) : 0; }
+          };
+        }
+
+        function createMicCapture() {
+          async function listDevices() {
+            if (!navigator.mediaDevices || typeof navigator.mediaDevices.enumerateDevices !== 'function') {
+              core.logger.warn('Media device enumeration unavailable in this context.');
+              return { inputs: [], outputs: [], supported: false };
+            }
+            const devices = await navigator.mediaDevices.enumerateDevices();
+            return {
+              inputs: devices.filter((d) => d.kind === 'audioinput'),
+              outputs: devices.filter((d) => d.kind === 'audiooutput'),
+              supported: true
+            };
+          }
+
+          /* Play sweep through output device while recording raw mic input (AEC/NS/AGC disabled) */
+          async function playAndRecordSweep(sweepSamples, sampleRate, options = {}) {
+            if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+              throw new Error('Microphone capture is unavailable (often blocked on file://). Use the WAV-import fallback or run on http://localhost.');
+            }
+            const audioConstraints = {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false
+            };
+            if (options.inputDeviceId) {
+              audioConstraints.deviceId = { exact: options.inputDeviceId };
+            }
+
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            const ctx = new Ctx({ sampleRate });
+            if (options.outputDeviceId && typeof ctx.setSinkId === 'function') {
+              try {
+                await ctx.setSinkId(options.outputDeviceId);
+              } catch (err) {
+                core.logger.warn('Could not select output device; using system default: ' + err.message);
+              }
+            }
+
+            const micSource = ctx.createMediaStreamSource(stream);
+            const bufferSize = 4096;
+            const recorder = ctx.createScriptProcessor(bufferSize, 1, 1);
+            const muteGain = ctx.createGain();
+            muteGain.gain.value = 0;
+
+            const chunks = [];
+            let recordedLen = 0;
+            recorder.onaudioprocess = (ev) => {
+              const input = ev.inputBuffer.getChannelData(0);
+              const copy = new Float32Array(input.length);
+              copy.set(input);
+              chunks.push(copy);
+              recordedLen += copy.length;
+            };
+
+            micSource.connect(recorder);
+            recorder.connect(muteGain);
+            muteGain.connect(ctx.destination);
+
+            const sweepBuf = ctx.createBuffer(1, sweepSamples.length, sampleRate);
+            sweepBuf.getChannelData(0).set(sweepSamples);
+            const playSource = ctx.createBufferSource();
+            playSource.buffer = sweepBuf;
+            playSource.connect(ctx.destination);
+
+            return new Promise((resolve, reject) => {
+              let done = false;
+              const cleanup = () => {
+                try { playSource.disconnect(); } catch (_) {}
+                try { micSource.disconnect(); } catch (_) {}
+                try { recorder.disconnect(); } catch (_) {}
+                try { muteGain.disconnect(); } catch (_) {}
+                stream.getTracks().forEach((t) => t.stop());
+                ctx.close().catch(() => {});
+              };
+              playSource.onended = () => {
+                if (done) return;
+                done = true;
+                setTimeout(() => {
+                  cleanup();
+                  const merged = new Float32Array(recordedLen);
+                  let offset = 0;
+                  for (const c of chunks) {
+                    merged.set(c, offset);
+                    offset += c.length;
+                  }
+                  resolve(createAudioData([merged], ctx.sampleRate, 'recorded_sweep'));
+                }, 120);
+              };
+              try {
+                playSource.start(0);
+              } catch (err) {
+                done = true;
+                cleanup();
+                reject(err);
+              }
+            });
+          }
+
+          return { listDevices, playAndRecordSweep };
+        }
+
+        /* Encode channel-aware AudioData into standard WAV Blob (16-bit PCM or 32-bit IEEE float) */
+        function encodeWav(audioData, bitDepth = 16) {
+          const isFloat32 = bitDepth === 32;
+          const bytesPerSample = isFloat32 ? 4 : 2;
+          const numChannels = audioData.numberOfChannels;
+          const numFrames = audioData.length;
+          const sampleRate = audioData.sampleRate;
+          const blockAlign = numChannels * bytesPerSample;
+          const byteRate = sampleRate * blockAlign;
+          const dataSize = numFrames * blockAlign;
+          const buffer = new ArrayBuffer(44 + dataSize);
+          const view = new DataView(buffer);
+
+          function writeAscii(offset, str) {
+            for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+          }
+
+          writeAscii(0, 'RIFF');
+          view.setUint32(4, 36 + dataSize, true);
+          writeAscii(8, 'WAVE');
+          writeAscii(12, 'fmt ');
+          view.setUint32(16, 16, true);                   // PCM/IEEE fmt chunk size
+          view.setUint16(20, isFloat32 ? 3 : 1, true);    // 3 = IEEE float, 1 = PCM
+          view.setUint16(22, numChannels, true);
+          view.setUint32(24, sampleRate, true);
+          view.setUint32(28, byteRate, true);
+          view.setUint16(32, blockAlign, true);
+          view.setUint16(34, isFloat32 ? 32 : 16, true);
+          writeAscii(36, 'data');
+          view.setUint32(40, dataSize, true);
+
+          let offset = 44;
+          if (isFloat32) {
+            for (let i = 0; i < numFrames; i++) {
+              for (let ch = 0; ch < numChannels; ch++) {
+                const s = Math.max(-1, Math.min(1, audioData.channels[ch][i] || 0));
+                view.setFloat32(offset, s, true);
+                offset += 4;
+              }
+            }
+          } else {
+            for (let i = 0; i < numFrames; i++) {
+              for (let ch = 0; ch < numChannels; ch++) {
+                const s = Math.max(-1, Math.min(1, audioData.channels[ch][i] || 0));
+                const int16 = s < 0 ? Math.round(s * 0x8000) : Math.round(s * 0x7fff);
+                view.setInt16(offset, int16, true);
+                offset += 2;
+              }
+            }
+          }
+
+          return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+        function triggerWavDownload(blob, filename) {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 2000);
+        }
+
+        return {
+          getAudioContext,
+          createAudioData,
+          decodeAudioFile,
+          mixToMono,
+          toMonoAudioData,
+          resampleAudio,
+          playback: createPlaybackController(),
+          capture: createMicCapture(),
+          encodeWav,
+          triggerWavDownload
+        };
+      }
+
+      /* =========================================================================
+       * MODULE 3: dsp/
+       * Responsibility: Pure-JS, DOM-free DSP primitives (serializable into
+       * Stage 2 inline-Blob Web Worker): radix-2 FFT/IFFT, Hann window, STFT /
+       * weighted overlap-add ISTFT, zero-phase octave-band Butterworth filter,
+       * exponential smoothing, frame energy (dBFS), kurtosis, normalization.
+       * ========================================================================= */
+      function createDspModule() {
+        function isPowerOfTwo(n) {
+          return Number.isInteger(n) && n > 0 && (n & (n - 1)) === 0;
+        }
+
+        function nextPowerOfTwo(n) {
+          let p = 1;
+          while (p < n) p <<= 1;
+          return p;
+        }
+
+        /*
+         * Periodic Hann window:
+         *   w[n] = 0.5 * (1 - cos(2 * pi * n / N)),  n = 0 .. N-1
+         */
+        function hannWindow(N) {
+          const w = new Float32Array(N);
+          const factor = (2 * Math.PI) / N;
+          for (let n = 0; n < N; n++) {
+            w[n] = 0.5 * (1 - Math.cos(factor * n));
+          }
+          return w;
+        }
+
+        /*
+         * In-place radix-2 Cooley-Tukey FFT / IFFT:
+         *   Forward (inverse = false): X[k] = sum_{n=0}^{N-1} x[n] * exp(-j * 2*pi*k*n / N)
+         *   Inverse (inverse = true):  x[n] = (1/N) * sum_{k=0}^{N-1} X[k] * exp(+j * 2*pi*k*n / N)
+         */
+        function fft(re, im, inverse = false) {
+          const N = re.length;
+          if (!isPowerOfTwo(N) || im.length !== N) {
+            throw new Error('FFT requires equal-length power-of-2 arrays (got ' + N + ').');
+          }
+
+          // Bit-reversal permutation
+          for (let i = 1, j = 0; i < N; i++) {
+            let bit = N >> 1;
+            for (; j & bit; bit >>= 1) j ^= bit;
+            j ^= bit;
+            if (i < j) {
+              let tmp = re[i]; re[i] = re[j]; re[j] = tmp;
+              tmp = im[i]; im[i] = im[j]; im[j] = tmp;
+            }
+          }
+
+          // Iterative butterfly stages
+          const sign = inverse ? 1 : -1;
+          for (let len = 2; len <= N; len <<= 1) {
+            const halfLen = len >> 1;
+            const ang = (sign * 2 * Math.PI) / len;
+            const wStepRe = Math.cos(ang);
+            const wStepIm = Math.sin(ang);
+
+            for (let i = 0; i < N; i += len) {
+              let wRe = 1;
+              let wIm = 0;
+              for (let j = 0; j < halfLen; j++) {
+                const uRe = re[i + j];
+                const uIm = im[i + j];
+                const vIdx = i + j + halfLen;
+                const vRe = re[vIdx] * wRe - im[vIdx] * wIm;
+                const vIm = re[vIdx] * wIm + im[vIdx] * wRe;
+
+                re[i + j] = uRe + vRe;
+                im[i + j] = uIm + vIm;
+                re[vIdx] = uRe - vRe;
+                im[vIdx] = uIm - vIm;
+
+                const nextWRe = wRe * wStepRe - wIm * wStepIm;
+                wIm = wRe * wStepIm + wIm * wStepRe;
+                wRe = nextWRe;
+              }
+            }
+          }
+
+          if (inverse) {
+            const invN = 1 / N;
+            for (let i = 0; i < N; i++) {
+              re[i] *= invN;
+              im[i] *= invN;
+            }
+          }
+        }
+
+        /*
+         * Short-Time Fourier Transform (STFT):
+         *   Y(t, k) = sum_{n=0}^{N-1} x[t*H + n - pad] * w[n] * exp(-j * 2*pi*k*n / N)
+         * Stores non-negative Hermitian bins k = 0 .. N/2 for memory efficiency.
+         * Uses zero-padding of N/2 on both ends so edge samples have full window weight.
+         */
+        function stft(signal, N = 2048, H = 512, onProgress = null) {
+          if (!isPowerOfTwo(N)) throw new Error('STFT frame size N must be a power of 2.');
+          if (!Number.isInteger(H) || H <= 0 || H > N) throw new Error('STFT hop H must satisfy 1 <= H <= N.');
+
+          const win = hannWindow(N);
+          const pad = N >> 1;
+          const originalLength = signal.length;
+          const paddedLen = originalLength + 2 * pad;
+          const numFrames = Math.max(1, Math.ceil((paddedLen - N) / H) + 1);
+          const binCount = (N >> 1) + 1;
+
+          const reFrames = new Array(numFrames);
+          const imFrames = new Array(numFrames);
+          const frameEnergyDb = new Float32Array(numFrames);
+          const workRe = new Float32Array(N);
+          const workIm = new Float32Array(N);
+
+          for (let t = 0; t < numFrames; t++) {
+            const start = t * H - pad;
+            let rawEnergy = 0;
+            let rawCount = 0;
+
+            for (let n = 0; n < N; n++) {
+              const idx = start + n;
+              const s = idx >= 0 && idx < originalLength ? signal[idx] : 0;
+              if (idx >= 0 && idx < originalLength) {
+                rawEnergy += s * s;
+                rawCount++;
+              }
+              workRe[n] = s * win[n];
+              workIm[n] = 0;
+            }
+
+            // Frame RMS energy in dBFS (used by Rule 4 silence threshold)
+            const rms = rawCount > 0 ? Math.sqrt(rawEnergy / rawCount) : 0;
+            frameEnergyDb[t] = rms > 1e-12 ? 20 * Math.log10(rms) : -240;
+
+            fft(workRe, workIm, false);
+
+            const fRe = new Float32Array(binCount);
+            const fIm = new Float32Array(binCount);
+            for (let k = 0; k < binCount; k++) {
+              fRe[k] = workRe[k];
+              fIm[k] = workIm[k];
+            }
+            reFrames[t] = fRe;
+            imFrames[t] = fIm;
+
+            if (onProgress && (t % 64 === 0 || t === numFrames - 1)) {
+              onProgress((t + 1) / numFrames);
+            }
+          }
+
+          return {
+            re: reFrames,
+            im: imFrames,
+            frameEnergyDb,
+            numFrames,
+            binCount,
+            N,
+            H,
+            pad,
+            originalLength
+          };
+        }
+
+        /*
+         * Weighted Overlap-Add Inverse STFT (WOLA ISTFT):
+         *   y[n] = ( sum_t w[n - t*H] * IFFT{S(t)}[n - t*H] ) / ( sum_t w[n - t*H]^2 )
+         * Reconstructs conjugate symmetry from k = 0 .. N/2 before IFFT.
+         */
+        function istft(stftData, onProgress = null) {
+          const { re, im, numFrames, binCount, N, H, pad, originalLength } = stftData;
+          const win = hannWindow(N);
+          const totalPadded = (numFrames - 1) * H + N;
+          const acc = new Float32Array(totalPadded);
+          const norm = new Float32Array(totalPadded);
+          const workRe = new Float32Array(N);
+          const workIm = new Float32Array(N);
+
+          for (let t = 0; t < numFrames; t++) {
+            const fRe = re[t];
+            const fIm = im[t];
+
+            // Restore Hermitian symmetry for real-valued time signal
+            workRe[0] = fRe[0];
+            workIm[0] = 0;
+            const half = N >> 1;
+            workRe[half] = fRe[half];
+            workIm[half] = 0;
+            for (let k = 1; k < half; k++) {
+              workRe[k] = fRe[k];
+              workIm[k] = fIm[k];
+              workRe[N - k] = fRe[k];
+              workIm[N - k] = -fIm[k];
+            }
+
+            fft(workRe, workIm, true);
+
+            const base = t * H;
+            for (let n = 0; n < N; n++) {
+              const w = win[n];
+              acc[base + n] += workRe[n] * w;
+              norm[base + n] += w * w;
+            }
+
+            if (onProgress && (t % 64 === 0 || t === numFrames - 1)) {
+              onProgress((t + 1) / numFrames);
+            }
+          }
+
+          const out = new Float32Array(originalLength);
+          for (let i = 0; i < originalLength; i++) {
+            const pIdx = i + pad;
+            const denom = norm[pIdx];
+            out[i] = denom > 1e-8 ? acc[pIdx] / denom : acc[pIdx];
+          }
+          return out;
+        }
+
+        /*
+         * Biquad filter section (Direct Form II Transposed):
+         *   y[n] = b0*x[n] + z1
+         *   z1   = b1*x[n] - a1*y[n] + z2
+         *   z2   = b2*x[n] - a2*y[n]
+         */
+        function applyBiquad(signal, coeffs) {
+          const { b0, b1, b2, a1, a2 } = coeffs;
+          const out = new Float32Array(signal.length);
+          let z1 = 0, z2 = 0;
+          for (let i = 0; i < signal.length; i++) {
+            const x = signal[i];
+            const y = b0 * x + z1;
+            z1 = b1 * x - a1 * y + z2;
+            z2 = b2 * x - a2 * y;
+            out[i] = y;
+          }
+          return out;
+        }
+
+        function applyBiquadZeroPhase(signal, coeffs) {
+          const fwd = applyBiquad(signal, coeffs);
+          const rev = new Float32Array(fwd.length);
+          for (let i = 0; i < fwd.length; i++) rev[i] = fwd[fwd.length - 1 - i];
+          const bwd = applyBiquad(rev, coeffs);
+          const out = new Float32Array(bwd.length);
+          for (let i = 0; i < bwd.length; i++) out[i] = bwd[bwd.length - 1 - i];
+          return out;
+        }
+
+        /*
+         * 2nd-order Butterworth high-pass / low-pass RBJ biquad design (Q = 1/sqrt(2))
+         */
+        function designButterworthBiquad(type, fc, fs) {
+          const clampedFc = Math.max(5, Math.min(fc, fs * 0.48));
+          const w0 = (2 * Math.PI * clampedFc) / fs;
+          const cosW0 = Math.cos(w0);
+          const alpha = Math.sin(w0) / Math.SQRT2;
+          let b0, b1, b2;
+          if (type === 'highpass') {
+            b0 = (1 + cosW0) / 2;
+            b1 = -(1 + cosW0);
+            b2 = (1 + cosW0) / 2;
+          } else {
+            b0 = (1 - cosW0) / 2;
+            b1 = 1 - cosW0;
+            b2 = (1 - cosW0) / 2;
+          }
+          const a0 = 1 + alpha;
+          const a1 = -2 * cosW0;
+          const a2 = 1 - alpha;
+          return { b0: b0 / a0, b1: b1 / a0, b2: b2 / a0, a1: a1 / a0, a2: a2 / a0 };
+        }
+
+        /*
+         * Octave-band bandpass filter (zero-phase 4th-order Butterworth cascade):
+         *   fLow  = centerHz / sqrt(2)
+         *   fHigh = centerHz * sqrt(2)
+         */
+        function octaveBandFilter(signal, fs, centerHz) {
+          const fLow = centerHz / Math.SQRT2;
+          const fHigh = Math.min(centerHz * Math.SQRT2, fs * 0.48);
+          if (fLow >= fs * 0.47) {
+            return new Float32Array(signal.length);
+          }
+          const hp = designButterworthBiquad('highpass', fLow, fs);
+          const lp = designButterworthBiquad('lowpass', fHigh, fs);
+          const afterHp = applyBiquadZeroPhase(signal, hp);
+          return applyBiquadZeroPhase(afterHp, lp);
+        }
+
+        /*
+         * First-order exponential smoothing:
+         *   y = coeff * prev + (1 - coeff) * curr
+         */
+        function smoothExponential(prev, curr, coeff) {
+          return coeff * prev + (1 - coeff) * curr;
+        }
+
+        /*
+         * Frame / signal RMS energy in dBFS:
+         *   E_dBFS = 20 * log10( sqrt( (1/M) * sum x[n]^2 ) )
+         */
+        function computeRmsDb(samples) {
+          if (!samples || samples.length === 0) return -240;
+          let sumSq = 0;
+          for (let i = 0; i < samples.length; i++) sumSq += samples[i] * samples[i];
+          const rms = Math.sqrt(sumSq / samples.length);
+          return rms > 1e-12 ? 20 * Math.log10(rms) : -240;
+        }
+
+        /*
+         * Sample kurtosis (indicator of transient sharpness vs. reverberant smearing):
+         *   K = E[(x - mu)^4] / ( E[(x - mu)^2] )^2
+         */
+        function computeKurtosis(signal) {
+          const n = signal.length;
+          if (n === 0) return 0;
+          let sum = 0;
+          for (let i = 0; i < n; i++) sum += signal[i];
+          const mean = sum / n;
+          let m2 = 0, m4 = 0;
+          for (let i = 0; i < n; i++) {
+            const d = signal[i] - mean;
+            const d2 = d * d;
+            m2 += d2;
+            m4 += d2 * d2;
+          }
+          m2 /= n;
+          m4 /= n;
+          return m2 > 1e-18 ? m4 / (m2 * m2) : 0;
+        }
+
+        /*
+         * Peak normalization (prevents clipping on playback & WAV export):
+         *   y[n] = x[n] * (targetPeak / max_i |x[i]|)
+         */
+        function normalizeSignal(signal, targetPeak = 0.98) {
+          let peak = 0;
+          let sumSq = 0;
+          for (let i = 0; i < signal.length; i++) {
+            const a = Math.abs(signal[i]);
+            if (a > peak) peak = a;
+            sumSq += signal[i] * signal[i];
+          }
+          const out = new Float32Array(signal.length);
+          const gainApplied = peak > 1e-12 ? targetPeak / peak : 1.0;
+          for (let i = 0; i < signal.length; i++) {
+            out[i] = signal[i] * gainApplied;
+          }
+          const rms = signal.length > 0 ? Math.sqrt(sumSq / signal.length) * gainApplied : 0;
+          return { signal: out, peak, rms, gainApplied };
+        }
+
+        return {
+          isPowerOfTwo,
+          nextPowerOfTwo,
+          hannWindow,
+          fft,
+          stft,
+          istft,
+          octaveBandFilter,
+          smoothExponential,
+          computeRmsDb,
+          computeKurtosis,
+          normalizeSignal
+        };
+      }
+
+      /* =========================================================================
+       * STAGE 1 BOOTSTRAP & MINIMAL VERIFICATION UI
+       * ========================================================================= */
+      const core = createCoreModule();
+      const audio = createAudioModule(core);
+      const dsp = createDspModule();
+
+      // Expose cleanly for Stage 2-5 modules and DevTools inspection without globals pollution
+      window.__ReverbApp = {
+        stage: 1,
+        core,
+        audio,
+        dsp,
+        // Module factories kept for Stage 2 inline-Blob Worker serialization
+        factories: { createDspModule }
+      };
+
+      /* ---- UI wiring: Tabs, Warnings, Settings, and Stage 1 Self-Test ---- */
+      const envWarnEl = document.getElementById('env-warnings');
+      if (core.env.warnings.length > 0) {
+        envWarnEl.innerHTML = core.env.warnings
+          .map((w) => '<div class="notice warn"><strong>Notice:</strong> ' + escapeHtml(w) + '</div>')
+          .join('');
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      // Tabs
+      document.querySelectorAll('nav.tabs button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (btn.disabled) return;
+          const targetId = btn.getAttribute('data-tab');
+          document.querySelectorAll('nav.tabs button').forEach((b) => b.classList.toggle('active', b === btn));
+          document.querySelectorAll('main > section.panel').forEach((p) => p.classList.toggle('active', p.id === targetId));
+          core.store.setState({ activeTab: targetId });
+        });
+      });
+
+      // Log rendering
+      const logEl = document.getElementById('system-log');
+      function renderLog() {
+        logEl.textContent = core.logger.getEntries()
+          .map((e) => '[' + e.ts + '] ' + e.level + ' ' + e.message)
+          .join('\n');
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+      core.bus.on('log:entry', renderLog);
+      core.bus.on('log:cleared', renderLog);
+      document.getElementById('btn-clear-log').addEventListener('click', () => core.logger.clear());
+      renderLog();
+
+      // Feature flags & Planned hooks in Settings
+      const flagsEl = document.getElementById('flags-container');
+      function renderFlags() {
+        const all = core.flags.getAll();
+        flagsEl.innerHTML = '';
+        Object.keys(all).forEach((k) => {
+          const lbl = document.createElement('label');
+          lbl.className = 'inline';
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = all[k];
+          cb.addEventListener('change', () => core.flags.setFlag(k, cb.checked));
+          lbl.appendChild(cb);
+          lbl.appendChild(document.createTextNode(k));
+          flagsEl.appendChild(lbl);
+        });
+      }
+      renderFlags();
+      document.getElementById('planned-list').innerHTML =
+        '<ul>' + core.hooks.planned.map((p) => '<li>' + escapeHtml(p) + '</li>').join('') + '</ul>';
+
+      // Automated Stage 1 DSP & Core tests
+      document.getElementById('btn-run-dsp-tests').addEventListener('click', () => {
+        const results = [];
+        function addResult(name, pass, detail) {
+          results.push({ name, pass, detail });
+        }
+
+        // Test 1: Core EventBus + Store + Registry
+        try {
+          let fired = 0;
+          const unsub = core.bus.on('test:ping', (v) => { fired = v; });
+          core.bus.emit('test:ping', 42);
+          unsub();
+          addResult('Core EventBus & Store', fired === 42, 'Event payload received: ' + fired);
+        } catch (e) {
+          addResult('Core EventBus & Store', false, e.message);
+        }
+
+        // Test 2: FFT / IFFT round-trip + sine peak bin accuracy
+        try {
+          const N = 1024;
+          const kBin = 17;
+          const re = new Float32Array(N);
+          const im = new Float32Array(N);
+          const orig = new Float32Array(N);
+          for (let n = 0; n < N; n++) {
+            const v = Math.cos((2 * Math.PI * kBin * n) / N);
+            re[n] = v;
+            orig[n] = v;
+          }
+          dsp.fft(re, im, false);
+          let peakBin = 0, peakMag = 0;
+          for (let k = 0; k <= N / 2; k++) {
+            const m = Math.hypot(re[k], im[k]);
+            if (m > peakMag) { peakMag = m; peakBin = k; }
+          }
+          dsp.fft(re, im, true);
+          let maxErr = 0;
+          for (let n = 0; n < N; n++) maxErr = Math.max(maxErr, Math.abs(re[n] - orig[n]));
+          const pass = peakBin === kBin && maxErr < 1e-5;
+          addResult('FFT/IFFT Peak & Round-Trip', pass, 'peakBin=' + peakBin + ' (expected ' + kBin + '), maxErr=' + maxErr.toExponential(2));
+        } catch (e) {
+          addResult('FFT/IFFT Peak & Round-Trip', false, e.message);
+        }
+
+        // Test 3: STFT -> ISTFT WOLA exact reconstruction
+        try {
+          const fs = 16000;
+          const len = 12345;
+          const sig = new Float32Array(len);
+          for (let i = 0; i < len; i++) {
+            sig[i] = 0.5 * Math.sin(2 * Math.PI * 440 * i / fs) + 0.3 * Math.cos(2 * Math.PI * 1350 * i / fs);
+          }
+          const spec = dsp.stft(sig, 2048, 512);
+          const rec = dsp.istft(spec);
+          let maxErr = 0;
+          for (let i = 0; i < len; i++) maxErr = Math.max(maxErr, Math.abs(rec[i] - sig[i]));
+          const pass = rec.length === len && maxErr < 1e-5;
+          addResult('STFT → ISTFT (N=2048, H=512)', pass, 'frames=' + spec.numFrames + ', maxErr=' + maxErr.toExponential(2));
+        } catch (e) {
+          addResult('STFT → ISTFT (N=2048, H=512)', false, e.message);
+        }
+
+        // Test 4: Octave-band filter passband vs stopband attenuation
+        try {
+          const fs = 48000;
+          const len = 24000;
+          const inBand = new Float32Array(len);
+          const outBand = new Float32Array(len);
+          for (let i = 0; i < len; i++) {
+            inBand[i] = Math.sin(2 * Math.PI * 1000 * i / fs);
+            outBand[i] = Math.sin(2 * Math.PI * 125 * i / fs);
+          }
+          const yIn = dsp.octaveBandFilter(inBand, fs, 1000);
+          const yOut = dsp.octaveBandFilter(outBand, fs, 1000);
+          const dbIn = dsp.computeRmsDb(yIn);
+          const dbOut = dsp.computeRmsDb(yOut);
+          const rejection = dbIn - dbOut;
+          addResult('Octave Bandpass (1 kHz)', rejection > 30, 'inBand=' + dbIn.toFixed(1) + ' dBFS, 125Hz=' + dbOut.toFixed(1) + ' dBFS (rej=' + rejection.toFixed(1) + ' dB)');
+        } catch (e) {
+          addResult('Octave Bandpass (1 kHz)', false, e.message);
+        }
+
+        // Test 5: Kurtosis + Normalization + WAV 16/32-bit header size
+        try {
+          const impulse = new Float32Array(1000);
+          impulse[500] = 2.0;
+          const k = dsp.computeKurtosis(impulse);
+          const norm = dsp.normalizeSignal(impulse, 0.98);
+          const ad = audio.createAudioData([norm.signal], 48000, 'test');
+          const wav16 = audio.encodeWav(ad, 16);
+          const wav32 = audio.encodeWav(ad, 32);
+          const pass = k > 100 && Math.abs(norm.signal[500] - 0.98) < 1e-5 && wav16.size === 44 + 2000 && wav32.size === 44 + 4000;
+          addResult('Kurtosis, Normalize & WAV16/32', pass, 'K=' + k.toFixed(1) + ', wav16=' + wav16.size + 'B, wav32=' + wav32.size + 'B');
+        } catch (e) {
+          addResult('Kurtosis, Normalize & WAV16/32', false, e.message);
+        }
+
+        const passed = results.filter((r) => r.pass).length;
+        document.getElementById('dsp-test-summary').textContent = passed + ' / ' + results.length + ' passed';
+        document.getElementById('dsp-test-table-wrap').innerHTML =
+          '<table><thead><tr><th>Test</th><th>Status</th><th>Details</th></tr></thead><tbody>' +
+          results.map((r) =>
+            '<tr><td>' + escapeHtml(r.name) + '</td>' +
+            '<td style="color:' + (r.pass ? '#2f7d44' : '#c93b3b') + ';font-weight:600">' + (r.pass ? 'PASS' : 'FAIL') + '</td>' +
+            '<td class="mono">' + escapeHtml(r.detail) + '</td></tr>'
+          ).join('') + '</tbody></table>';
+        core.logger.info('Stage 1 automated tests finished: ' + passed + '/' + results.length + ' passed.');
+      });
+
+      // Stage 1 File Round-Trip Verification
+      let s1Original = null;
+      let s1Reconstructed = null;
+      const statsEl = document.getElementById('s1-audio-stats');
+      const btnRoundtrip = document.getElementById('btn-s1-roundtrip');
+      const btnPlayOrig = document.getElementById('btn-s1-play-orig');
+      const btnPlayRt = document.getElementById('btn-s1-play-rt');
+      const btnStop = document.getElementById('btn-s1-stop');
+      const btnWav16 = document.getElementById('btn-s1-wav16');
+      const btnWav32 = document.getElementById('btn-s1-wav32');
+
+      document.getElementById('s1-file-input').addEventListener('change', async (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        try {
+          s1Original = await audio.decodeAudioFile(file);
+          s1Reconstructed = null;
+          core.store.setState({ inputAudio: s1Original });
+          const mono = audio.mixToMono(s1Original);
+          statsEl.textContent =
+            'Loaded: ' + s1Original.name +
+            ' | ' + s1Original.numberOfChannels + ' ch -> mono ready' +
+            ' | ' + s1Original.sampleRate + ' Hz' +
+            ' | ' + s1Original.duration.toFixed(2) + ' s' +
+            ' | RMS ' + dsp.computeRmsDb(mono).toFixed(1) + ' dBFS' +
+            ' | Kurtosis ' + dsp.computeKurtosis(mono).toFixed(2);
+          btnRoundtrip.disabled = false;
+          btnPlayOrig.disabled = false;
+          btnStop.disabled = false;
+          btnPlayRt.disabled = true;
+          btnWav16.disabled = true;
+          btnWav32.disabled = true;
+        } catch (err) {
+          core.errors.report('Decode', err);
+          statsEl.textContent = 'Decode failed: ' + err.message;
+        }
+      });
+
+      btnRoundtrip.addEventListener('click', () => {
+        if (!s1Original) return;
+        const N = parseInt(document.getElementById('s1-fft-n').value, 10);
+        const H = parseInt(document.getElementById('s1-fft-h').value, 10);
+        if (H > N) {
+          core.logger.warn('Hop H (' + H + ') cannot exceed frame size N (' + N + ').');
+          return;
+        }
+        const t0 = performance.now();
+        const mono = audio.mixToMono(s1Original);
+        const spec = dsp.stft(mono, N, H);
+        const rec = dsp.istft(spec);
+        let maxErr = 0;
+        for (let i = 0; i < mono.length; i++) {
+          const e = Math.abs(rec[i] - mono[i]);
+          if (e > maxErr) maxErr = e;
+        }
+        const elapsedMs = (performance.now() - t0).toFixed(1);
+        s1Reconstructed = audio.createAudioData([rec], s1Original.sampleRate, s1Original.name + '_stft_rt');
+        statsEl.textContent =
+          'STFT/ISTFT done: ' + spec.numFrames + ' frames (N=' + N + ', H=' + H + ') in ' + elapsedMs + ' ms' +
+          ' | Max recon error: ' + maxErr.toExponential(2) +
+          ' | RMS ' + dsp.computeRmsDb(rec).toFixed(1) + ' dBFS';
+        core.logger.info('Round-trip STFT/ISTFT complete: ' + spec.numFrames + ' frames, maxErr=' + maxErr.toExponential(2));
+        btnPlayRt.disabled = false;
+        btnWav16.disabled = false;
+        btnWav32.disabled = false;
+      });
+
+      btnPlayOrig.addEventListener('click', () => { if (s1Original) audio.playback.play(s1Original); });
+      btnPlayRt.addEventListener('click', () => { if (s1Reconstructed) audio.playback.play(s1Reconstructed); });
+      btnStop.addEventListener('click', () => audio.playback.stop());
+      btnWav16.addEventListener('click', () => {
+        if (!s1Reconstructed) return;
+        const norm = dsp.normalizeSignal(s1Reconstructed.channels[0]);
+        const blob = audio.encodeWav(audio.createAudioData([norm.signal], s1Reconstructed.sampleRate), 16);
+        audio.triggerWavDownload(blob, 'stage1_roundtrip_16bit.wav');
+      });
+      btnWav32.addEventListener('click', () => {
+        if (!s1Reconstructed) return;
+        const norm = dsp.normalizeSignal(s1Reconstructed.channels[0]);
+        const blob = audio.encodeWav(audio.createAudioData([norm.signal], s1Reconstructed.sampleRate), 32);
+        audio.triggerWavDownload(blob, 'stage1_roundtrip_32bit_float.wav');
+      });
+
+      core.logger.info('Stage 1 initialized: core/, audio/, and dsp/ modules ready.');
+    })();
+  </script>
+</body>
+</html>

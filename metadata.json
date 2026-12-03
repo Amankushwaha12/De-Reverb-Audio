@@ -1,0 +1,6 @@
+{
+  "name": "Late-Reverb Reduction Studio",
+  "description": "Local browser-based acoustic calibration, room modeling, and offline late-reverb reduction tool.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": []
+}
