@@ -327,6 +327,52 @@
       color: var(--muted);
       margin-top: 2px;
     }
+    .subtabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 0 0 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .subtabs button {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .subtabs button.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .subpanel { display: none; }
+    .subpanel.active { display: block; }
+    canvas.noise-canvas {
+      width: 100%;
+      height: 148px;
+      display: block;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      cursor: crosshair;
+      user-select: none;
+      touch-action: none;
+    }
+    canvas.preview-canvas {
+      width: 100%;
+      height: 190px;
+      display: block;
+      background: #ffffff;
+      border: 1px solid var(--border);
+    }
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 12px;
+      margin: 10px 0;
+    }
     footer {
       border-top: 1px solid var(--border);
       background: var(--surface);
@@ -343,78 +389,136 @@
       <h1>Late-Reverb Reduction Studio</h1>
       <div class="subtitle">Offline desktop tool — reduces late reverb tail (does not remove early reflections or reconstruct dry signal)</div>
     </div>
-    <div id="build-stage-badge" class="mono">Stage 5: Complete v1 (All Modules Ready)</div>
+    <div id="build-stage-badge" class="mono">100% Local • No Upload</div>
   </header>
 
   <nav class="tabs" role="tablist">
-    <button data-tab="panel-stage1">Stage 1: Core / Audio / DSP</button>
-    <button data-tab="panel-calibrate">1. Calibrate &amp; Profiles</button>
-    <button data-tab="panel-room">2. Room Designer</button>
-    <button data-tab="panel-process">3. Process &amp; RT60 Priority</button>
-    <button data-tab="panel-compare" class="active">4. Compare &amp; Export</button>
-    <button data-tab="panel-settings">Settings &amp; Log</button>
+    <button data-tab="panel-noise" class="active">1. Noise Removal</button>
+    <button data-tab="panel-calibrate">2. Calibrate Room</button>
+    <button data-tab="panel-impulse">3. Impulse &amp; Decay</button>
+    <button data-tab="panel-process">4. Process &amp; Preview</button>
+    <button data-tab="panel-compare">5. Compare &amp; Export</button>
+    <button data-tab="panel-settings">Settings</button>
   </nav>
 
   <main>
     <div id="env-warnings"></div>
 
-    <!-- Stage 1 interactive test harness (non-invasive, removable/collapsible via feature flag) -->
-    <section id="panel-stage1" class="panel">
-      <h2>Stage 1 Verification Harness (core + audio + dsp)</h2>
+    <!-- STEP 1: Noise Removal (1s noise floor capture + expandable/shrinkable selection) -->
+    <section id="panel-noise" class="panel active">
+      <h2>1. Noise Removal (Background Noise Floor — First Step)</h2>
       <p style="margin: 0 0 10px; color: var(--muted);">
-        Verify decoding, mono mixdown, playback, FFT/STFT/ISTFT reconstruction, octave-band filtering, kurtosis, and WAV export before Stage 2.
+        Capture <strong>1 second</strong> of pure room background sound (nothing else) — or load your recording and drag/expand/shrink the shaded box to select ONLY the noise portion to remove before dereverberation.
       </p>
 
+      <h3>Capture or Load Noise Audio</h3>
       <div class="row">
-        <button id="btn-run-dsp-tests" class="btn primary">Run Automated DSP &amp; Core Tests</button>
-        <span id="dsp-test-summary" class="mono">Not run yet</span>
+        <label class="inline">Duration (s):
+          <input id="noise-rec-dur" type="number" min="0.5" max="5" step="0.5" value="1.0" style="width:64px;" />
+        </label>
+        <button id="btn-noise-record" class="btn primary">Record 1s Room Noise (Mic)</button>
+        <label class="btn" style="cursor:pointer;">
+          Load Audio File
+          <input id="noise-file-input" type="file" accept="audio/*" style="display:none;" />
+        </label>
+        <button id="btn-noise-demo" class="btn">Load Demo Noisy Recording</button>
+        <button id="btn-noise-use-proc" class="btn" disabled>Use Loaded Recording</button>
       </div>
-      <div id="dsp-test-table-wrap"></div>
+      <div class="progress-wrap">
+        <progress id="noise-progress" value="0" max="100"></progress>
+        <span id="noise-status" class="mono">Record 1s noise or load an audio file to select the noise portion.</span>
+      </div>
 
-      <h3>Audio File Round-Trip Check (Decode → STFT → ISTFT → Play / Export WAV)</h3>
-      <div class="row">
-        <input id="s1-file-input" type="file" accept="audio/*" />
-        <label class="inline">N:
-          <select id="s1-fft-n">
-            <option value="512">512</option>
-            <option value="1024">1024</option>
-            <option value="2048" selected>2048</option>
-            <option value="4096">4096</option>
-          </select>
-        </label>
-        <label class="inline">H:
-          <select id="s1-fft-h">
-            <option value="256">256</option>
-            <option value="512" selected>512</option>
-            <option value="1024">1024</option>
-          </select>
-        </label>
-        <button id="btn-s1-roundtrip" class="btn" disabled>Run STFT/ISTFT Round-Trip</button>
+      <h3>Select Noise Portion (Drag Edges to Expand / Shrink, Drag Center to Move)</h3>
+      <div class="viz-box">
+        <div class="viz-head">
+          <strong id="noise-wave-title">No audio loaded yet</strong>
+          <span id="noise-sel-readout" class="mono">Selection: 0.00 s – 1.00 s (1.00 s)</span>
+        </div>
+        <canvas id="canvas-noise-wave" class="noise-canvas" width="920" height="148"></canvas>
+        <div class="row" style="margin-top: 8px; margin-bottom: 0;">
+          <label class="inline">Start (s): <input id="noise-sel-start" type="number" min="0" step="0.05" value="0.00" style="width:74px;" /></label>
+          <label class="inline">End (s): <input id="noise-sel-end" type="number" min="0.05" step="0.05" value="1.00" style="width:74px;" /></label>
+          <button id="btn-noise-expand" class="btn" disabled>Expand (+0.20 s)</button>
+          <button id="btn-noise-shrink" class="btn" disabled>Shrink (-0.20 s)</button>
+          <button id="btn-noise-zoom-in" class="btn" disabled>Zoom In</button>
+          <button id="btn-noise-zoom-out" class="btn" disabled>Zoom Out</button>
+          <button id="btn-noise-zoom-reset" class="btn" disabled>Full View</button>
+          <button id="btn-noise-play-sel" class="btn" disabled>Play Selected Noise</button>
+        </div>
       </div>
-      <div class="row">
-        <button id="btn-s1-play-orig" class="btn" disabled>Play Original</button>
-        <button id="btn-s1-play-rt" class="btn" disabled>Play Reconstructed</button>
-        <button id="btn-s1-stop" class="btn" disabled>Stop</button>
-        <button id="btn-s1-wav16" class="btn" disabled>Download WAV (16-bit)</button>
-        <button id="btn-s1-wav32" class="btn" disabled>Download WAV (32-bit float)</button>
+
+      <div class="row" style="margin-top: 10px;">
+        <button id="btn-noise-extract" class="btn primary" disabled>Capture Noise Profile from Selection</button>
+        <button id="btn-noise-save-prof" class="btn" disabled>Save Noise Profile to Active Room</button>
+        <button id="btn-noise-clear-prof" class="btn" disabled>Clear Noise Profile</button>
+        <span id="noise-profile-badge" class="mono" style="color: var(--muted);">No noise profile captured yet.</span>
       </div>
-      <div id="s1-audio-stats" class="mono" style="margin-top: 8px; color: var(--muted);">No audio loaded.</div>
+
+      <div class="split-2" style="margin-top: 8px;">
+        <div class="viz-box">
+          <div class="viz-head">
+            <strong>Captured Noise Spectrum (Frequency Profile to Remove)</strong>
+            <span id="noise-spec-meta" class="mono">—</span>
+          </div>
+          <canvas id="canvas-noise-spec" class="preview-canvas" width="440" height="160" style="height:150px;"></canvas>
+        </div>
+
+        <div class="viz-box">
+          <div class="viz-head"><strong>Noise Removal Settings &amp; Quick Audition</strong></div>
+          <div class="param-item" style="margin-bottom:8px;">
+            <div class="param-head">
+              <label>Noise Reduction Strength (α_n)</label>
+              <span id="noise-strength-val" class="mono">1.20</span>
+            </div>
+            <input id="noise-strength" type="range" min="0.2" max="3.0" step="0.05" value="1.2" />
+          </div>
+          <div class="param-item" style="margin-bottom:8px;">
+            <div class="param-head">
+              <label>Residual Floor (β_n — prevents hollow sound)</label>
+              <span id="noise-floor-val" class="mono">0.12</span>
+            </div>
+            <input id="noise-floor" type="range" min="0.05" max="0.50" step="0.01" value="0.12" />
+          </div>
+          <div class="param-item" style="margin-bottom:8px;">
+            <div class="param-head">
+              <label>Smoothing (γ_n)</label>
+              <span id="noise-smooth-val" class="mono">0.65</span>
+            </div>
+            <input id="noise-smooth" type="range" min="0.0" max="0.95" step="0.05" value="0.65" />
+          </div>
+          <div class="row" style="margin-bottom: 4px;">
+            <button id="btn-noise-apply-test" class="btn primary" disabled>Test Noise Removal Now</button>
+            <button id="btn-noise-play-orig" class="btn" disabled>Play Original</button>
+            <button id="btn-noise-play-clean" class="btn" disabled>Play Denoised</button>
+            <button id="btn-noise-stop" class="btn" disabled>Stop</button>
+          </div>
+          <div id="noise-test-metrics" class="mono" style="font-size:11px; color: var(--muted);"></div>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top: 12px; justify-content: flex-end;">
+        <button id="btn-noise-next" class="btn primary">Continue to Step 2: Calibrate Room →</button>
+      </div>
     </section>
 
     <section id="panel-calibrate" class="panel">
-      <h2>Room Calibration &amp; Room Profiles</h2>
-      <div class="notice">
-        Plays a logarithmic sine sweep, records with microphone processing (AEC/NS/AGC) disabled, deconvolves the impulse response,
-        and estimates octave-band RT60 via Schroeder integration (-5 to -25 dB). Measured RT60 already includes air absorption; flat speaker/mic response is assumed in v1 (<span class="mono">equipmentCompensation</span> hook reserved).
+      <div class="subtabs">
+        <button class="active" data-step2="panel-calibrate">A) Room Sweep Calibration</button>
+        <button data-step2="panel-room">B) Room Geometry &amp; Materials (Model)</button>
       </div>
+      <h2>2. Calibrate Room (Sweep Measurement)</h2>
+      <p style="margin: 0 0 10px; color: var(--muted);">
+        Measure your room once by playing a test sweep through your speaker and recording it with your microphone. Measured RT60 already includes air absorption.
+      </p>
 
-      <h3>Active Room Profile</h3>
+      <h3>Room Profile</h3>
       <div class="row">
         <label class="inline">Profile:
           <select id="cal-profile-select"></select>
         </label>
-        <input id="cal-profile-name" type="text" placeholder="Room profile name" style="width: 190px;" />
-        <button id="btn-prof-new" class="btn">New Profile</button>
+        <input id="cal-profile-name" type="text" placeholder="Room profile name" style="width: 180px;" />
+        <button id="btn-prof-new" class="btn">New</button>
         <button id="btn-prof-rename" class="btn">Rename</button>
         <button id="btn-prof-delete" class="btn">Delete</button>
         <button id="btn-prof-export" class="btn">Export JSON</button>
@@ -425,37 +529,37 @@
       </div>
       <div id="cal-profile-meta" class="mono" style="color: var(--muted);"></div>
 
-      <h3>Sweep Settings</h3>
+      <h3>Measure Room (Live Speaker + Microphone)</h3>
       <div class="row">
-        <label class="inline">Start (Hz): <input id="cal-fstart" type="number" value="20" min="10" max="500" step="10" style="width:72px;" /></label>
-        <label class="inline">End (Hz): <input id="cal-fend" type="number" value="20000" min="2000" max="24000" step="500" style="width:82px;" /></label>
-        <label class="inline">Sweep (s): <input id="cal-dur" type="number" value="5" min="1" max="15" step="0.5" style="width:62px;" /></label>
-        <label class="inline">Lead-in (s): <input id="cal-leadin" type="number" value="0.5" min="0.1" max="3" step="0.1" style="width:62px;" /></label>
-        <label class="inline">Tail (s): <input id="cal-tail" type="number" value="2.0" min="0.5" max="6" step="0.5" style="width:62px;" /></label>
-        <button id="btn-cal-dl-sweep" class="btn">Download Sweep WAV</button>
-      </div>
-
-      <h3>Live Measurement (Speaker + Microphone)</h3>
-      <div class="row">
-        <button id="btn-cal-refresh-dev" class="btn">Refresh Audio Devices</button>
         <label class="inline">Mic: <select id="cal-input-dev"><option value="">Default Microphone</option></select></label>
         <label class="inline">Speaker: <select id="cal-output-dev"><option value="">Default Speaker</option></select></label>
+        <button id="btn-cal-refresh-dev" class="btn">Refresh Devices</button>
         <button id="btn-cal-live" class="btn primary">Play &amp; Record Sweep</button>
       </div>
 
-      <h3>Offline Fallback (for file:// or External Recording)</h3>
+      <h3>Or Import Recorded Sweep WAV (Offline / file:// Fallback)</h3>
       <div class="row">
-        <label class="inline">Recorded sweep WAV:
+        <button id="btn-cal-dl-sweep" class="btn">1. Download Test Sweep WAV</button>
+        <label class="inline">2. Load Recorded Sweep:
           <input id="cal-wav-input" type="file" accept="audio/*" />
         </label>
-        <button id="btn-cal-analyze-wav" class="btn" disabled>Analyze Recorded Sweep (Worker)</button>
-        <button id="btn-s3-selftest" class="btn">Run Stage 3 Calibration &amp; Profile Tests</button>
+        <button id="btn-cal-analyze-wav" class="btn primary" disabled>3. Analyze Sweep</button>
       </div>
-      <div id="s3-test-output"></div>
+
+      <details style="margin: 8px 0;">
+        <summary style="cursor:pointer; font-size:12px; color: var(--muted);">Sweep Settings (Default: 20 Hz – 20 kHz, 5 s)</summary>
+        <div class="row" style="margin-top: 8px;">
+          <label class="inline">Start (Hz): <input id="cal-fstart" type="number" value="20" min="10" max="500" step="10" style="width:72px;" /></label>
+          <label class="inline">End (Hz): <input id="cal-fend" type="number" value="20000" min="2000" max="24000" step="500" style="width:82px;" /></label>
+          <label class="inline">Sweep (s): <input id="cal-dur" type="number" value="5" min="1" max="15" step="0.5" style="width:62px;" /></label>
+          <label class="inline">Lead-in (s): <input id="cal-leadin" type="number" value="0.5" min="0.1" max="3" step="0.1" style="width:62px;" /></label>
+          <label class="inline">Tail (s): <input id="cal-tail" type="number" value="2.0" min="0.5" max="6" step="0.5" style="width:62px;" /></label>
+        </div>
+      </details>
 
       <div class="progress-wrap">
         <progress id="cal-progress" value="0" max="100"></progress>
-        <span id="cal-status" class="mono">Idle</span>
+        <span id="cal-status" class="mono">Ready</span>
       </div>
       <div id="cal-warnings"></div>
 
@@ -463,10 +567,15 @@
       <div id="cal-results-wrap" class="mono" style="color: var(--muted);">No measurement in active profile yet.</div>
       <div class="row" style="margin-top: 10px;">
         <button id="btn-cal-save-profile" class="btn primary" disabled>Save Measurement to Active Profile</button>
+        <button id="btn-cal-next" class="btn">Continue to Step 3: Impulse &amp; Decay &rarr;</button>
       </div>
     </section>
     <section id="panel-room" class="panel">
-      <h2>Room Designer (Cross-Check &amp; Fallback RT60 Predictor)</h2>
+      <div class="subtabs">
+        <button data-step2="panel-calibrate">A) Room Sweep Calibration</button>
+        <button class="active" data-step2="panel-room">B) Room Geometry &amp; Materials (Model)</button>
+      </div>
+      <h2>2B. Room Designer (Cross-Check &amp; Fallback RT60 Model)</h2>
       <div class="notice">
         Computes room volume <strong>V</strong> and surface area <strong>S</strong> strictly from box dimensions (default 5 × 4 × 3 m → V = 60 m³, S = 94 m²).
         Air absorption (<span class="mono">m(f)</span>) is applied <strong>only</strong> to room-model RT60, never to measured RT60. Flagged empirical constants are noted in code for verification.
@@ -476,9 +585,7 @@
         <span id="room-active-profile-label" class="mono"></span>
         <button id="btn-room-save" class="btn primary">Save Room Model to Active Profile</button>
         <button id="btn-room-reset" class="btn">Reset Room Defaults</button>
-        <button id="btn-s4-selftest" class="btn">Run Stage 4 Acoustics &amp; Priority Tests</button>
       </div>
-      <div id="s4-test-output"></div>
 
       <div class="split-2" style="margin-top: 10px;">
         <div>
@@ -559,77 +666,257 @@
         </div>
         <div id="mat-table-wrap"></div>
       </details>
+      <div class="row" style="margin-top: 12px; justify-content: flex-end;">
+        <button id="btn-room-next" class="btn primary">Continue to Step 3: Impulse &amp; Decay Calibration →</button>
+      </div>
+    </section>
+
+    <!-- STEP 3: Specific Sound Calibration (Single Impulse, Decay Proportion, Air Absorption, Reflections) -->
+    <section id="panel-impulse" class="panel">
+      <h2>3. Specific Calibration — Impulse, Decay Proportion, Air Absorption &amp; Reflections</h2>
+      <p style="margin: 0 0 10px; color: var(--muted);">
+        Use targeted test sounds in separate sub-tabs to calibrate direct-to-late decay proportion, high-frequency air absorption, and early reflection boundaries.
+      </p>
+
+      <div class="subtabs" id="imp-subtabs">
+        <button class="active" data-imp-sub="imp-sub-decay">A) Single Impulse &amp; Decay Proportion</button>
+        <button data-imp-sub="imp-sub-air">B) Air Absorption (HF Burst)</button>
+        <button data-imp-sub="imp-sub-refl">C) Early Reflections &amp; Boundary</button>
+      </div>
+
+      <!-- Sub-tab A: Single Impulsive Sound & Decay Proportion -->
+      <div id="imp-sub-decay" class="subpanel active">
+        <h3>Single Impulsive Sound Probe (2 ms Band-Limited Pop)</h3>
+        <div class="row">
+          <button id="btn-imp-play-rec" class="btn primary">Play &amp; Record Single Impulse</button>
+          <button id="btn-imp-dl" class="btn">Download Impulse WAV</button>
+          <label class="btn" style="cursor:pointer;">
+            Import Recorded Impulse / Clap WAV
+            <input id="imp-wav-input" type="file" accept="audio/*" style="display:none;" />
+          </label>
+          <button id="btn-imp-demo" class="btn">Test with Synthetic Room Impulse</button>
+        </div>
+        <div class="progress-wrap">
+          <progress id="imp-progress" value="0" max="100"></progress>
+          <span id="imp-status" class="mono">Ready — record a single impulse or load a clap/impulse WAV.</span>
+        </div>
+
+        <div class="viz-box">
+          <div class="viz-head">
+            <strong>Impulse Energy Decay Curve — Direct (Blue) | Early Reflections (Amber) | Late Tail (Red)</strong>
+            <span id="imp-decay-meta" class="mono">Run impulse probe to visualize</span>
+          </div>
+          <canvas id="canvas-imp-decay" class="preview-canvas" width="900" height="185"></canvas>
+        </div>
+
+        <div id="imp-metrics-cards" class="metric-grid"></div>
+
+        <h3>Calibrate Decay Proportion &amp; Early/Late Split</h3>
+        <div class="param-grid">
+          <div class="param-item">
+            <div class="param-head">
+              <label>Decay Proportion Scale (RT60 Multiplier)</label>
+              <span id="imp-decay-scale-val" class="mono">1.00×</span>
+            </div>
+            <input id="imp-decay-scale" type="range" min="0.50" max="2.00" step="0.05" value="1.00" />
+          </div>
+          <div class="param-item">
+            <div class="param-head">
+              <label>Early / Late Boundary Tl (ms)</label>
+              <span id="imp-tl-ms-val" class="mono">50 ms</span>
+            </div>
+            <input id="imp-tl-ms" type="range" min="15" max="150" step="5" value="50" />
+          </div>
+        </div>
+        <div class="row">
+          <button id="btn-imp-apply-suggested" class="btn" disabled>Apply Measured Suggested Boundary</button>
+          <button id="btn-imp-save" class="btn primary">Save Impulse Calibration to Room Profile</button>
+        </div>
+      </div>
+
+      <!-- Sub-tab B: Air Absorption Specific Burst Sound -->
+      <div id="imp-sub-air" class="subpanel">
+        <h3>Air Absorption Specific Test Sound (500 Hz vs. 4 kHz &amp; 8 kHz Tone Bursts)</h3>
+        <p style="margin: 0 0 8px; color: var(--muted);">
+          Compares high-frequency decay (4 kHz &amp; 8 kHz) against a mid-band reference (500 Hz) to calibrate air-absorption attenuation <span class="mono">m(f) = 5.5e-4 · (50/h) · (f/1000)^1.7</span>.
+        </p>
+        <div class="row">
+          <button id="btn-air-play-rec" class="btn primary">Play &amp; Record Air-Burst Probe</button>
+          <button id="btn-air-dl" class="btn">Download Air-Burst WAV</button>
+          <label class="btn" style="cursor:pointer;">
+            Import Recorded Air-Burst WAV
+            <input id="air-wav-input" type="file" accept="audio/*" style="display:none;" />
+          </label>
+          <button id="btn-air-demo" class="btn">Test with Synthetic HF Air-Decay</button>
+        </div>
+        <div class="progress-wrap">
+          <progress id="air-progress" value="0" max="100"></progress>
+          <span id="air-status" class="mono">Ready — record or import the 3-burst air probe.</span>
+        </div>
+
+        <div class="viz-box">
+          <div class="viz-head">
+            <strong>Air Absorption High-Frequency Attenuation Curve (125 Hz – 8 kHz)</strong>
+            <span id="air-curve-meta" class="mono"></span>
+          </div>
+          <canvas id="canvas-air-curve" class="preview-canvas" width="900" height="185"></canvas>
+        </div>
+
+        <div id="air-results-wrap" class="mono" style="margin: 8px 0;"></div>
+
+        <div class="param-grid">
+          <div class="param-item">
+            <div class="param-head">
+              <label>Air Absorption Scale Multiplier</label>
+              <span id="imp-air-scale-val" class="mono">1.00×</span>
+            </div>
+            <input id="imp-air-scale" type="range" min="0.50" max="2.00" step="0.05" value="1.00" />
+          </div>
+        </div>
+        <div class="row">
+          <button id="btn-air-save" class="btn primary">Save Air Calibration to Room Profile</button>
+        </div>
+      </div>
+
+      <!-- Sub-tab C: Early Reflections & Echogram -->
+      <div id="imp-sub-refl" class="subpanel">
+        <h3>Early Reflection Echogram (Sharp 1 ms Reflection Probe — 0 to 100 ms)</h3>
+        <p style="margin: 0 0 8px; color: var(--muted);">
+          Pinpoints early wall/floor/ceiling reflections arriving before the diffuse late tail so late-reverb suppression protects direct clarity and early reflections.
+        </p>
+        <div class="row">
+          <button id="btn-refl-play-rec" class="btn primary">Play &amp; Record 1 ms Reflection Probe</button>
+          <button id="btn-refl-dl" class="btn">Download 1 ms Probe WAV</button>
+          <button id="btn-refl-demo" class="btn">Test with Synthetic Reflections</button>
+        </div>
+        <div class="viz-box" style="margin-top: 8px;">
+          <div class="viz-head">
+            <strong>Early Reflection Echogram (0 – 100 ms, with Tl Boundary)</strong>
+            <span id="refl-meta" class="mono">Run probe or impulse test to see reflections</span>
+          </div>
+          <canvas id="canvas-refl-echo" class="preview-canvas" width="900" height="185"></canvas>
+        </div>
+        <div id="refl-table-wrap" style="margin-top: 8px;"></div>
+        <div class="param-grid" style="margin-top: 8px;">
+          <div class="param-item">
+            <div class="param-head">
+              <label>Reflection Protection Boundary Tl (ms)</label>
+              <span id="refl-tl-val" class="mono">50 ms</span>
+            </div>
+            <input id="refl-tl-range" type="range" min="15" max="150" step="5" value="50" />
+          </div>
+          <div class="param-item">
+            <div class="param-head">
+              <label>Late-Tail Damping Weight</label>
+              <span id="refl-damp-val" class="mono">1.00×</span>
+            </div>
+            <input id="refl-damp-range" type="range" min="0.50" max="1.80" step="0.05" value="1.00" />
+          </div>
+        </div>
+        <div class="row">
+          <button id="btn-refl-save" class="btn primary">Save Reflection Boundary to Room Profile</button>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top: 12px; justify-content: flex-end;">
+        <button id="btn-imp-next" class="btn primary">Continue to Step 4: Process &amp; Visual Preview →</button>
+      </div>
     </section>
 
     <section id="panel-process" class="panel">
-      <h2>Process Audio — Late-Reverb Reduction (Web Worker)</h2>
-      <div class="notice">
-        <strong>Scope note:</strong> This algorithm <strong>reduces</strong> late reverberation tails. It does not remove early reflections and does not reconstruct the original dry recording.
-      </div>
+      <h2>4. Process Audio &amp; Visual Preview</h2>
+      <p style="margin: 0 0 10px; color: var(--muted);">
+        Load a recording, fine-tune your calibration and processing settings while watching the live visual preview of what will happen, then process locally in the Web Worker.
+      </p>
 
+      <h3>Step A — Load Recording</h3>
       <div class="row">
-        <label class="inline"><strong>Audio file:</strong>
-          <input id="proc-file-input" type="file" accept="audio/*" />
-        </label>
+        <input id="proc-file-input" type="file" accept="audio/*" />
+        <button id="btn-proc-demo" class="btn">Load Demo Reverberant Clip</button>
         <span id="proc-file-info" class="mono" style="color: var(--muted);">No file loaded.</span>
       </div>
 
+      <h3>Step B — Calibration &amp; Processing Settings (Live Visual Preview Below)</h3>
       <div class="row">
-        <label class="inline"><strong>Active Room Profile:</strong>
+        <label class="inline"><strong>Room Profile:</strong>
           <select id="proc-profile-select"></select>
         </label>
-        <label class="inline"><strong>Suppressor plugin:</strong>
-          <select id="proc-suppressor-select"></select>
+        <label class="inline" style="font-weight: 600;">
+          <input id="proc-apply-denoise" type="checkbox" checked />
+          Apply Step 1 Noise Removal
         </label>
-        <button id="btn-proc-reset" class="btn">Reset Parameters</button>
-        <button id="btn-s2-selftest" class="btn">Run Stage 2 Suppressor &amp; Worker Tests</button>
+        <span id="proc-denoise-badge" class="badge none">No noise profile</span>
+        <button id="btn-proc-goto-cal" class="btn">Step 2: Calibrate</button>
+        <button id="btn-proc-goto-room" class="btn">Room Model</button>
+        <button id="btn-proc-blind" class="btn" disabled>Estimate Blind RT60</button>
       </div>
-      <div id="s2-test-output"></div>
 
-      <h3>RT60 Source Priority &amp; Comparison Table (Rule 5 &amp; Rule 7)</h3>
       <div class="row">
-        <label class="inline">Priority order:
-          <select id="proc-priority-select">
-            <option value="measured,room-model,blind" selected>1. Measured → 2. Room Model → 3. Blind (Default)</option>
-            <option value="measured,blind,room-model">1. Measured → 2. Blind → 3. Room Model</option>
-            <option value="room-model,measured,blind">1. Room Model → 2. Measured → 3. Blind</option>
-          </select>
-        </label>
-        <button id="btn-proc-blind" class="btn" disabled>Run Blind RT60 Estimate (Worker)</button>
-        <label class="inline" style="font-weight:600;">
-          <input id="proc-manual-override" type="checkbox" />
-          Manual Override (beats Measured / Room / Blind)
-        </label>
+        <span style="font-size: 13px; color: var(--muted);">Strength Preset:</span>
+        <button id="btn-preset-gentle" class="btn">Gentle</button>
+        <button id="btn-preset-balanced" class="btn">Balanced</button>
+        <button id="btn-preset-strong" class="btn">Strong</button>
+        <button id="btn-proc-reset" class="btn">Reset Defaults</button>
       </div>
-      <div id="proc-priority-warnings"></div>
-      <div id="proc-priority-table"></div>
 
-      <details style="margin: 8px 0;">
-        <summary style="cursor:pointer; font-weight:600;">Manual RT60 Sliders per Band (Escape Hatch — Default 0.60 s)</summary>
-        <div class="row" style="margin-top:8px;">
-          <label class="inline">Set all bands (s):
-            <input id="proc-rt60-all" type="range" min="0.1" max="3.0" step="0.05" value="0.6" />
-            <span id="proc-rt60-all-val" class="mono">0.60 s</span>
-          </label>
-          <button id="btn-rt60-reset" class="btn">Reset Bands (0.60 s)</button>
+      <div class="param-grid">
+        <div class="param-item" title="Scales the room RT60 decay model from Step 3 calibration">
+          <div class="param-head">
+            <label>Calibrated Decay Scale</label>
+            <span id="proc-cal-decay-val" class="mono">1.00×</span>
+          </div>
+          <input id="proc-cal-decay" type="range" min="0.50" max="2.00" step="0.05" value="1.00" />
         </div>
-        <div id="proc-rt60-bands" class="band-grid"></div>
+        <div class="param-item" title="Adjusts high-frequency air-absorption pull-down (4–8 kHz)">
+          <div class="param-head">
+            <label>Calibrated Air Absorption Scale</label>
+            <span id="proc-cal-air-val" class="mono">1.00×</span>
+          </div>
+          <input id="proc-cal-air" type="range" min="0.50" max="2.00" step="0.05" value="1.00" />
+        </div>
+      </div>
+
+      <div id="proc-primary-controls" class="param-grid"></div>
+
+      <!-- LIVE VISUAL PREVIEW: Shows exactly what is going to happen as user changes settings -->
+      <div class="viz-box" style="margin: 10px 0;">
+        <div class="viz-head">
+          <strong>Live Visual Preview — What Will Happen to Your Audio</strong>
+          <span id="proc-preview-summary" class="mono">Adjust any slider to preview decay &amp; band attenuation</span>
+        </div>
+        <div class="preview-grid">
+          <div>
+            <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">Predicted Decay Envelope (Before Dashed vs. After Solid Green)</div>
+            <canvas id="canvas-prev-decay" class="preview-canvas" width="440" height="190"></canvas>
+          </div>
+          <div>
+            <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">Octave-Band Effective RT60 &amp; Expected Tail Reduction (dB)</div>
+            <canvas id="canvas-prev-bands" class="preview-canvas" width="440" height="190"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <details style="margin: 10px 0;">
+        <summary style="cursor:pointer; font-weight:600; font-size: 13px;">Advanced Algorithm &amp; Plugin Controls</summary>
+        <div class="row" style="margin-top: 8px;">
+          <label class="inline">Suppressor plugin:
+            <select id="proc-suppressor-select"></select>
+          </label>
+        </div>
+        <div id="proc-schema-controls" class="param-grid"></div>
       </details>
 
-      <h3>Suppressor Parameters (Generated from Plugin Schema)</h3>
-      <div id="proc-schema-controls" class="param-grid"></div>
-
-      <div class="row" style="margin-top: 12px;">
-        <button id="btn-proc-run" class="btn primary" disabled>Reduce Late Reverb (Worker)</button>
+      <h3>Step C — Run Processing &amp; Audition</h3>
+      <div class="row">
+        <button id="btn-proc-run" class="btn primary" disabled>Run Noise Removal + Late-Reverb Reduction</button>
         <button id="btn-proc-cancel" class="btn" disabled>Cancel</button>
       </div>
       <div class="progress-wrap">
         <progress id="proc-progress" value="0" max="100"></progress>
-        <span id="proc-status" class="mono">Idle</span>
+        <span id="proc-status" class="mono">Load an audio file or demo clip to begin.</span>
       </div>
       <div id="proc-warnings"></div>
 
-      <h3>Quick Playback &amp; Export</h3>
       <div class="row">
         <button id="btn-proc-play-orig" class="btn" disabled>Play Original</button>
         <button id="btn-proc-play-out" class="btn" disabled>Play Processed</button>
@@ -643,22 +930,51 @@
       <div class="row">
         <button id="btn-proc-wav16" class="btn" disabled>Download WAV (16-bit)</button>
         <button id="btn-proc-wav32" class="btn" disabled>Download WAV (32-bit float)</button>
-        <button id="btn-proc-open-compare" class="btn primary" disabled>Open in 4. Compare &amp; Export →</button>
+        <button id="btn-proc-open-compare" class="btn primary" disabled>Continue to Step 5: Compare &amp; Export →</button>
       </div>
-      <div id="proc-metrics" class="mono" style="margin-top: 8px; color: var(--muted);">Run processing to inspect metrics.</div>
+      <div id="proc-metrics" class="mono" style="margin-top: 8px; color: var(--muted);"></div>
+
+      <h3>RT60 Used per Octave Band (Source Priority)</h3>
+      <div class="row">
+        <label class="inline">Priority:
+          <select id="proc-priority-select">
+            <option value="measured,room-model,blind" selected>1. Measured → 2. Room Model → 3. Blind</option>
+            <option value="measured,blind,room-model">1. Measured → 2. Blind → 3. Room Model</option>
+            <option value="room-model,measured,blind">1. Room Model → 2. Measured → 3. Blind</option>
+          </select>
+        </label>
+        <label class="inline" style="font-weight:600;">
+          <input id="proc-manual-override" type="checkbox" />
+          Manual Override
+        </label>
+      </div>
+      <div id="proc-priority-warnings"></div>
+      <div id="proc-priority-table"></div>
+
+      <details id="proc-manual-details" style="margin: 8px 0;">
+        <summary style="cursor:pointer; font-size: 13px; color: var(--muted);">Manual RT60 Sliders per Band (Default 0.60 s)</summary>
+        <div class="row" style="margin-top:8px;">
+          <label class="inline">Set all bands (s):
+            <input id="proc-rt60-all" type="range" min="0.1" max="3.0" step="0.05" value="0.6" />
+            <span id="proc-rt60-all-val" class="mono">0.60 s</span>
+          </label>
+          <button id="btn-rt60-reset" class="btn">Reset Bands (0.60 s)</button>
+        </div>
+        <div id="proc-rt60-bands" class="band-grid"></div>
+      </details>
     </section>
 
     <!-- Stage 5: Compare & Export -->
-    <section id="panel-compare" class="panel active">
-      <h2>4. Compare Before / After &amp; Export WAV</h2>
+    <section id="panel-compare" class="panel">
+      <h2>5. Compare Before / After &amp; Export WAV</h2>
       <p style="margin: 0 0 10px; color: var(--muted);">
         Inspect before/after waveforms and spectrograms, audition with RMS level-matched A/B switching, review diagnostic indicators, and export a normalized WAV locally.
       </p>
 
       <div id="cmp-empty-notice" class="notice info">
-        No processed recording loaded yet. Load or generate audio and run late-reverb reduction in <strong>3. Process &amp; RT60 Priority</strong>, or run the Stage 5 automated test below.
+        No processed recording loaded yet. Load an audio file or demo clip and run processing in <strong>4. Process &amp; Preview</strong> first.
         <div class="row" style="margin-top: 6px; margin-bottom: 0;">
-          <button id="btn-cmp-go-process" class="btn primary">Go to 3. Process &amp; RT60 Priority</button>
+          <button id="btn-cmp-go-process" class="btn primary">Go to 4. Process &amp; Preview</button>
         </div>
       </div>
 
@@ -778,27 +1094,75 @@
         </div>
         <div id="cmp-export-status" class="mono" style="margin-top: 6px; color: var(--muted);">Ready to export.</div>
       </div>
-
-      <h3>Stage 5 Automated Verification</h3>
-      <div class="row">
-        <button id="btn-s5-selftest" class="btn">Run Stage 5 Automated Test (Spectrogram Worker + Canvas + Indicators + WAV Export)</button>
-      </div>
-      <div id="s5-test-output" class="mono"></div>
     </section>
 
     <section id="panel-settings" class="panel">
-      <h2>Settings, Profiles, Feature Flags &amp; System Log</h2>
+      <h2>Settings &amp; Local Storage</h2>
       <h3>Saved Room Profiles (Local Browser Storage)</h3>
       <div id="settings-profiles-wrap" class="mono"></div>
+
       <h3>Feature Flags</h3>
       <div id="flags-container" class="row"></div>
-      <h3>Deferred Extension Hooks (Planned, Not Built in v1)</h3>
-      <div id="planned-list" class="mono"></div>
-      <h3>Event Log</h3>
-      <div class="row">
-        <button id="btn-clear-log" class="btn">Clear Log</button>
-      </div>
-      <pre id="system-log" class="log"></pre>
+
+      <details id="settings-diagnostics-wrap" style="margin-top: 14px; display: none;">
+        <summary style="cursor:pointer; font-weight:600;">Developer Diagnostics &amp; Automated Self-Tests (Hidden from Clients by Default)</summary>
+        <div style="margin-top: 10px;">
+          <div class="row">
+            <button id="btn-run-all-tests" class="btn primary">Run All Automated Tests</button>
+            <button id="btn-run-dsp-tests" class="btn">DSP &amp; Core Tests</button>
+            <button id="btn-s2-selftest" class="btn">Suppressor &amp; Worker Tests</button>
+            <button id="btn-s3-selftest" class="btn">Calibration &amp; Profile Tests</button>
+            <button id="btn-s4-selftest" class="btn">Acoustics &amp; Priority Tests</button>
+            <button id="btn-s5-selftest" class="btn">Compare &amp; WAV Export Tests</button>
+          </div>
+          <div id="dsp-test-summary" class="mono" style="margin: 6px 0; color: var(--muted);">Not run yet</div>
+          <div id="dsp-test-table-wrap"></div>
+          <div id="s2-test-output"></div>
+          <div id="s3-test-output"></div>
+          <div id="s4-test-output"></div>
+          <div id="s5-test-output" class="mono"></div>
+
+          <h3>Audio STFT / ISTFT Round-Trip Check</h3>
+          <div class="row">
+            <input id="s1-file-input" type="file" accept="audio/*" />
+            <label class="inline">N:
+              <select id="s1-fft-n">
+                <option value="512">512</option>
+                <option value="1024">1024</option>
+                <option value="2048" selected>2048</option>
+                <option value="4096">4096</option>
+              </select>
+            </label>
+            <label class="inline">H:
+              <select id="s1-fft-h">
+                <option value="256">256</option>
+                <option value="512" selected>512</option>
+                <option value="1024">1024</option>
+              </select>
+            </label>
+            <button id="btn-s1-roundtrip" class="btn" disabled>Run Round-Trip</button>
+          </div>
+          <div class="row">
+            <button id="btn-s1-play-orig" class="btn" disabled>Play Original</button>
+            <button id="btn-s1-play-rt" class="btn" disabled>Play Reconstructed</button>
+            <button id="btn-s1-stop" class="btn" disabled>Stop</button>
+            <button id="btn-s1-wav16" class="btn" disabled>Download WAV (16-bit)</button>
+            <button id="btn-s1-wav32" class="btn" disabled>Download WAV (32-bit float)</button>
+          </div>
+          <div id="s1-audio-stats" class="mono" style="margin-top: 8px; color: var(--muted);">No audio loaded.</div>
+        </div>
+      </details>
+
+      <details style="margin-top: 12px;">
+        <summary style="cursor:pointer; font-weight:600;">Planned Extension Hooks &amp; Event Log</summary>
+        <h3>Deferred Extension Hooks (Planned, Not Built in v1)</h3>
+        <div id="planned-list" class="mono"></div>
+        <h3>Event Log</h3>
+        <div class="row">
+          <button id="btn-clear-log" class="btn">Clear Log</button>
+        </div>
+        <pre id="system-log" class="log"></pre>
+      </details>
     </section>
   </main>
 
@@ -1031,7 +1395,7 @@
         const errors = createErrorHandler(logger, bus);
         const registry = createRegistry(bus);
         const flags = createFeatureFlags(bus, {
-          stage1SelfTest: true,
+          diagnosticsPanel: false,
           calibration: true,
           roomDesigner: true,
           blindEstimator: true,
@@ -1046,7 +1410,7 @@
         });
         const hooks = createHooks();
         const store = createStore({
-          activeTab: 'panel-stage1',
+          activeTab: 'panel-noise',
           bandsHz: [125, 250, 500, 1000, 2000, 4000, 8000],
           inputAudio: null,
           processedAudio: null,
@@ -1306,7 +1670,9 @@
             };
           }
 
-          /* Play sweep through output device while recording raw mic input (AEC/NS/AGC disabled) */
+          /* Play sweep through output device while recording raw mic input (AEC/NS/AGC disabled).
+           * Accepts either prebuilt Float32Array sweepSamples or options.buildSweep(actualFs) so the
+           * sweep always matches the hardware AudioContext sample rate across Chrome/Edge/Firefox. */
           async function playAndRecordSweep(sweepSamples, sampleRate, options = {}) {
             if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
               throw new Error('Microphone capture is unavailable (often blocked on file://). Use the WAV-import fallback or run on http://localhost.');
@@ -1322,7 +1688,15 @@
 
             const stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
             const Ctx = window.AudioContext || window.webkitAudioContext;
-            const ctx = new Ctx({ sampleRate });
+            const ctx = new Ctx();
+            if (ctx.state === 'suspended') {
+              await ctx.resume();
+            }
+            const actualFs = ctx.sampleRate || sampleRate || 48000;
+            const activeSweep = typeof options.buildSweep === 'function'
+              ? options.buildSweep(actualFs)
+              : sweepSamples;
+
             if (options.outputDeviceId && typeof ctx.setSinkId === 'function') {
               try {
                 await ctx.setSinkId(options.outputDeviceId);
@@ -1351,15 +1725,26 @@
             recorder.connect(muteGain);
             muteGain.connect(ctx.destination);
 
-            const sweepBuf = ctx.createBuffer(1, sweepSamples.length, sampleRate);
-            sweepBuf.getChannelData(0).set(sweepSamples);
+            const sweepBuf = ctx.createBuffer(1, activeSweep.length, actualFs);
+            sweepBuf.getChannelData(0).set(activeSweep);
             const playSource = ctx.createBufferSource();
             playSource.buffer = sweepBuf;
             playSource.connect(ctx.destination);
 
+            const totalDurationSec = activeSweep.length / actualFs;
+
             return new Promise((resolve, reject) => {
               let done = false;
+              const startMs = performance.now();
+              const tickTimer = setInterval(() => {
+                if (typeof options.onProgress === 'function' && totalDurationSec > 0) {
+                  const elapsed = (performance.now() - startMs) / 1000;
+                  options.onProgress(Math.min(0.98, elapsed / totalDurationSec), elapsed, totalDurationSec);
+                }
+              }, 100);
+
               const cleanup = () => {
+                clearInterval(tickTimer);
                 try { playSource.disconnect(); } catch (_) {}
                 try { micSource.disconnect(); } catch (_) {}
                 try { recorder.disconnect(); } catch (_) {}
@@ -1378,8 +1763,8 @@
                     merged.set(c, offset);
                     offset += c.length;
                   }
-                  resolve(createAudioData([merged], ctx.sampleRate, 'recorded_sweep'));
-                }, 120);
+                  resolve(createAudioData([merged], actualFs, 'recorded_sweep'));
+                }, 150);
               };
               try {
                 playSource.start(0);
@@ -1391,7 +1776,87 @@
             });
           }
 
-          return { listDevices, playAndRecordSweep };
+          /* Record raw microphone audio for durationSec (AEC/NS/AGC disabled) — used for 1s noise profile capture */
+          async function recordMicrophone(durationSec = 1.0, options = {}) {
+            if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+              throw new Error('Microphone capture is unavailable (often blocked on file://). Load an audio file and select the noise portion instead.');
+            }
+            const audioConstraints = {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false
+            };
+            if (options.inputDeviceId) {
+              audioConstraints.deviceId = { exact: options.inputDeviceId };
+            }
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            const ctx = new Ctx();
+            if (ctx.state === 'suspended') await ctx.resume();
+            const actualFs = ctx.sampleRate || 48000;
+
+            const micSource = ctx.createMediaStreamSource(stream);
+            const recorder = ctx.createScriptProcessor(4096, 1, 1);
+            const muteGain = ctx.createGain();
+            muteGain.gain.value = 0;
+
+            const targetSamples = Math.max(1024, Math.round(durationSec * actualFs));
+            const chunks = [];
+            let recordedLen = 0;
+            let done = false;
+
+            return new Promise((resolve, reject) => {
+              const startMs = performance.now();
+              const tickTimer = setInterval(() => {
+                if (typeof options.onProgress === 'function' && durationSec > 0) {
+                  const elapsed = (performance.now() - startMs) / 1000;
+                  options.onProgress(Math.min(0.99, elapsed / durationSec), elapsed, durationSec);
+                }
+              }, 60);
+
+              const cleanup = () => {
+                clearInterval(tickTimer);
+                try { micSource.disconnect(); } catch (_) {}
+                try { recorder.disconnect(); } catch (_) {}
+                try { muteGain.disconnect(); } catch (_) {}
+                stream.getTracks().forEach((t) => t.stop());
+                ctx.close().catch(() => {});
+              };
+
+              recorder.onaudioprocess = (ev) => {
+                if (done) return;
+                const input = ev.inputBuffer.getChannelData(0);
+                const copy = new Float32Array(input.length);
+                copy.set(input);
+                chunks.push(copy);
+                recordedLen += copy.length;
+                if (recordedLen >= targetSamples) {
+                  done = true;
+                  cleanup();
+                  const merged = new Float32Array(targetSamples);
+                  let offset = 0;
+                  for (const c of chunks) {
+                    const take = Math.min(c.length, targetSamples - offset);
+                    if (take > 0) merged.set(c.subarray(0, take), offset);
+                    offset += take;
+                  }
+                  resolve(createAudioData([merged], actualFs, 'recorded_noise_' + durationSec.toFixed(1) + 's'));
+                }
+              };
+
+              try {
+                micSource.connect(recorder);
+                recorder.connect(muteGain);
+                muteGain.connect(ctx.destination);
+              } catch (err) {
+                done = true;
+                cleanup();
+                reject(err);
+              }
+            });
+          }
+
+          return { listDevices, playAndRecordSweep, recordMicrophone };
         }
 
         /* Encode channel-aware AudioData into standard WAV Blob (16-bit PCM or 32-bit IEEE float) */
@@ -2624,13 +3089,411 @@
           };
         }
 
+        /*
+         * Single Impulsive Probe Generator (for Decay Proportion & Reflection Calibration):
+         *   Generates a crisp 2 ms raised-cosine windowed impulse (band-limited pop) with lead-in
+         *   and tail silence so direct sound, early reflections (5..Tl ms), and late tail separate cleanly.
+         */
+        function generateImpulseProbe(options = {}) {
+          const fs = Number(options.fs || 48000);
+          const leadInSec = Math.max(0.1, Number(options.leadInSec !== undefined ? options.leadInSec : 0.3));
+          const tailSec = Math.max(0.5, Number(options.tailSec !== undefined ? options.tailSec : 2.5));
+          const pulseMs = Math.max(0.5, Math.min(8, Number(options.pulseMs || 2.0)));
+          const leadSamples = Math.round(leadInSec * fs);
+          const pulseSamples = Math.max(8, Math.round((pulseMs / 1000) * fs));
+          const tailSamples = Math.round(tailSec * fs);
+          const totalLen = leadSamples + pulseSamples + tailSamples;
+          const signal = new Float32Array(totalLen);
+
+          // Raised-cosine modulated high-clarity transient pulse (broadband energy 125 Hz..12 kHz)
+          for (let n = 0; n < pulseSamples; n++) {
+            const u = n / Math.max(1, pulseSamples - 1);
+            const env = 0.5 * (1 - Math.cos(2 * Math.PI * u));
+            const phase = (u - 0.5) * Math.PI * 3.0;
+            const sinc = Math.abs(phase) < 1e-6 ? 1.0 : Math.sin(phase) / phase;
+            signal[leadSamples + n] = 0.92 * env * sinc;
+          }
+          return { signal, fs, leadInSec, tailSec, pulseMs, durationSec: totalLen / fs };
+        }
+
+        /*
+         * Air-Absorption Multi-Band Probe Generator:
+         *   Three separated 40 ms Hanning-windowed tone/narrowband bursts at 500 Hz, 4000 Hz, and 8000 Hz
+         *   with 0.9 s decay gaps after each burst to compare high-frequency air attenuation vs. mid-band.
+         */
+        function generateAirBurstProbe(options = {}) {
+          const fs = Number(options.fs || 48000);
+          const burstSec = 0.04;
+          const gapSec = 0.95;
+          const leadSec = 0.25;
+          const freqs = [500, 4000, Math.min(8000, Math.floor(fs * 0.42))];
+          const totalSec = leadSec + freqs.length * (burstSec + gapSec);
+          const signal = new Float32Array(Math.round(totalSec * fs));
+          const burstLen = Math.round(burstSec * fs);
+
+          for (let b = 0; b < freqs.length; b++) {
+            const start = Math.round((leadSec + b * (burstSec + gapSec)) * fs);
+            const f0 = freqs[b];
+            for (let n = 0; n < burstLen && start + n < signal.length; n++) {
+              const env = 0.5 * (1 - Math.cos((2 * Math.PI * n) / Math.max(1, burstLen - 1)));
+              signal[start + n] = 0.85 * env * Math.sin(2 * Math.PI * f0 * (n / fs));
+            }
+          }
+          return { signal, fs, freqs, burstSec, gapSec, leadSec, durationSec: signal.length / fs };
+        }
+
+        /*
+         * Impulse Decay Proportion & Early Reflection Analyzer:
+         *   1. Finds direct arrival peak index p0.
+         *   2. Splits squared energy into:
+         *        Direct: [0, 5 ms)
+         *        Early:  [5 ms, Tl)
+         *        Late:   [Tl, end]
+         *      DRR = 10 * log10(E_direct / (E_early + E_late))
+         *      C50 = 10 * log10((E_direct + E_early50) / E_after50)
+         *   3. Detects prominent local reflection peaks in [5 ms, 80 ms] and estimates path difference d = c * dt.
+         *   4. Runs Schroeder octave-band RT60 on the impulse tail.
+         */
+        function analyzeImpulseReflections(recorded, sampleRate, options = {}) {
+          const tlMs = Math.max(10, Math.min(200, Number(options.tlMs || 50)));
+          const tempC = Number(options.tempC !== undefined ? options.tempC : 20);
+          const c = 331.3 + 0.606 * tempC;
+          const bandsHz = options.bandsHz || [125, 250, 500, 1000, 2000, 4000, 8000];
+
+          // Find global direct arrival peak
+          let peakIdx = 0;
+          let peakVal = 0;
+          for (let i = 0; i < recorded.length; i++) {
+            const a = Math.abs(recorded[i]);
+            if (a > peakVal) { peakVal = a; peakIdx = i; }
+          }
+          if (peakVal < 1e-6) {
+            return {
+              valid: false,
+              warning: 'Signal is silent or too weak to detect an impulse peak.',
+              directPct: 0, earlyPct: 0, latePct: 0, drrDb: 0, c50Db: 0,
+              reflections: [], envelopeDb: [], envDurationMs: 0, bandAnalysis: null
+            };
+          }
+
+          // Pre-peak noise floor estimate
+          const preStart = Math.max(0, peakIdx - Math.round(0.2 * sampleRate));
+          const preEnd = Math.max(0, peakIdx - Math.round(0.015 * sampleRate));
+          const preNoise = preEnd > preStart ? recorded.subarray(preStart, preEnd) : null;
+          let noisePow = 0;
+          if (preNoise && preNoise.length > 32) {
+            for (let i = 0; i < preNoise.length; i++) noisePow += preNoise[i] * preNoise[i];
+            noisePow /= preNoise.length;
+          }
+
+          const maxTailSamples = Math.min(recorded.length - peakIdx, Math.round(2.5 * sampleRate));
+          const ir = recorded.subarray(peakIdx, peakIdx + maxTailSamples);
+          const directEnd = Math.min(ir.length, Math.round(0.005 * sampleRate));
+          const tlEnd = Math.min(ir.length, Math.round((tlMs / 1000) * sampleRate));
+          const c50End = Math.min(ir.length, Math.round(0.050 * sampleRate));
+
+          let eDirect = 0, eEarly = 0, eLate = 0, eBefore50 = 0, eAfter50 = 0;
+          for (let i = 0; i < ir.length; i++) {
+            const e = Math.max(0, ir[i] * ir[i] - noisePow);
+            if (i < directEnd) eDirect += e;
+            else if (i < tlEnd) eEarly += e;
+            else eLate += e;
+
+            if (i < c50End) eBefore50 += e;
+            else eAfter50 += e;
+          }
+          const eTotal = Math.max(1e-18, eDirect + eEarly + eLate);
+          const directPct = (eDirect / eTotal) * 100;
+          const earlyPct = (eEarly / eTotal) * 100;
+          const latePct = (eLate / eTotal) * 100;
+          const drrDb = 10 * Math.log10(Math.max(1e-12, eDirect) / Math.max(1e-12, eEarly + eLate));
+          const c50Db = 10 * Math.log10(Math.max(1e-12, eBefore50) / Math.max(1e-12, eAfter50));
+
+          // 1 ms RMS envelope up to 1200 ms (downsampled to 240 bins for crisp UI canvas)
+          const envDurMs = Math.min(1200, (ir.length / sampleRate) * 1000);
+          const envBins = 240;
+          const envelopeDb = new Array(envBins);
+          const samplesPerBin = Math.max(1, Math.floor(((envDurMs / 1000) * sampleRate) / envBins));
+          let maxBinRms = 1e-12;
+          const binRms = new Float32Array(envBins);
+          for (let b = 0; b < envBins; b++) {
+            const s0 = b * samplesPerBin;
+            const s1 = Math.min(ir.length, s0 + samplesPerBin);
+            let sum = 0;
+            for (let i = s0; i < s1; i++) sum += ir[i] * ir[i];
+            const rms = Math.sqrt(sum / Math.max(1, s1 - s0));
+            binRms[b] = rms;
+            if (rms > maxBinRms) maxBinRms = rms;
+          }
+          for (let b = 0; b < envBins; b++) {
+            const rel = binRms[b] / maxBinRms;
+            envelopeDb[b] = Math.max(-70, rel > 1e-6 ? 20 * Math.log10(rel) : -70);
+          }
+
+          // Detect prominent early reflection peaks in [5 ms, 80 ms]
+          const rStart = Math.min(ir.length, Math.round(0.005 * sampleRate));
+          const rEnd = Math.min(ir.length, Math.round(0.080 * sampleRate));
+          const win1ms = Math.max(4, Math.round(0.001 * sampleRate));
+          const shortEnv = [];
+          for (let i = rStart; i + win1ms < rEnd; i += Math.max(1, win1ms >> 1)) {
+            let pk = 0;
+            for (let j = 0; j < win1ms; j++) {
+              const a = Math.abs(ir[i + j]);
+              if (a > pk) pk = a;
+            }
+            shortEnv.push({ idx: i, val: pk });
+          }
+          const candidates = [];
+          for (let k = 1; k < shortEnv.length - 1; k++) {
+            const cur = shortEnv[k];
+            if (cur.val > shortEnv[k - 1].val && cur.val >= shortEnv[k + 1].val && cur.val > peakVal * 0.04) {
+              const delayMs = (cur.idx / sampleRate) * 1000;
+              const relDb = 20 * Math.log10(cur.val / peakVal);
+              candidates.push({
+                delayMs: Number(delayMs.toFixed(1)),
+                pathDiffM: Number((c * (delayMs / 1000)).toFixed(2)),
+                relDb: Number(relDb.toFixed(1))
+              });
+            }
+          }
+          candidates.sort((a, b) => b.relDb - a.relDb);
+          const reflections = [];
+          for (const cand of candidates) {
+            if (reflections.every((r) => Math.abs(r.delayMs - cand.delayMs) >= 3.0)) {
+              reflections.push(cand);
+              if (reflections.length >= 6) break;
+            }
+          }
+          reflections.sort((a, b) => a.delayMs - b.delayMs);
+
+          // Also compute Schroeder RT60 per octave band from the impulse tail
+          const bandAnalysis = analyzeIR(ir, sampleRate, bandsHz, { preNoise });
+
+          // Recommend Tl right after strongest early reflection cluster (bounded 25..100 ms)
+          const suggestedTlMs = reflections.length > 0
+            ? Math.max(25, Math.min(100, Math.round(reflections[reflections.length - 1].delayMs + 10)))
+            : 50;
+
+          return {
+            valid: true,
+            warning: null,
+            directPct: Number(directPct.toFixed(1)),
+            earlyPct: Number(earlyPct.toFixed(1)),
+            latePct: Number(latePct.toFixed(1)),
+            drrDb: Number(drrDb.toFixed(1)),
+            c50Db: Number(c50Db.toFixed(1)),
+            tlMs,
+            suggestedTlMs,
+            reflections,
+            envelopeDb,
+            envDurationMs: Number(envDurMs.toFixed(0)),
+            bandAnalysis
+          };
+        }
+
+        /*
+         * Air-Absorption Probe Analyzer:
+         *   Compares measured decay times at 500 Hz vs. 4 kHz & 8 kHz to suggest an air-absorption
+         *   calibration multiplier (0.5x .. 2.0x) matching the room's actual high-frequency roll-off.
+         */
+        function analyzeAirAbsorptionProbe(recorded, sampleRate, env = { humidityPct: 50, tempC: 20 }) {
+          const bands = [500, 4000, Math.min(8000, Math.floor(sampleRate * 0.42))];
+          const perBand = {};
+          for (const fc of bands) {
+            const filtered = dsp.octaveBandFilter(recorded, sampleRate, fc);
+            let pkIdx = 0, pk = 0;
+            for (let i = 0; i < filtered.length; i++) {
+              const a = Math.abs(filtered[i]);
+              if (a > pk) { pk = a; pkIdx = i; }
+            }
+            const seg = filtered.subarray(pkIdx, Math.min(filtered.length, pkIdx + Math.round(1.2 * sampleRate)));
+            const tailStart = Math.floor(seg.length * 0.85);
+            let tailPow = 0;
+            for (let i = tailStart; i < seg.length; i++) tailPow += seg[i] * seg[i];
+            tailPow /= Math.max(1, seg.length - tailStart);
+            const edc = computeSchroederEdc(seg, sampleRate, tailPow);
+            const fit = fitRt60FromEdc(edc.edcDb, sampleRate, -5, -25);
+            perBand[String(fc)] = {
+              rt60: fit.rt60 !== null && fit.rt60 > 0.04 && fit.rt60 < 5 ? Number(fit.rt60.toFixed(3)) : null,
+              r2: Number(fit.r2.toFixed(3)),
+              peakDb: pk > 1e-6 ? Number((20 * Math.log10(pk)).toFixed(1)) : -120
+            };
+          }
+          const rt500 = perBand['500'] && perBand['500'].rt60;
+          const rt4k = perBand['4000'] && perBand['4000'].rt60;
+          let suggestedAirScale = 1.0;
+          let note = 'Using theoretical air absorption model (1.00x).';
+          if (rt500 && rt4k && rt500 > 0.05 && rt4k > 0.05) {
+            const h = Math.max(5, Math.min(100, Number(env.humidityPct || 50)));
+            const c = 331.3 + 0.606 * Number(env.tempC !== undefined ? env.tempC : 20);
+            const m4k = 5.5e-4 * (50 / h) * Math.pow(4000 / 1000, 1.7);
+            const expectedExtraInvRt = (c * m4k) / (6 * Math.LN10);
+            const measuredExtraInvRt = Math.max(0, (1 / rt4k) - (1 / rt500));
+            if (expectedExtraInvRt > 1e-5) {
+              suggestedAirScale = Math.max(0.5, Math.min(2.0, Number((measuredExtraInvRt / expectedExtraInvRt).toFixed(2))));
+              note = 'Measured 4 kHz vs 500 Hz decay suggests air absorption scale ≈ ' + suggestedAirScale.toFixed(2) + 'x.';
+            }
+          }
+          return { perBand, suggestedAirScale, note };
+        }
+
         return {
           generateLogSweep,
           deconvolveIR,
           equipmentCompensation,
           computeSchroederEdc,
           fitRt60FromEdc,
-          analyzeIR
+          analyzeIR,
+          generateImpulseProbe,
+          generateAirBurstProbe,
+          analyzeImpulseReflections,
+          analyzeAirAbsorptionProbe
+        };
+      }
+
+      /* =========================================================================
+       * MODULE 6B: denoise/
+       * Responsibility: Pure-JS, DOM-free stationary noise profiler & spectral
+       * noise subtractor (serializable into the inline-Blob Web Worker).
+       * Extracts noise power spectrum N_pow(f) from a user-selected 1s+ noise slice
+       * and removes background hiss/hum cleanly before dereverberation.
+       * ========================================================================= */
+      function createDenoiseModule(dsp) {
+        /*
+         * Extract stationary noise power spectrum from selected noise-only slice:
+         *   N_pow(k) = (1 / T_n) * sum_{t=0..T_n-1} (Re[t][k]^2 + Im[t][k]^2)
+         */
+        function extractNoiseProfile(noiseSignal, sampleRate, options = {}) {
+          const N = dsp.isPowerOfTwo(options.fftSize || 2048) ? (options.fftSize || 2048) : 2048;
+          const H = Number(options.hopSize || 512);
+          const spec = dsp.stft(noiseSignal, N, H);
+          const binCount = spec.binCount;
+          const numFrames = Math.max(1, spec.numFrames);
+          const powerPerBin = new Float32Array(binCount);
+
+          for (let t = 0; t < spec.numFrames; t++) {
+            const re = spec.re[t];
+            const im = spec.im[t];
+            for (let k = 0; k < binCount; k++) {
+              powerPerBin[k] += re[k] * re[k] + im[k] * im[k];
+            }
+          }
+          for (let k = 0; k < binCount; k++) powerPerBin[k] /= numFrames;
+
+          const rmsDb = dsp.computeRmsDb(noiseSignal);
+          const bandsHz = options.bandsHz || [125, 250, 500, 1000, 2000, 4000, 8000];
+          const bandDb = {};
+          const binHz = sampleRate / N;
+          for (const fc of bandsHz) {
+            const k0 = Math.max(0, Math.floor((fc / Math.SQRT2) / binHz));
+            const k1 = Math.min(binCount - 1, Math.ceil((fc * Math.SQRT2) / binHz));
+            let acc = 0, cnt = 0;
+            for (let k = k0; k <= k1; k++) { acc += powerPerBin[k]; cnt++; }
+            const meanP = cnt > 0 ? acc / cnt : 0;
+            // Normalize by (N/2)^2 for approximate dBFS bin reference
+            const normMag = Math.sqrt(meanP) / (N * 0.25);
+            bandDb[String(fc)] = normMag > 1e-8 ? Number((20 * Math.log10(normMag)).toFixed(1)) : -120;
+          }
+
+          return {
+            sampleRate,
+            fftSize: N,
+            hopSize: H,
+            numFrames: spec.numFrames,
+            durationSec: Number((noiseSignal.length / sampleRate).toFixed(2)),
+            rmsDb: Number(rmsDb.toFixed(1)),
+            bandDb,
+            powerPerBin: Array.from(powerPerBin)
+          };
+        }
+
+        /*
+         * Spectral noise subtraction in STFT domain:
+         *   G_raw(t, k) = max( sqrt( max(1 - alpha_n * N_pow(k) / |Y(t,k)|^2, 0) ), beta_n )
+         *   G(t, k)     = gamma_n * G(t-1, k) + (1 - gamma_n) * G_raw(t, k)
+         *   X_hat(t, k) = G(t, k) * Y(t, k)
+         */
+        function denoiseChannelSpectrum(stftData, noiseProfile, params = {}, onProgress = null) {
+          const { re, im, numFrames, binCount, N, H, pad, originalLength, frameEnergyDb } = stftData;
+          const alphaN = Math.max(0, Number(params.strength !== undefined ? params.strength : 1.2));
+          const betaN = Math.max(0.05, Math.min(0.8, Number(params.floor !== undefined ? params.floor : 0.12)));
+          const gammaN = Math.max(0, Math.min(0.95, Number(params.smoothing !== undefined ? params.smoothing : 0.65)));
+          const sampleRate = Number(params.sampleRate || noiseProfile.sampleRate || 48000);
+
+          // Map noise profile power bins cleanly to current STFT binCount & FFT scaling
+          const srcPow = noiseProfile.powerPerBin || [];
+          const srcN = Number(noiseProfile.fftSize || N);
+          const srcFs = Number(noiseProfile.sampleRate || sampleRate);
+          const scaleFactor = Math.pow(N / Math.max(1, srcN), 2);
+          const mappedNoise = new Float32Array(binCount);
+          const srcMaxK = Math.max(1, srcPow.length - 1);
+
+          for (let k = 0; k < binCount; k++) {
+            const fHz = (k * sampleRate) / N;
+            const srcK = (fHz * srcN) / Math.max(1, srcFs);
+            const k0 = Math.max(0, Math.min(srcMaxK, Math.floor(srcK)));
+            const k1 = Math.max(0, Math.min(srcMaxK, Math.ceil(srcK)));
+            const frac = srcK - k0;
+            const pInterp = (srcPow[k0] || 0) * (1 - frac) + (srcPow[k1] || 0) * frac;
+            mappedNoise[k] = Math.max(0, pInterp * scaleFactor);
+          }
+
+          const outRe = new Array(numFrames);
+          const outIm = new Array(numFrames);
+          const prevG = new Float32Array(binCount);
+          prevG.fill(1.0);
+          let gainSum = 0, gainCount = 0;
+
+          for (let t = 0; t < numFrames; t++) {
+            const inRe = re[t];
+            const inIm = im[t];
+            const oRe = new Float32Array(binCount);
+            const oIm = new Float32Array(binCount);
+
+            for (let k = 0; k < binCount; k++) {
+              const pow = inRe[k] * inRe[k] + inIm[k] * inIm[k];
+              let gRaw = 1.0;
+              if (pow > 1e-18 && mappedNoise[k] > 0) {
+                const ratio = (alphaN * mappedNoise[k]) / pow;
+                gRaw = Math.max(Math.sqrt(Math.max(1 - ratio, 0)), betaN);
+              } else if (mappedNoise[k] > 0) {
+                gRaw = betaN;
+              }
+              const g = gammaN * prevG[k] + (1 - gammaN) * gRaw;
+              prevG[k] = g;
+              oRe[k] = inRe[k] * g;
+              oIm[k] = inIm[k] * g;
+              gainSum += g;
+              gainCount++;
+            }
+            outRe[t] = oRe;
+            outIm[t] = oIm;
+            if (onProgress && (t % 64 === 0 || t === numFrames - 1)) {
+              onProgress((t + 1) / numFrames);
+            }
+          }
+
+          return {
+            stftData: { re: outRe, im: outIm, numFrames, binCount, N, H, pad, originalLength, frameEnergyDb },
+            stats: { meanNoiseGain: gainCount > 0 ? gainSum / gainCount : 1.0, numFrames }
+          };
+        }
+
+        function denoiseAudio(signal, sampleRate, noiseProfile, params = {}, onProgress = null) {
+          const N = Number(params.N || noiseProfile.fftSize || 2048);
+          const H = Number(params.H || noiseProfile.hopSize || 512);
+          const spec = dsp.stft(signal, N, H, (f) => { if (onProgress) onProgress(0.3 * f); });
+          const res = denoiseChannelSpectrum(spec, noiseProfile, Object.assign({}, params, { sampleRate }), (f) => {
+            if (onProgress) onProgress(0.3 + 0.4 * f);
+          });
+          const out = dsp.istft(res.stftData, (f) => { if (onProgress) onProgress(0.7 + 0.3 * f); });
+          return { signal: out, stats: res.stats };
+        }
+
+        return {
+          extractNoiseProfile,
+          denoiseChannelSpectrum,
+          denoiseAudio
         };
       }
 
@@ -2641,7 +3504,7 @@
        * and JSON export/import. No network calls.
        * ========================================================================= */
       function createProfilesModule(core) {
-        const SCHEMA_VERSION = 1;
+        const SCHEMA_VERSION = 2;
         const STORAGE_KEY = 'reverb_studio_room_profiles_v1';
         let memoryFallback = [];
         let storageAvailable = true;
@@ -2650,6 +3513,21 @@
           const map = {};
           for (const f of core.store.getState().bandsHz) map[String(f)] = val;
           return map;
+        }
+
+        function defaultImpulseCalibration() {
+          return {
+            decayScale: 1.0,
+            airScale: 1.0,
+            reflectionTlMs: 50,
+            reflectionDamping: 1.0,
+            directPct: null,
+            earlyPct: null,
+            latePct: null,
+            drrDb: null,
+            c50Db: null,
+            detectedReflections: []
+          };
         }
 
         function createDefaultProfile(name = 'Default Room') {
@@ -2661,6 +3539,8 @@
             createdAt: now,
             updatedAt: now,
             bandsHz: core.store.getState().bandsHz.slice(),
+            noiseProfile: null,
+            impulseCalibration: defaultImpulseCalibration(),
             measurement: {
               sampleRate: null,
               sweep: { fStart: 20, fEnd: 20000, durationSec: 5, leadInSec: 0.5, tailSec: 2.0 },
@@ -2700,7 +3580,7 @@
           };
         }
 
-        /* Migrates older profile JSON versions forward without losing saved fields */
+        /* Migrates older profile JSON versions (v0 / v1 -> v2) without losing saved fields */
         function migrateProfile(raw) {
           const warnings = [];
           if (!raw || typeof raw !== 'object') {
@@ -2713,7 +3593,7 @@
             warnings.push('Rule 6 warning: Profile schemaVersion ' + ver + ' is newer than supported v' + SCHEMA_VERSION + '; loading best-effort.');
           }
 
-          if (ver < 1) {
+          if (ver < SCHEMA_VERSION) {
             warnings.push('Migrated legacy profile (v' + ver + ') to schemaVersion ' + SCHEMA_VERSION + '.');
             const base = createDefaultProfile(copy.name || 'Migrated Room');
             copy.schemaVersion = SCHEMA_VERSION;
@@ -2724,6 +3604,8 @@
             copy.measurement = Object.assign({}, base.measurement, copy.measurement || {});
             copy.roomModel = Object.assign({}, base.roomModel, copy.roomModel || {});
             copy.manualOverride = Object.assign({}, base.manualOverride, copy.manualOverride || {});
+            copy.noiseProfile = copy.noiseProfile !== undefined ? copy.noiseProfile : null;
+            copy.impulseCalibration = Object.assign({}, base.impulseCalibration, copy.impulseCalibration || {});
           }
 
           // Ensure nested hook objects exist
@@ -2732,6 +3614,12 @@
           }
           if (!copy.measurement.equipmentCompensationHook) {
             copy.measurement.equipmentCompensationHook = null;
+          }
+          if (!copy.impulseCalibration) {
+            copy.impulseCalibration = defaultImpulseCalibration();
+          }
+          if (copy.noiseProfile === undefined) {
+            copy.noiseProfile = null;
           }
 
           return { profile: copy, warnings };
@@ -3426,6 +4314,7 @@
           const dspSrc = factories.createDspModule.toString();
           const supSrc = factories.createSuppressorsModule.toString();
           const calSrc = factories.createCalibrationModule.toString();
+          const denSrc = factories.createDenoiseModule.toString();
           const acoSrc = factories.createAcousticsModule.toString();
           const estSrc = factories.createEstimatorsModule.toString();
 
@@ -3434,11 +4323,13 @@
             dspSrc,
             supSrc,
             calSrc,
+            denSrc,
             acoSrc,
             estSrc,
             'const dsp = createDspModule();',
             'const suppressors = createSuppressorsModule(dsp);',
             'const calibration = createCalibrationModule(dsp);',
+            'const denoise = createDenoiseModule(dsp);',
             'const acoustics = createAcousticsModule();',
             'const estimators = createEstimatorsModule(dsp, acoustics);',
             'const suppressorMap = new Map();',
@@ -3452,7 +4343,47 @@
             '  const { id, type, payload } = msg;',
             '  try {',
             '    if (type === "PING") {',
-            '      self.postMessage({ id, type: "RESULT", payload: { ok: true, suppressors: Array.from(suppressorMap.keys()), modules: ["dsp", "suppressors", "calibration", "acoustics", "estimators"] } });',
+            '      self.postMessage({ id, type: "RESULT", payload: { ok: true, suppressors: Array.from(suppressorMap.keys()), modules: ["dsp", "suppressors", "calibration", "denoise", "acoustics", "estimators"] } });',
+            '      return;',
+            '    }',
+            '    if (type === "EXTRACT_NOISE_PROFILE") {',
+            '      const t0 = performance.now();',
+            '      postProgress(id, "NOISE_PROF", 0.25, "Analyzing noise portion spectrum...");',
+            '      const prof = denoise.extractNoiseProfile(payload.noiseSignal, payload.sampleRate, payload.options || {});',
+            '      const elapsedMs = performance.now() - t0;',
+            '      postProgress(id, "DONE", 1.0, "Noise profile captured in " + elapsedMs.toFixed(0) + " ms");',
+            '      self.postMessage({ id, type: "RESULT", payload: { noiseProfile: prof, elapsedMs } });',
+            '      return;',
+            '    }',
+            '    if (type === "DENOISE_AUDIO") {',
+            '      const t0 = performance.now();',
+            '      const { signal, sampleRate, noiseProfile, params } = payload;',
+            '      const res = denoise.denoiseAudio(signal, sampleRate, noiseProfile, params || {}, (f) => {',
+            '        postProgress(id, "DENOISE", f, "Removing background noise...");',
+            '      });',
+            '      const elapsedMs = performance.now() - t0;',
+            '      const rmsBeforeDb = dsp.computeRmsDb(signal);',
+            '      const rmsAfterDb = dsp.computeRmsDb(res.signal);',
+            '      postProgress(id, "DONE", 1.0, "Noise removed in " + elapsedMs.toFixed(0) + " ms");',
+            '      self.postMessage({ id, type: "RESULT", payload: { signal: res.signal, sampleRate, stats: res.stats, rmsBeforeDb, rmsAfterDb, elapsedMs } }, [res.signal.buffer]);',
+            '      return;',
+            '    }',
+            '    if (type === "ANALYZE_IMPULSE_PROBE") {',
+            '      const t0 = performance.now();',
+            '      postProgress(id, "IMPULSE", 0.3, "Analyzing direct, early reflections & late decay...");',
+            '      const res = calibration.analyzeImpulseReflections(payload.recordedSamples, payload.sampleRate, payload.options || {});',
+            '      const elapsedMs = performance.now() - t0;',
+            '      postProgress(id, "DONE", 1.0, "Impulse analysis done in " + elapsedMs.toFixed(0) + " ms");',
+            '      self.postMessage({ id, type: "RESULT", payload: Object.assign({}, res, { elapsedMs }) });',
+            '      return;',
+            '    }',
+            '    if (type === "ANALYZE_AIR_PROBE") {',
+            '      const t0 = performance.now();',
+            '      postProgress(id, "AIR", 0.35, "Measuring high-frequency air absorption decay...");',
+            '      const res = calibration.analyzeAirAbsorptionProbe(payload.recordedSamples, payload.sampleRate, payload.env || {});',
+            '      const elapsedMs = performance.now() - t0;',
+            '      postProgress(id, "DONE", 1.0, "Air absorption analyzed in " + elapsedMs.toFixed(0) + " ms");',
+            '      self.postMessage({ id, type: "RESULT", payload: Object.assign({}, res, { elapsedMs }) });',
             '      return;',
             '    }',
             '    if (type === "ESTIMATE_BLIND") {',
@@ -3499,7 +4430,7 @@
             '    }',
             '    if (type === "PROCESS_AUDIO") {',
             '      const t0 = performance.now();',
-            '      const { channels, sampleRate, suppressorId, params, rt60PerBand, bandsHz, normalizeTargetPeak } = payload;',
+            '      const { channels, sampleRate, suppressorId, params, rt60PerBand, bandsHz, normalizeTargetPeak, applyDenoise, noiseProfile, denoiseParams } = payload;',
             '      const plugin = suppressorMap.get(suppressorId);',
             '      if (!plugin) throw new Error("Unknown suppressor plugin in worker: " + suppressorId);',
             '      const N = Number(params.N || 2048);',
@@ -3507,23 +4438,36 @@
             '      if (!dsp.isPowerOfTwo(N)) throw new Error("Frame size N must be a power of 2.");',
             '      if (H > N || H <= 0) throw new Error("Hop size H must satisfy 1 <= H <= N.");',
             '      const chCount = channels.length;',
-            '      const stftChannels = [];',
+            '      let stftChannels = [];',
             '      for (let c = 0; c < chCount; c++) {',
             '        const spec = dsp.stft(channels[c], N, H, (f) => {',
-            '          postProgress(id, "STFT", 0.35 * ((c + f) / chCount), "STFT ch " + (c + 1) + "/" + chCount + "...");',
+            '          postProgress(id, "STFT", 0.25 * ((c + f) / chCount), "STFT ch " + (c + 1) + "/" + chCount + "...");',
             '        });',
             '        stftChannels.push(spec);',
             '      }',
-            '      postProgress(id, "STFT", 0.35, "STFT done: " + stftChannels[0].numFrames + " frames");',
+            '      let denoiseStats = null;',
+            '      if (applyDenoise && noiseProfile && Array.isArray(noiseProfile.powerPerBin) && noiseProfile.powerPerBin.length > 0) {',
+            '        postProgress(id, "DENOISE", 0.28, "Applying Step 1 noise removal...");',
+            '        const cleaned = [];',
+            '        for (let c = 0; c < chCount; c++) {',
+            '          const dRes = denoise.denoiseChannelSpectrum(stftChannels[c], noiseProfile, Object.assign({}, denoiseParams || {}, { sampleRate }), (f) => {',
+            '            postProgress(id, "DENOISE", 0.25 + 0.20 * ((c + f) / chCount), "Removing background noise...");',
+            '          });',
+            '          cleaned.push(dRes.stftData);',
+            '          if (c === 0) denoiseStats = dRes.stats;',
+            '        }',
+            '        stftChannels = cleaned;',
+            '      }',
+            '      const supStart = denoiseStats ? 0.45 : 0.30;',
             '      const supRes = plugin.process(stftChannels, { sampleRate, params, rt60PerBand, bandsHz }, (f) => {',
-            '        postProgress(id, "SUPPRESS", 0.35 + 0.35 * f, "Reducing late reverb...");',
+            '        postProgress(id, "SUPPRESS", supStart + 0.30 * f, "Reducing late reverb...");',
             '      });',
             '      const outChannels = [];',
             '      const normStats = [];',
             '      const transfers = [];',
             '      for (let c = 0; c < chCount; c++) {',
             '        const rawOut = dsp.istft(supRes.stftChannels[c], (f) => {',
-            '          postProgress(id, "ISTFT", 0.70 + 0.25 * ((c + f) / chCount), "ISTFT overlap-add...");',
+            '          postProgress(id, "ISTFT", 0.75 + 0.20 * ((c + f) / chCount), "ISTFT overlap-add...");',
             '        });',
             '        const normed = dsp.normalizeSignal(rawOut, normalizeTargetPeak || 0.98);',
             '        outChannels.push(normed.signal);',
@@ -3542,6 +4486,7 @@
             '          channels: outChannels,',
             '          sampleRate,',
             '          stats: supRes.stats,',
+            '          denoiseStats,',
             '          normStats,',
             '          metrics: { kurtosisBefore, kurtosisAfter, rmsBeforeDb, rmsAfterDb, elapsedMs },',
             '          warnings: supRes.warnings || []',
@@ -3699,6 +4644,34 @@
               transfers: [clonedOrig.buffer, clonedProc.buffer]
             });
           },
+          extractNoiseProfile(payload, onProgress) {
+            const cloned = new Float32Array(payload.noiseSignal);
+            return send('EXTRACT_NOISE_PROFILE', Object.assign({}, payload, { noiseSignal: cloned }), {
+              onProgress,
+              transfers: [cloned.buffer]
+            });
+          },
+          denoiseAudio(payload, onProgress) {
+            const cloned = new Float32Array(payload.signal);
+            return send('DENOISE_AUDIO', Object.assign({}, payload, { signal: cloned }), {
+              onProgress,
+              transfers: [cloned.buffer]
+            });
+          },
+          analyzeImpulseProbe(payload, onProgress) {
+            const cloned = new Float32Array(payload.recordedSamples);
+            return send('ANALYZE_IMPULSE_PROBE', Object.assign({}, payload, { recordedSamples: cloned }), {
+              onProgress,
+              transfers: [cloned.buffer]
+            });
+          },
+          analyzeAirProbe(payload, onProgress) {
+            const cloned = new Float32Array(payload.recordedSamples);
+            return send('ANALYZE_AIR_PROBE', Object.assign({}, payload, { recordedSamples: cloned }), {
+              onProgress,
+              transfers: [cloned.buffer]
+            });
+          },
           cancelAll,
           terminate
         };
@@ -3775,6 +4748,7 @@
       const dsp = createDspModule();
       const suppressors = createSuppressorsModule(dsp);
       const calibration = createCalibrationModule(dsp);
+      const denoise = createDenoiseModule(dsp);
       const profiles = createProfilesModule(core);
       const acoustics = createAcousticsModule();
       const materialTable = acoustics.createMaterialTable();
@@ -3791,6 +4765,7 @@
         createDspModule,
         createSuppressorsModule,
         createCalibrationModule,
+        createDenoiseModule,
         createAcousticsModule,
         createEstimatorsModule
       };
@@ -3799,7 +4774,7 @@
       const initialProfile = profiles.ensureInitialProfile();
 
       core.store.setState({
-        activeTab: 'panel-compare',
+        activeTab: 'panel-noise',
         activeProfileId: initialProfile.id,
         activeSuppressorId: lateTailPlugin.id,
         suppressorParams: suppressors.getSchemaDefaults(lateTailPlugin),
@@ -3809,7 +4784,11 @@
         blindEstimate: null,
         resolvedRt60: null,
         lastProcessStats: null,
-        compareAnalysis: null
+        compareAnalysis: null,
+        noiseProfile: initialProfile.noiseProfile || null,
+        denoiseParams: { strength: 1.2, floor: 0.12, smoothing: 0.65 },
+        applyDenoiseBeforeDereverb: true,
+        impulseCal: Object.assign({ decayScale: 1.0, airScale: 1.0, reflectionTlMs: 50, reflectionDamping: 1.0 }, initialProfile.impulseCalibration || {})
       });
 
       // Expose cleanly for inspection and extension hooks
@@ -3820,6 +4799,7 @@
         dsp,
         suppressors,
         calibration,
+        denoise,
         profiles,
         acoustics,
         materialTable,
@@ -3864,8 +4844,14 @@
       document.getElementById('btn-clear-log').addEventListener('click', () => core.logger.clear());
       renderLog();
 
-      // Feature flags & Planned hooks in Settings
+      // Feature flags & Diagnostics visibility in Settings
       const flagsEl = document.getElementById('flags-container');
+      const diagWrapEl = document.getElementById('settings-diagnostics-wrap');
+      function syncDiagnosticsVisibility() {
+        if (diagWrapEl) {
+          diagWrapEl.style.display = core.flags.isEnabled('diagnosticsPanel') ? 'block' : 'none';
+        }
+      }
       function renderFlags() {
         const all = core.flags.getAll();
         flagsEl.innerHTML = '';
@@ -3880,7 +4866,9 @@
           lbl.appendChild(document.createTextNode(k));
           flagsEl.appendChild(lbl);
         });
+        syncDiagnosticsVisibility();
       }
+      core.bus.on('flags:changed', syncDiagnosticsVisibility);
       renderFlags();
       document.getElementById('planned-list').innerHTML =
         '<ul>' + core.hooks.planned.map((p) => '<li>' + escapeHtml(p) + '</li>').join('') + '</ul>';
@@ -4121,14 +5109,26 @@
         }
       }
 
+      const procPrimaryWrap = document.getElementById('proc-primary-controls');
+      const PRIMARY_PARAM_KEYS = new Set(['alpha', 'Tl', 'beta']);
+
       function renderActiveSuppressorControls() {
         const st = core.store.getState();
         const plugin = core.registry.getSuppressor(st.activeSuppressorId);
         if (!plugin) return;
-        renderSchemaControls(procControlsWrap, plugin.paramsSchema, st.suppressorParams, (key, val) => {
+        const primarySchema = plugin.paramsSchema.filter((f) => PRIMARY_PARAM_KEYS.has(f.key));
+        const advancedSchema = plugin.paramsSchema.filter((f) => !PRIMARY_PARAM_KEYS.has(f.key));
+        const onChange = (key, val) => {
           const next = Object.assign({}, core.store.getState().suppressorParams, { [key]: val });
           core.store.setState({ suppressorParams: next });
-        });
+        };
+        if (procPrimaryWrap && primarySchema.length > 0) {
+          renderSchemaControls(procPrimaryWrap, primarySchema, st.suppressorParams, onChange);
+          renderSchemaControls(procControlsWrap, advancedSchema, st.suppressorParams, onChange);
+        } else {
+          if (procPrimaryWrap) procPrimaryWrap.innerHTML = '';
+          renderSchemaControls(procControlsWrap, plugin.paramsSchema, st.suppressorParams, onChange);
+        }
       }
 
       function renderManualRt60Bands() {
@@ -4230,8 +5230,9 @@
         if (!file) return;
         try {
           const decoded = await audio.decodeAudioFile(file);
-          core.store.setState({ inputAudio: decoded, processedAudio: null });
-          procStatus.textContent = 'Ready to process';
+          core.store.setState({ inputAudio: decoded, processedAudio: null, blindEstimate: null });
+          recomputeAndRenderPriorityTable();
+          procStatus.textContent = 'Ready — click Reduce Late Reverb.';
           procProgress.value = 0;
           procWarnings.innerHTML = '';
         } catch (err) {
@@ -4239,6 +5240,68 @@
           procStatus.textContent = 'Decode failed: ' + err.message;
         }
       });
+
+      /* Generate a realistic 3.5 s reverberant voice-like test clip so users can test immediately */
+      document.getElementById('btn-proc-demo').addEventListener('click', () => {
+        const fs = 24000;
+        const len = Math.floor(fs * 3.5);
+        const sig = new Float32Array(len);
+        const rt60 = 0.90;
+        const delta = (3 * Math.LN10) / rt60;
+        let seed = 771133;
+        function rand() { seed = (seed * 16807) % 2147483647; return (seed / 2147483647) * 2 - 1; }
+        const syllables = [
+          { t0: 0.15, dur: 0.12, f0: 190 },
+          { t0: 0.65, dur: 0.14, f0: 230 },
+          { t0: 1.35, dur: 0.11, f0: 175 },
+          { t0: 2.05, dur: 0.15, f0: 215 }
+        ];
+        for (const s of syllables) {
+          const start = Math.floor(s.t0 * fs);
+          const dryLen = Math.floor(s.dur * fs);
+          const tailLen = Math.floor(1.1 * fs);
+          for (let n = 0; n < tailLen && start + n < len; n++) {
+            const t = n / fs;
+            if (n < dryLen) {
+              const env = Math.sin(Math.PI * (n / dryLen));
+              const voice = 0.55 * Math.sin(2 * Math.PI * s.f0 * t)
+                + 0.30 * Math.sin(2 * Math.PI * s.f0 * 2.5 * t)
+                + 0.15 * Math.sin(2 * Math.PI * s.f0 * 4.2 * t);
+              sig[start + n] += env * voice * 0.75;
+            }
+            const revEnv = Math.min(1, n / Math.max(1, 0.03 * fs)) * Math.exp(-delta * t);
+            sig[start + n] += revEnv * 0.24 * rand();
+          }
+        }
+        const norm = dsp.normalizeSignal(sig, 0.85).signal;
+        const demoAudio = audio.createAudioData([norm], fs, 'demo_reverberant_clip.wav');
+        core.store.setState({ inputAudio: demoAudio, processedAudio: null, blindEstimate: null });
+        recomputeAndRenderPriorityTable();
+        procStatus.textContent = 'Demo clip loaded — click Reduce Late Reverb.';
+        procProgress.value = 0;
+        procWarnings.innerHTML = '';
+        core.logger.info('Loaded synthetic 3.5 s reverberant demo clip (RT60 ≈ 0.90 s).');
+      });
+
+      function applyStrengthPreset(presetName, overrides) {
+        const cur = core.store.getState().suppressorParams;
+        const next = Object.assign({}, cur, overrides);
+        core.store.setState({ suppressorParams: next });
+        renderActiveSuppressorControls();
+        procStatus.textContent = 'Preset "' + presetName + '" applied (α=' + next.alpha + ', Tl=' + next.Tl + 's, β=' + next.beta + ').';
+      }
+      document.getElementById('btn-preset-gentle').addEventListener('click', () =>
+        applyStrengthPreset('Gentle', { alpha: 0.75, Tl: 0.06, beta: 0.20 })
+      );
+      document.getElementById('btn-preset-balanced').addEventListener('click', () =>
+        applyStrengthPreset('Balanced', { alpha: 1.0, Tl: 0.05, beta: 0.12 })
+      );
+      document.getElementById('btn-preset-strong').addEventListener('click', () =>
+        applyStrengthPreset('Strong', { alpha: 1.6, Tl: 0.04, beta: 0.10 })
+      );
+
+      document.getElementById('btn-proc-goto-cal').addEventListener('click', () => switchToTab('panel-calibrate'));
+      document.getElementById('btn-proc-goto-room').addEventListener('click', () => switchToTab('panel-room'));
 
       btnProcRun.addEventListener('click', async () => {
         const st = core.store.getState();
@@ -4260,15 +5323,21 @@
         try {
           // V1 mixes down stereo to mono while preserving channel-aware array structure
           const monoChannel = audio.mixToMono(st.inputAudio);
-          const rt60ToUse = (st.resolvedRt60 && st.resolvedRt60.finalPerBand) || st.manualRt60PerBand;
+          const baseRt60 = (st.resolvedRt60 && st.resolvedRt60.finalPerBand) || st.manualRt60PerBand;
+          const cal = st.impulseCal || { decayScale: 1.0, airScale: 1.0, reflectionTlMs: 50, reflectionDamping: 1.0 };
+          const effectiveRt60 = computeCalibratedRt60Map(baseRt60, st.bandsHz, cal);
+          const applyDenoise = Boolean(st.applyDenoiseBeforeDereverb && st.noiseProfile);
           const result = await workerBridge.processAudio({
             channels: [monoChannel],
             sampleRate: st.inputAudio.sampleRate,
             suppressorId: st.activeSuppressorId,
             params,
-            rt60PerBand: rt60ToUse,
+            rt60PerBand: effectiveRt60,
             bandsHz: st.bandsHz,
-            normalizeTargetPeak: 0.98
+            normalizeTargetPeak: 0.98,
+            applyDenoise,
+            noiseProfile: applyDenoise ? st.noiseProfile : null,
+            denoiseParams: st.denoiseParams || { strength: 1.2, floor: 0.12, smoothing: 0.65 }
           }, (prog) => {
             procProgress.value = Math.round(prog.fraction * 100);
             procStatus.textContent = prog.message;
@@ -4281,7 +5350,7 @@
           );
           core.store.setState({
             processedAudio,
-            lastProcessStats: { stats: result.stats, metrics: result.metrics },
+            lastProcessStats: { stats: result.stats, metrics: result.metrics, denoiseStats: result.denoiseStats || null },
             compareAnalysis: null
           });
           core.bus.emit('audio:processed', { inputAudio: st.inputAudio, processedAudio });
@@ -4295,14 +5364,15 @@
 
           const s = result.stats;
           const m = result.metrics;
+          const denTxt = result.denoiseStats ? ('Denoise meanG=' + result.denoiseStats.meanNoiseGain.toFixed(3) + ' | ') : '';
           procMetrics.textContent =
+            denTxt +
             'Frames: ' + s.numFrames + ' (delay L=' + s.L + ' frames) | ' +
-            'Silence-gated frames: ' + s.framesGatedBySilence + ' | ' +
             'Mean gain: ' + s.meanGain.toFixed(3) + ' (min ' + s.minGainObserved.toFixed(3) + ') | ' +
             'RMS: ' + m.rmsBeforeDb.toFixed(1) + ' -> ' + m.rmsAfterDb.toFixed(1) + ' dBFS | ' +
             'Kurtosis: ' + m.kurtosisBefore.toFixed(2) + ' -> ' + m.kurtosisAfter.toFixed(2) + ' | ' +
             'Time: ' + m.elapsedMs.toFixed(0) + ' ms';
-          core.logger.info('Worker late-reverb reduction done: ' + s.numFrames + ' frames in ' + m.elapsedMs.toFixed(0) + ' ms (meanGain=' + s.meanGain.toFixed(3) + ').');
+          core.logger.info('Worker processing done: ' + (applyDenoise ? 'Noise Removal + ' : '') + 'Late-Reverb Reduction (' + s.numFrames + ' frames in ' + m.elapsedMs.toFixed(0) + ' ms).');
         } catch (err) {
           procStatus.textContent = err.message;
           core.errors.report('ProcessAudio', err);
@@ -4720,14 +5790,17 @@
         btn.disabled = true;
         calWarnings.innerHTML = '';
         try {
-          const fs = audio.getAudioContext().sampleRate || 48000;
           const sweepParams = getSweepParamsFromUI();
-          const sweepObj = calibration.generateLogSweep(Object.assign({}, sweepParams, { fs }));
-          calStatus.textContent = 'Playing sweep & recording mic (AEC/NS/AGC off)...';
-          calProgress.value = 5;
-          const recorded = await audio.capture.playAndRecordSweep(sweepObj.sweep, fs, {
+          calStatus.textContent = 'Requesting microphone & starting sweep...';
+          calProgress.value = 2;
+          const recorded = await audio.capture.playAndRecordSweep(null, 48000, {
             inputDeviceId: calInDev.value || undefined,
-            outputDeviceId: calOutDev.value || undefined
+            outputDeviceId: calOutDev.value || undefined,
+            buildSweep: (actualFs) => calibration.generateLogSweep(Object.assign({}, sweepParams, { fs: actualFs })).sweep,
+            onProgress: (frac, elapsed, total) => {
+              calProgress.value = Math.round(5 + frac * 45);
+              calStatus.textContent = 'Playing & recording sweep (' + elapsed.toFixed(1) + ' / ' + total.toFixed(1) + ' s)...';
+            }
           });
           await refreshCalibrationDevices();
           await runSweepAnalysisInWorker(audio.mixToMono(recorded), recorded.sampleRate, sweepParams);
@@ -4773,6 +5846,9 @@
         profiles.save(active);
         btnCalSaveProfile.disabled = true;
         renderProfilesUI();
+        updateRoomPredictionAndDraw();
+        recomputeAndRenderPriorityTable();
+        calStatus.textContent = 'Measurement saved to "' + active.name + '" and applied to Room Designer & Process.';
         core.logger.info('Saved measured RT60 to room profile "' + active.name + '".');
       });
 
@@ -4863,11 +5939,11 @@
           const check = profiles.validateProfile(migrated);
           const jsonStr = profiles.exportJSON(migrated);
           const reParsed = JSON.parse(jsonStr);
-          const pass = migrated.schemaVersion === 1 && check.valid && warnings.length > 0 && reParsed.roomModel.dimensionsM.width === 5;
-          add('Profile Migration (v0→v1) & JSON Schema', pass,
+          const pass = migrated.schemaVersion === profiles.SCHEMA_VERSION && check.valid && warnings.length > 0 && reParsed.roomModel.dimensionsM.width === 5;
+          add('Profile Migration (v0→v' + profiles.SCHEMA_VERSION + ') & JSON Schema', pass,
             'schemaVersion=' + migrated.schemaVersion + ', defaultRoom=' + reParsed.roomModel.dimensionsM.width + 'x' + reParsed.roomModel.dimensionsM.depth + 'x' + reParsed.roomModel.dimensionsM.height + 'm');
         } catch (e) {
-          add('Profile Migration (v0→v1) & JSON Schema', false, e.message);
+          add('Profile Migration (v0→v' + profiles.SCHEMA_VERSION + ') & JSON Schema', false, e.message);
         }
 
         outEl.innerHTML =
@@ -5405,6 +6481,8 @@
 
       chkManualOverride.addEventListener('change', () => {
         core.store.setState({ manualOverrideEnabled: chkManualOverride.checked });
+        const manDet = document.getElementById('proc-manual-details');
+        if (manDet && chkManualOverride.checked) manDet.open = true;
         recomputeAndRenderPriorityTable();
       });
 
@@ -5606,7 +6684,9 @@
       let cmpComputeSeq = 0;
 
       function switchToTab(panelId) {
-        const targetBtn = document.querySelector('nav.tabs button[data-tab="' + panelId + '"]');
+        const targetBtn =
+          document.querySelector('nav.tabs button[data-tab="' + panelId + '"]') ||
+          document.querySelector('[data-step2="' + panelId + '"]');
         if (targetBtn && !targetBtn.disabled) targetBtn.click();
       }
 
@@ -6229,8 +7309,1367 @@
         core.logger.info('Stage 5 automated tests: ' + results.filter((r) => r.pass).length + '/' + results.length + ' passed.');
       });
 
+      /* =========================================================================
+       * STEP 1 (NOISE REMOVAL), STEP 2 SUBTABS, STEP 3 (IMPULSE/AIR/REFLECTIONS),
+       * AND STEP 4 (LIVE VISUAL PROCESSING PREVIEW) CONTROLLERS
+       * ========================================================================= */
+
+      /* Calibrated RT60 helper combining resolved RT60 + Step 3 Decay Scale + Air Absorption Scale */
+      function computeCalibratedRt60Map(baseMap, bandsHz, cal) {
+        const decayScale = Math.max(0.5, Math.min(2.0, Number((cal && cal.decayScale) || 1.0)));
+        const airScale = Math.max(0.5, Math.min(2.0, Number((cal && cal.airScale) || 1.0)));
+        const env = (workingRoom && workingRoom.environment) || { humidityPct: 50, tempC: 20 };
+        const c = acoustics.speedOfSound(env.tempC);
+        const SIX_LN10 = 6 * Math.LN10;
+        const out = {};
+        for (const f of bandsHz) {
+          const k = String(f);
+          const base = Number((baseMap && baseMap[k]) || 0.6);
+          const scaled = base * decayScale;
+          // Apply differential air-absorption calibration relative to 1.0x reference
+          const m = acoustics.airAbsorption(f, env.humidityPct, env.tempC);
+          const deltaInvRt = ((airScale - 1.0) * c * m) / SIX_LN10;
+          const invRt = Math.max(1 / 3.0, (1 / Math.max(0.1, scaled)) + deltaInvRt);
+          out[k] = Number(Math.max(0.1, Math.min(3.0, 1 / invRt)).toFixed(3));
+        }
+        return out;
+      }
+
+      /* ---- Step 2 Sub-Tab Switcher (Sweep Calibration <-> Room Model) ---- */
+      document.querySelectorAll('[data-step2]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('data-step2');
+          document.querySelectorAll('main > section.panel').forEach((p) => p.classList.toggle('active', p.id === targetId));
+          document.querySelectorAll('nav.tabs button').forEach((b) => {
+            b.classList.toggle('active', b.getAttribute('data-tab') === 'panel-calibrate');
+          });
+          core.store.setState({ activeTab: targetId });
+          if (targetId === 'panel-room') updateRoomPredictionAndDraw();
+        });
+      });
+
+      const btnRoomNext = document.getElementById('btn-room-next');
+      if (btnRoomNext) btnRoomNext.addEventListener('click', () => switchToTab('panel-impulse'));
+      const btnCalNext = document.getElementById('btn-cal-next');
+      if (btnCalNext) btnCalNext.addEventListener('click', () => switchToTab('panel-impulse'));
+
+      /* ---- STEP 1: Noise Removal & Interactive Expandable/Shrinkable Selection ---- */
+      const noiseRecDur = document.getElementById('noise-rec-dur');
+      const btnNoiseRecord = document.getElementById('btn-noise-record');
+      const noiseFileInput = document.getElementById('noise-file-input');
+      const btnNoiseDemo = document.getElementById('btn-noise-demo');
+      const btnNoiseUseProc = document.getElementById('btn-noise-use-proc');
+      const noiseProgress = document.getElementById('noise-progress');
+      const noiseStatus = document.getElementById('noise-status');
+      const noiseWaveTitle = document.getElementById('noise-wave-title');
+      const noiseSelReadout = document.getElementById('noise-sel-readout');
+      const canvasNoiseWave = document.getElementById('canvas-noise-wave');
+      const inpNoiseStart = document.getElementById('noise-sel-start');
+      const inpNoiseEnd = document.getElementById('noise-sel-end');
+      const btnNoiseExpand = document.getElementById('btn-noise-expand');
+      const btnNoiseShrink = document.getElementById('btn-noise-shrink');
+      const btnNoiseZoomIn = document.getElementById('btn-noise-zoom-in');
+      const btnNoiseZoomOut = document.getElementById('btn-noise-zoom-out');
+      const btnNoiseZoomReset = document.getElementById('btn-noise-zoom-reset');
+      const btnNoisePlaySel = document.getElementById('btn-noise-play-sel');
+      const btnNoiseExtract = document.getElementById('btn-noise-extract');
+      const btnNoiseSaveProf = document.getElementById('btn-noise-save-prof');
+      const btnNoiseClearProf = document.getElementById('btn-noise-clear-prof');
+      const noiseProfileBadge = document.getElementById('noise-profile-badge');
+      const canvasNoiseSpec = document.getElementById('canvas-noise-spec');
+      const noiseSpecMeta = document.getElementById('noise-spec-meta');
+
+      const inpNoiseStrength = document.getElementById('noise-strength');
+      const inpNoiseFloor = document.getElementById('noise-floor');
+      const inpNoiseSmooth = document.getElementById('noise-smooth');
+      const valNoiseStrength = document.getElementById('noise-strength-val');
+      const valNoiseFloor = document.getElementById('noise-floor-val');
+      const valNoiseSmooth = document.getElementById('noise-smooth-val');
+      const btnNoiseApplyTest = document.getElementById('btn-noise-apply-test');
+      const btnNoisePlayOrig = document.getElementById('btn-noise-play-orig');
+      const btnNoisePlayClean = document.getElementById('btn-noise-play-clean');
+      const btnNoiseStop = document.getElementById('btn-noise-stop');
+      const noiseTestMetrics = document.getElementById('noise-test-metrics');
+
+      let noiseSourceAudio = null; // mono AudioData loaded/recorded in Step 1
+      let noiseCleanedAudio = null;
+      let noiseSel = { startSec: 0, endSec: 1.0 };
+      let noiseView = { startSec: 0, endSec: 1.0 };
+      let noiseDragMode = null; // 'left' | 'right' | 'move' | 'new'
+      let noiseDragOriginSec = 0;
+      let noiseDragInitSel = null;
+
+      function clampNoiseSelection() {
+        if (!noiseSourceAudio) return;
+        const dur = noiseSourceAudio.duration;
+        const minLen = Math.min(0.10, dur);
+        let s = Math.max(0, Math.min(dur - minLen, Number(noiseSel.startSec) || 0));
+        let e = Math.max(s + minLen, Math.min(dur, Number(noiseSel.endSec) || Math.min(1.0, dur)));
+        noiseSel = { startSec: s, endSec: e };
+        inpNoiseStart.max = dur.toFixed(2);
+        inpNoiseEnd.max = dur.toFixed(2);
+        inpNoiseStart.value = s.toFixed(2);
+        inpNoiseEnd.value = e.toFixed(2);
+        noiseSelReadout.textContent = 'Selection: ' + s.toFixed(2) + ' s – ' + e.toFixed(2) + ' s (length ' + (e - s).toFixed(2) + ' s)';
+      }
+
+      function drawNoiseSelectionCanvas() {
+        const ctx = canvasNoiseWave.getContext('2d');
+        const W = canvasNoiseWave.width;
+        const H = canvasNoiseWave.height;
+        const padL = 36, padR = 12, padT = 10, padB = 22;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+        const midY = padT + plotH / 2;
+
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.strokeStyle = '#e5e5df';
+        ctx.beginPath();
+        ctx.moveTo(padL, midY); ctx.lineTo(W - padR, midY);
+        ctx.stroke();
+
+        if (!noiseSourceAudio) {
+          ctx.fillStyle = '#5f6368';
+          ctx.font = '12px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Record 1 s of room noise or load an audio file to drag / expand / shrink the noise selection.', W / 2, midY + 4);
+          return;
+        }
+
+        const samples = noiseSourceAudio.channels[0];
+        const fs = noiseSourceAudio.sampleRate;
+        const vStart = Math.max(0, noiseView.startSec);
+        const vEnd = Math.min(noiseSourceAudio.duration, Math.max(vStart + 0.05, noiseView.endSec));
+        const vSpan = vEnd - vStart;
+        const sIdx0 = Math.floor(vStart * fs);
+        const sIdx1 = Math.min(samples.length, Math.ceil(vEnd * fs));
+
+        let peak = 0.05;
+        for (let i = sIdx0; i < sIdx1; i++) {
+          const a = Math.abs(samples[i]);
+          if (a > peak) peak = a;
+        }
+        const scaleY = (plotH / 2) / peak;
+
+        // Draw waveform within current zoom view
+        const totalVis = Math.max(1, sIdx1 - sIdx0);
+        const spp = totalVis / plotW;
+        for (let x = 0; x < plotW; x++) {
+          const i0 = sIdx0 + Math.floor(x * spp);
+          const i1 = Math.min(sIdx1, Math.max(i0 + 1, sIdx0 + Math.floor((x + 1) * spp)));
+          let lo = 0, hi = 0;
+          for (let i = i0; i < i1; i++) {
+            const v = samples[i];
+            if (v < lo) lo = v;
+            if (v > hi) hi = v;
+          }
+          ctx.fillStyle = '#5c7894';
+          ctx.fillRect(padL + x, midY - hi * scaleY, 1, Math.max(1, (hi - lo) * scaleY));
+        }
+
+        // Draw shaded expandable/shrinkable selection window
+        const secToX = (sec) => padL + ((sec - vStart) / vSpan) * plotW;
+        const x0 = Math.max(padL, Math.min(padL + plotW, secToX(noiseSel.startSec)));
+        const x1 = Math.max(padL, Math.min(padL + plotW, secToX(noiseSel.endSec)));
+        if (x1 > x0) {
+          ctx.fillStyle = 'rgba(201, 132, 30, 0.24)';
+          ctx.fillRect(x0, padT, x1 - x0, plotH);
+          ctx.strokeStyle = '#c47b10';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x0, padT, x1 - x0, plotH);
+
+          // Left & Right visible grab handles
+          ctx.fillStyle = '#c47b10';
+          ctx.fillRect(x0 - 4, midY - 18, 8, 36);
+          ctx.fillRect(x1 - 4, midY - 18, 8, 36);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(x0 - 1, midY - 9, 2, 18);
+          ctx.fillRect(x1 - 1, midY - 9, 2, 18);
+        }
+
+        // Time axis labels
+        ctx.fillStyle = '#5f6368';
+        ctx.font = '10px ui-monospace, Menlo, monospace';
+        ctx.textAlign = 'center';
+        for (let t = 0; t <= 6; t++) {
+          const frac = t / 6;
+          ctx.fillText((vStart + frac * vSpan).toFixed(2) + 's', padL + frac * plotW, H - 5);
+        }
+      }
+
+      function drawNoiseSpectrumCanvas(prof) {
+        const ctx = canvasNoiseSpec.getContext('2d');
+        const W = canvasNoiseSpec.width;
+        const H = canvasNoiseSpec.height;
+        const padL = 42, padR = 12, padT = 10, padB = 22;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+
+        // dB grid (-100 to 0 dBFS)
+        ctx.strokeStyle = '#e8e8e2';
+        ctx.fillStyle = '#5f6368';
+        ctx.font = '10px ui-monospace, Menlo, monospace';
+        ctx.textAlign = 'right';
+        for (const db of [0, -25, -50, -75, -100]) {
+          const y = padT + ((-db) / 100) * plotH;
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+          ctx.fillText(db + ' dB', padL - 4, y + 3);
+        }
+
+        if (!prof || !prof.powerPerBin || prof.powerPerBin.length === 0) {
+          ctx.textAlign = 'center';
+          ctx.fillText('No noise profile captured yet.', W / 2, padT + plotH / 2);
+          noiseSpecMeta.textContent = '—';
+          return;
+        }
+
+        noiseSpecMeta.textContent = 'Floor: ' + prof.rmsDb.toFixed(1) + ' dBFS (' + prof.durationSec + ' s @ ' + prof.sampleRate + ' Hz)';
+        const binHz = prof.sampleRate / prof.fftSize;
+        const fMin = 60, fMax = Math.min(12000, prof.sampleRate / 2);
+        const logRatio = Math.log(fMax / fMin);
+
+        ctx.beginPath();
+        let started = false;
+        for (let k = 1; k < prof.powerPerBin.length; k++) {
+          const f = k * binHz;
+          if (f < fMin || f > fMax) continue;
+          const x = padL + (Math.log(f / fMin) / logRatio) * plotW;
+          const normMag = Math.sqrt(Math.max(0, prof.powerPerBin[k])) / (prof.fftSize * 0.25);
+          const db = Math.max(-100, Math.min(0, normMag > 1e-8 ? 20 * Math.log10(normMag) : -100));
+          const y = padT + ((-db) / 100) * plotH;
+          if (!started) { ctx.moveTo(x, y); started = true; }
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = '#c47b10';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        // Frequency ticks
+        ctx.fillStyle = '#5f6368';
+        ctx.textAlign = 'center';
+        for (const f of [125, 250, 500, 1000, 2000, 4000, 8000]) {
+          if (f > fMax) continue;
+          const x = padL + (Math.log(f / fMin) / logRatio) * plotW;
+          ctx.fillText(f >= 1000 ? (f / 1000) + 'k' : String(f), x, H - 5);
+        }
+      }
+
+      function syncNoiseUI() {
+        const st = core.store.getState();
+        const hasAudio = Boolean(noiseSourceAudio);
+        const hasProf = Boolean(st.noiseProfile);
+        btnNoiseExpand.disabled = !hasAudio;
+        btnNoiseShrink.disabled = !hasAudio;
+        btnNoiseZoomIn.disabled = !hasAudio;
+        btnNoiseZoomOut.disabled = !hasAudio;
+        btnNoiseZoomReset.disabled = !hasAudio;
+        btnNoisePlaySel.disabled = !hasAudio;
+        btnNoiseExtract.disabled = !hasAudio;
+        btnNoisePlayOrig.disabled = !hasAudio;
+        btnNoiseApplyTest.disabled = !(hasAudio && hasProf);
+        btnNoisePlayClean.disabled = !noiseCleanedAudio;
+        btnNoiseStop.disabled = !(hasAudio || noiseCleanedAudio);
+        btnNoiseSaveProf.disabled = !hasProf;
+        btnNoiseClearProf.disabled = !hasProf;
+        btnNoiseUseProc.disabled = !st.inputAudio;
+
+        const procBadge = document.getElementById('proc-denoise-badge');
+        if (hasProf) {
+          noiseProfileBadge.textContent = 'Noise Profile Ready: ' + st.noiseProfile.rmsDb.toFixed(1) + ' dBFS (' + st.noiseProfile.durationSec + ' s)';
+          if (procBadge) {
+            procBadge.textContent = 'Noise Profile Ready (' + st.noiseProfile.rmsDb.toFixed(1) + ' dBFS)';
+            procBadge.className = 'badge high';
+          }
+        } else {
+          noiseProfileBadge.textContent = 'No noise profile captured yet.';
+          if (procBadge) {
+            procBadge.textContent = 'No noise profile (Step 1)';
+            procBadge.className = 'badge none';
+          }
+        }
+        drawNoiseSpectrumCanvas(st.noiseProfile);
+        drawLiveProcessingPreview();
+      }
+
+      function loadAudioIntoNoiseEditor(audioData, defaultSelDur = 1.0) {
+        noiseSourceAudio = audio.toMonoAudioData(audioData);
+        noiseCleanedAudio = null;
+        noiseWaveTitle.textContent = noiseSourceAudio.name + ' (' + noiseSourceAudio.duration.toFixed(2) + ' s @ ' + noiseSourceAudio.sampleRate + ' Hz)';
+        noiseView = { startSec: 0, endSec: noiseSourceAudio.duration };
+        noiseSel = { startSec: 0, endSec: Math.min(defaultSelDur, noiseSourceAudio.duration) };
+        clampNoiseSelection();
+        drawNoiseSelectionCanvas();
+        syncNoiseUI();
+      }
+
+      // Pointer drag for expand / shrink / move selection on noise waveform canvas
+      function noiseCanvasXToSec(clientX) {
+        const rect = canvasNoiseWave.getBoundingClientRect();
+        const x = ((clientX - rect.left) / rect.width) * canvasNoiseWave.width;
+        const padL = 36, padR = 12;
+        const plotW = canvasNoiseWave.width - padL - padR;
+        const frac = Math.max(0, Math.min(1, (x - padL) / plotW));
+        return noiseView.startSec + frac * (noiseView.endSec - noiseView.startSec);
+      }
+
+      canvasNoiseWave.addEventListener('pointerdown', (ev) => {
+        if (!noiseSourceAudio) return;
+        canvasNoiseWave.setPointerCapture(ev.pointerId);
+        const rect = canvasNoiseWave.getBoundingClientRect();
+        const x = ((ev.clientX - rect.left) / rect.width) * canvasNoiseWave.width;
+        const padL = 36, padR = 12;
+        const plotW = canvasNoiseWave.width - padL - padR;
+        const vSpan = Math.max(0.05, noiseView.endSec - noiseView.startSec);
+        const x0 = padL + ((noiseSel.startSec - noiseView.startSec) / vSpan) * plotW;
+        const x1 = padL + ((noiseSel.endSec - noiseView.startSec) / vSpan) * plotW;
+
+        noiseDragOriginSec = noiseCanvasXToSec(ev.clientX);
+        noiseDragInitSel = Object.assign({}, noiseSel);
+        if (Math.abs(x - x0) <= 12) noiseDragMode = 'left';
+        else if (Math.abs(x - x1) <= 12) noiseDragMode = 'right';
+        else if (x > x0 && x < x1) noiseDragMode = 'move';
+        else {
+          noiseDragMode = 'new';
+          noiseSel = { startSec: noiseDragOriginSec, endSec: Math.min(noiseSourceAudio.duration, noiseDragOriginSec + 0.15) };
+        }
+        clampNoiseSelection();
+        drawNoiseSelectionCanvas();
+      });
+
+      canvasNoiseWave.addEventListener('pointermove', (ev) => {
+        if (!noiseSourceAudio) return;
+        const rect = canvasNoiseWave.getBoundingClientRect();
+        const x = ((ev.clientX - rect.left) / rect.width) * canvasNoiseWave.width;
+        const padL = 36, padR = 12;
+        const plotW = canvasNoiseWave.width - padL - padR;
+        const vSpan = Math.max(0.05, noiseView.endSec - noiseView.startSec);
+        const x0 = padL + ((noiseSel.startSec - noiseView.startSec) / vSpan) * plotW;
+        const x1 = padL + ((noiseSel.endSec - noiseView.startSec) / vSpan) * plotW;
+
+        if (!noiseDragMode) {
+          if (Math.abs(x - x0) <= 12 || Math.abs(x - x1) <= 12) canvasNoiseWave.style.cursor = 'ew-resize';
+          else if (x > x0 && x < x1) canvasNoiseWave.style.cursor = 'grab';
+          else canvasNoiseWave.style.cursor = 'crosshair';
+          return;
+        }
+        const curSec = noiseCanvasXToSec(ev.clientX);
+        const dur = noiseSourceAudio.duration;
+        if (noiseDragMode === 'left') {
+          noiseSel.startSec = Math.max(0, Math.min(noiseSel.endSec - 0.10, curSec));
+        } else if (noiseDragMode === 'right') {
+          noiseSel.endSec = Math.min(dur, Math.max(noiseSel.startSec + 0.10, curSec));
+        } else if (noiseDragMode === 'move') {
+          const width = noiseDragInitSel.endSec - noiseDragInitSel.startSec;
+          const dt = curSec - noiseDragOriginSec;
+          const nextStart = Math.max(0, Math.min(dur - width, noiseDragInitSel.startSec + dt));
+          noiseSel = { startSec: nextStart, endSec: nextStart + width };
+        } else if (noiseDragMode === 'new') {
+          const lo = Math.min(noiseDragOriginSec, curSec);
+          const hi = Math.max(noiseDragOriginSec, curSec);
+          noiseSel = { startSec: lo, endSec: Math.max(lo + 0.10, hi) };
+        }
+        clampNoiseSelection();
+        drawNoiseSelectionCanvas();
+      });
+
+      canvasNoiseWave.addEventListener('pointerup', () => { noiseDragMode = null; });
+      canvasNoiseWave.addEventListener('pointercancel', () => { noiseDragMode = null; });
+
+      inpNoiseStart.addEventListener('change', () => {
+        noiseSel.startSec = Number(inpNoiseStart.value);
+        clampNoiseSelection();
+        drawNoiseSelectionCanvas();
+      });
+      inpNoiseEnd.addEventListener('change', () => {
+        noiseSel.endSec = Number(inpNoiseEnd.value);
+        clampNoiseSelection();
+        drawNoiseSelectionCanvas();
+      });
+
+      btnNoiseExpand.addEventListener('click', () => {
+        if (!noiseSourceAudio) return;
+        noiseSel.startSec = Math.max(0, noiseSel.startSec - 0.10);
+        noiseSel.endSec = Math.min(noiseSourceAudio.duration, noiseSel.endSec + 0.10);
+        clampNoiseSelection();
+        drawNoiseSelectionCanvas();
+      });
+
+      btnNoiseShrink.addEventListener('click', () => {
+        if (!noiseSourceAudio) return;
+        const len = noiseSel.endSec - noiseSel.startSec;
+        if (len <= 0.15) return;
+        const delta = Math.min(0.10, (len - 0.10) / 2);
+        noiseSel.startSec += delta;
+        noiseSel.endSec -= delta;
+        clampNoiseSelection();
+        drawNoiseSelectionCanvas();
+      });
+
+      btnNoiseZoomIn.addEventListener('click', () => {
+        if (!noiseSourceAudio) return;
+        const center = (noiseSel.startSec + noiseSel.endSec) / 2;
+        const newSpan = Math.max(0.25, (noiseView.endSec - noiseView.startSec) * 0.5);
+        let s = Math.max(0, center - newSpan / 2);
+        let e = Math.min(noiseSourceAudio.duration, s + newSpan);
+        s = Math.max(0, e - newSpan);
+        noiseView = { startSec: s, endSec: e };
+        drawNoiseSelectionCanvas();
+      });
+
+      btnNoiseZoomOut.addEventListener('click', () => {
+        if (!noiseSourceAudio) return;
+        const center = (noiseView.startSec + noiseView.endSec) / 2;
+        const newSpan = Math.min(noiseSourceAudio.duration, (noiseView.endSec - noiseView.startSec) * 2.0);
+        let s = Math.max(0, center - newSpan / 2);
+        let e = Math.min(noiseSourceAudio.duration, s + newSpan);
+        s = Math.max(0, e - newSpan);
+        noiseView = { startSec: s, endSec: e };
+        drawNoiseSelectionCanvas();
+      });
+
+      btnNoiseZoomReset.addEventListener('click', () => {
+        if (!noiseSourceAudio) return;
+        noiseView = { startSec: 0, endSec: noiseSourceAudio.duration };
+        drawNoiseSelectionCanvas();
+      });
+
+      btnNoisePlaySel.addEventListener('click', () => {
+        if (!noiseSourceAudio) return;
+        const fs = noiseSourceAudio.sampleRate;
+        const i0 = Math.floor(noiseSel.startSec * fs);
+        const i1 = Math.min(noiseSourceAudio.length, Math.ceil(noiseSel.endSec * fs));
+        const slice = noiseSourceAudio.channels[0].slice(i0, i1);
+        audio.playback.play(audio.createAudioData([slice], fs, 'noise_selection'));
+      });
+
+      btnNoiseRecord.addEventListener('click', async () => {
+        const dur = Math.max(0.5, Math.min(5.0, Number(noiseRecDur.value) || 1.0));
+        btnNoiseRecord.disabled = true;
+        noiseProgress.value = 0;
+        noiseStatus.textContent = 'Recording ' + dur.toFixed(1) + ' s of pure room noise (stay quiet)...';
+        try {
+          const rec = await audio.capture.recordMicrophone(dur, {
+            inputDeviceId: calInDev.value || undefined,
+            onProgress: (frac, el, tot) => {
+              noiseProgress.value = Math.round(frac * 100);
+              noiseStatus.textContent = 'Recording room noise (' + el.toFixed(1) + ' / ' + tot.toFixed(1) + ' s)...';
+            }
+          });
+          loadAudioIntoNoiseEditor(rec, dur);
+          noiseProgress.value = 100;
+          noiseStatus.textContent = 'Recorded ' + rec.duration.toFixed(2) + ' s room noise. Extracting noise profile...';
+          btnNoiseExtract.click();
+        } catch (err) {
+          noiseStatus.textContent = err.message;
+          core.errors.report('NoiseRecord', err);
+        } finally {
+          btnNoiseRecord.disabled = false;
+        }
+      });
+
+      noiseFileInput.addEventListener('change', async (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        try {
+          const decoded = await audio.decodeAudioFile(file);
+          loadAudioIntoNoiseEditor(decoded, Math.min(1.0, decoded.duration));
+          // Also make this file available in Step 4 Process if nothing loaded there yet
+          if (!core.store.getState().inputAudio) {
+            core.store.setState({ inputAudio: decoded, processedAudio: null });
+          }
+          noiseStatus.textContent = 'Loaded "' + decoded.name + '". Drag/expand/shrink the yellow box over ONLY the noise portion, then click Capture Noise Profile.';
+        } catch (err) {
+          noiseStatus.textContent = 'Decode failed: ' + err.message;
+          core.errors.report('NoiseFileDecode', err);
+        }
+      });
+
+      btnNoiseUseProc.addEventListener('click', () => {
+        const inp = core.store.getState().inputAudio;
+        if (!inp) return;
+        loadAudioIntoNoiseEditor(inp, Math.min(1.0, inp.duration));
+        noiseStatus.textContent = 'Loaded current recording into noise selector. Select the noise-only portion.';
+      });
+
+      btnNoiseDemo.addEventListener('click', () => {
+        // 4.0 s demo clip: first 1.2 s is pure room fan/hiss + 60 Hz hum, then reverberant speech-like syllables!
+        const fs = 24000;
+        const len = Math.floor(fs * 4.0);
+        const sig = new Float32Array(len);
+        let seed = 335577;
+        function rand() { seed = (seed * 16807) % 2147483647; return (seed / 2147483647) * 2 - 1; }
+        let lp = 0;
+        for (let n = 0; n < len; n++) {
+          const t = n / fs;
+          const white = rand();
+          lp = 0.72 * lp + 0.28 * white; // pink-ish fan noise
+          const hum = 0.035 * Math.sin(2 * Math.PI * 60 * t) + 0.02 * Math.sin(2 * Math.PI * 180 * t);
+          sig[n] = 0.075 * lp + hum;
+        }
+        const rt60 = 0.85;
+        const delta = (3 * Math.LN10) / rt60;
+        const syls = [{ t0: 1.35, f0: 195 }, { t0: 2.05, f0: 235 }, { t0: 2.75, f0: 180 }];
+        for (const s of syls) {
+          const stIdx = Math.floor(s.t0 * fs);
+          const dryLen = Math.floor(0.14 * fs);
+          const tailLen = Math.floor(1.0 * fs);
+          for (let n = 0; n < tailLen && stIdx + n < len; n++) {
+            const t = n / fs;
+            if (n < dryLen) {
+              const env = Math.sin(Math.PI * (n / dryLen));
+              sig[stIdx + n] += env * 0.65 * (0.6 * Math.sin(2 * Math.PI * s.f0 * t) + 0.4 * Math.sin(2 * Math.PI * s.f0 * 2.5 * t));
+            }
+            sig[stIdx + n] += Math.min(1, n / (0.03 * fs)) * Math.exp(-delta * t) * 0.20 * rand();
+          }
+        }
+        const norm = dsp.normalizeSignal(sig, 0.85).signal;
+        const demo = audio.createAudioData([norm], fs, 'demo_noisy_reverb_4s.wav');
+        loadAudioIntoNoiseEditor(demo, 1.0);
+        core.store.setState({ inputAudio: demo, processedAudio: null });
+        noiseStatus.textContent = 'Demo loaded: 0.00–1.20 s is pure fan/hum noise, 1.35–4.00 s has voice + reverb. Adjust selection & click Capture Noise Profile.';
+      });
+
+      btnNoiseExtract.addEventListener('click', async () => {
+        if (!noiseSourceAudio) return;
+        const fs = noiseSourceAudio.sampleRate;
+        const i0 = Math.floor(noiseSel.startSec * fs);
+        const i1 = Math.min(noiseSourceAudio.length, Math.ceil(noiseSel.endSec * fs));
+        const slice = noiseSourceAudio.channels[0].slice(i0, i1);
+        if (slice.length < 512) {
+          noiseStatus.textContent = 'Selection is too short — expand selection to at least 0.10 s.';
+          return;
+        }
+        btnNoiseExtract.disabled = true;
+        noiseProgress.value = 15;
+        noiseStatus.textContent = 'Extracting noise spectrum in Web Worker...';
+        try {
+          const res = await workerBridge.extractNoiseProfile({
+            noiseSignal: slice,
+            sampleRate: fs,
+            options: { fftSize: 2048, hopSize: 512, bandsHz: core.store.getState().bandsHz }
+          }, (p) => { noiseProgress.value = Math.round(p.fraction * 100); });
+          core.store.setState({ noiseProfile: res.noiseProfile });
+          noiseStatus.textContent = 'Captured noise profile (' + res.noiseProfile.durationSec + ' s, floor ' + res.noiseProfile.rmsDb.toFixed(1) + ' dBFS) in ' + res.elapsedMs.toFixed(0) + ' ms.';
+          syncNoiseUI();
+        } catch (err) {
+          noiseStatus.textContent = err.message;
+          core.errors.report('NoiseExtract', err);
+        } finally {
+          btnNoiseExtract.disabled = false;
+        }
+      });
+
+      btnNoiseSaveProf.addEventListener('click', () => {
+        const st = core.store.getState();
+        const active = getActiveProfile();
+        if (!active || !st.noiseProfile) return;
+        active.noiseProfile = JSON.parse(JSON.stringify(st.noiseProfile));
+        profiles.save(active);
+        renderProfilesUI();
+        noiseStatus.textContent = 'Noise profile saved into room profile "' + active.name + '".';
+      });
+
+      btnNoiseClearProf.addEventListener('click', () => {
+        core.store.setState({ noiseProfile: null });
+        noiseCleanedAudio = null;
+        noiseTestMetrics.textContent = '';
+        syncNoiseUI();
+      });
+
+      function updateDenoiseParamSliders() {
+        const strength = Number(inpNoiseStrength.value);
+        const floor = Number(inpNoiseFloor.value);
+        const smoothing = Number(inpNoiseSmooth.value);
+        valNoiseStrength.textContent = strength.toFixed(2);
+        valNoiseFloor.textContent = floor.toFixed(2);
+        valNoiseSmooth.textContent = smoothing.toFixed(2);
+        core.store.setState({ denoiseParams: { strength, floor, smoothing } });
+        drawLiveProcessingPreview();
+      }
+      inpNoiseStrength.addEventListener('input', updateDenoiseParamSliders);
+      inpNoiseFloor.addEventListener('input', updateDenoiseParamSliders);
+      inpNoiseSmooth.addEventListener('input', updateDenoiseParamSliders);
+
+      btnNoiseApplyTest.addEventListener('click', async () => {
+        const st = core.store.getState();
+        if (!noiseSourceAudio || !st.noiseProfile) return;
+        btnNoiseApplyTest.disabled = true;
+        noiseProgress.value = 0;
+        noiseStatus.textContent = 'Running noise removal in Web Worker...';
+        try {
+          const res = await workerBridge.denoiseAudio({
+            signal: noiseSourceAudio.channels[0],
+            sampleRate: noiseSourceAudio.sampleRate,
+            noiseProfile: st.noiseProfile,
+            params: st.denoiseParams
+          }, (p) => {
+            noiseProgress.value = Math.round(p.fraction * 100);
+            noiseStatus.textContent = p.message;
+          });
+          noiseCleanedAudio = audio.createAudioData([res.signal], res.sampleRate, noiseSourceAudio.name + '_denoised');
+          // Compute noise drop specifically inside the selected noise portion!
+          const i0 = Math.floor(noiseSel.startSec * res.sampleRate);
+          const i1 = Math.min(res.signal.length, Math.ceil(noiseSel.endSec * res.sampleRate));
+          const selBeforeDb = dsp.computeRmsDb(noiseSourceAudio.channels[0].subarray(i0, i1));
+          const selAfterDb = dsp.computeRmsDb(res.signal.subarray(i0, i1));
+          noiseTestMetrics.textContent = 'Noise slice level: ' + selBeforeDb.toFixed(1) + ' -> ' + selAfterDb.toFixed(1) + ' dBFS (' +
+            (selAfterDb - selBeforeDb).toFixed(1) + ' dB reduction) | Mean gain=' + res.stats.meanNoiseGain.toFixed(3);
+          syncNoiseUI();
+        } catch (err) {
+          noiseStatus.textContent = err.message;
+          core.errors.report('NoiseTest', err);
+        } finally {
+          btnNoiseApplyTest.disabled = false;
+        }
+      });
+
+      btnNoisePlayOrig.addEventListener('click', () => {
+        if (noiseSourceAudio) audio.playback.play(noiseSourceAudio);
+      });
+      btnNoisePlayClean.addEventListener('click', () => {
+        if (noiseCleanedAudio) audio.playback.play(noiseCleanedAudio);
+      });
+      btnNoiseStop.addEventListener('click', () => audio.playback.stop());
+      document.getElementById('btn-noise-next').addEventListener('click', () => switchToTab('panel-calibrate'));
+
+      /* ---- STEP 3: Impulse, Decay Proportion, Air Absorption & Reflections ---- */
+      document.querySelectorAll('#imp-subtabs button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-imp-sub');
+          document.querySelectorAll('#imp-subtabs button').forEach((b) => b.classList.toggle('active', b === btn));
+          document.querySelectorAll('#panel-impulse .subpanel').forEach((p) => p.classList.toggle('active', p.id === target));
+          if (target === 'imp-sub-air') drawAirAbsorptionCurveCanvas();
+          if (target === 'imp-sub-refl') drawReflectionEchogramCanvas();
+        });
+      });
+
+      const impProgress = document.getElementById('imp-progress');
+      const impStatus = document.getElementById('imp-status');
+      const canvasImpDecay = document.getElementById('canvas-imp-decay');
+      const impDecayMeta = document.getElementById('imp-decay-meta');
+      const impMetricsCards = document.getElementById('imp-metrics-cards');
+      const inpImpDecayScale = document.getElementById('imp-decay-scale');
+      const valImpDecayScale = document.getElementById('imp-decay-scale-val');
+      const inpImpTlMs = document.getElementById('imp-tl-ms');
+      const valImpTlMs = document.getElementById('imp-tl-ms-val');
+      const btnImpApplySuggested = document.getElementById('btn-imp-apply-suggested');
+
+      const airProgress = document.getElementById('air-progress');
+      const airStatus = document.getElementById('air-status');
+      const canvasAirCurve = document.getElementById('canvas-air-curve');
+      const airCurveMeta = document.getElementById('air-curve-meta');
+      const airResultsWrap = document.getElementById('air-results-wrap');
+      const inpImpAirScale = document.getElementById('imp-air-scale');
+      const valImpAirScale = document.getElementById('imp-air-scale-val');
+
+      const canvasReflEcho = document.getElementById('canvas-refl-echo');
+      const reflMeta = document.getElementById('refl-meta');
+      const reflTableWrap = document.getElementById('refl-table-wrap');
+      const inpReflTl = document.getElementById('refl-tl-range');
+      const valReflTl = document.getElementById('refl-tl-val');
+      const inpReflDamp = document.getElementById('refl-damp-range');
+      const valReflDamp = document.getElementById('refl-damp-val');
+
+      let latestImpulseResult = null;
+
+      function syncCalibrationSliders(cal) {
+        const c = cal || core.store.getState().impulseCal;
+        inpImpDecayScale.value = String(c.decayScale);
+        valImpDecayScale.textContent = Number(c.decayScale).toFixed(2) + '×';
+        inpImpTlMs.value = String(c.reflectionTlMs);
+        valImpTlMs.textContent = Math.round(c.reflectionTlMs) + ' ms';
+        inpImpAirScale.value = String(c.airScale);
+        valImpAirScale.textContent = Number(c.airScale).toFixed(2) + '×';
+        inpReflTl.value = String(c.reflectionTlMs);
+        valReflTl.textContent = Math.round(c.reflectionTlMs) + ' ms';
+        inpReflDamp.value = String(c.reflectionDamping);
+        valReflDamp.textContent = Number(c.reflectionDamping).toFixed(2) + '×';
+
+        const pDec = document.getElementById('proc-cal-decay');
+        const pDecVal = document.getElementById('proc-cal-decay-val');
+        const pAir = document.getElementById('proc-cal-air');
+        const pAirVal = document.getElementById('proc-cal-air-val');
+        if (pDec && pDecVal) { pDec.value = String(c.decayScale); pDecVal.textContent = Number(c.decayScale).toFixed(2) + '×'; }
+        if (pAir && pAirVal) { pAir.value = String(c.airScale); pAirVal.textContent = Number(c.airScale).toFixed(2) + '×'; }
+      }
+
+      function setImpulseCalField(patch, syncTlToSuppressor = false) {
+        const next = Object.assign({}, core.store.getState().impulseCal, patch);
+        core.store.setState({ impulseCal: next });
+        if (syncTlToSuppressor && patch.reflectionTlMs !== undefined) {
+          const nextSup = Object.assign({}, core.store.getState().suppressorParams, { Tl: Number((patch.reflectionTlMs / 1000).toFixed(3)) });
+          core.store.setState({ suppressorParams: nextSup });
+          renderActiveSuppressorControls();
+        }
+        syncCalibrationSliders(next);
+        drawImpulseDecayCanvas();
+        drawAirAbsorptionCurveCanvas();
+        drawReflectionEchogramCanvas();
+        drawLiveProcessingPreview();
+      }
+
+      function drawImpulseDecayCanvas() {
+        const ctx = canvasImpDecay.getContext('2d');
+        const W = canvasImpDecay.width, H = canvasImpDecay.height;
+        const padL = 44, padR = 14, padT = 12, padB = 22;
+        const plotW = W - padL - padR, plotH = H - padT - padB;
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+
+        // dB grid (0 to -70 dB)
+        ctx.strokeStyle = '#ecece6';
+        ctx.fillStyle = '#5f6368';
+        ctx.font = '10px ui-monospace, Menlo, monospace';
+        ctx.textAlign = 'right';
+        for (const db of [0, -15, -30, -45, -60]) {
+          const y = padT + ((-db) / 70) * plotH;
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+          ctx.fillText(db + ' dB', padL - 4, y + 3);
+        }
+
+        const tlMs = Number(core.store.getState().impulseCal.reflectionTlMs || 50);
+        const durMs = (latestImpulseResult && latestImpulseResult.envDurationMs) || 800;
+        const msToX = (ms) => padL + Math.max(0, Math.min(1, ms / durMs)) * plotW;
+
+        // Zone shading: Direct (0..5 ms), Early (5..Tl), Late (Tl..end)
+        const xDirect = msToX(5);
+        const xTl = msToX(tlMs);
+        ctx.fillStyle = 'rgba(43, 87, 151, 0.14)';
+        ctx.fillRect(padL, padT, Math.max(2, xDirect - padL), plotH);
+        ctx.fillStyle = 'rgba(196, 123, 16, 0.12)';
+        ctx.fillRect(xDirect, padT, Math.max(0, xTl - xDirect), plotH);
+        ctx.fillStyle = 'rgba(198, 59, 59, 0.08)';
+        ctx.fillRect(xTl, padT, Math.max(0, (padL + plotW) - xTl), plotH);
+
+        // Tl vertical marker
+        ctx.strokeStyle = '#c47b10';
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(xTl, padT); ctx.lineTo(xTl, padT + plotH); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#8a5600';
+        ctx.textAlign = 'left';
+        ctx.fillText('Tl = ' + tlMs + ' ms', xTl + 4, padT + 12);
+
+        if (latestImpulseResult && latestImpulseResult.envelopeDb && latestImpulseResult.envelopeDb.length > 0) {
+          const env = latestImpulseResult.envelopeDb;
+          ctx.beginPath();
+          for (let i = 0; i < env.length; i++) {
+            const x = padL + (i / (env.length - 1)) * plotW;
+            const y = padT + ((-env[i]) / 70) * plotH;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = '#1f2328';
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = '#5f6368';
+          ctx.textAlign = 'center';
+          ctx.fillText('Play & Record Single Impulse or click "Test with Synthetic Room Impulse" to inspect decay zones.', W / 2, padT + plotH / 2);
+        }
+
+        // Time axis
+        ctx.fillStyle = '#5f6368';
+        ctx.textAlign = 'center';
+        for (let t = 0; t <= 5; t++) {
+          const frac = t / 5;
+          ctx.fillText(Math.round(durMs * frac) + ' ms', padL + frac * plotW, H - 5);
+        }
+      }
+
+      function drawAirAbsorptionCurveCanvas() {
+        const ctx = canvasAirCurve.getContext('2d');
+        const W = canvasAirCurve.width, H = canvasAirCurve.height;
+        const padL = 52, padR = 16, padT = 14, padB = 24;
+        const plotW = W - padL - padR, plotH = H - padT - padB;
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+
+        const bands = core.store.getState().bandsHz;
+        const env = (workingRoom && workingRoom.environment) || { humidityPct: 50, tempC: 20 };
+        const airScale = Number(core.store.getState().impulseCal.airScale || 1.0);
+        const c = acoustics.speedOfSound(env.tempC);
+        airCurveMeta.textContent = 'Humidity ' + env.humidityPct + '% | Temp ' + env.tempC + ' °C | Scale ' + airScale.toFixed(2) + '×';
+
+        // Compute attenuation in dB per 10 meters: dB/10m = 8.686 * m(f) * 10
+        const theoDb = bands.map((f) => 8.686 * acoustics.airAbsorption(f, env.humidityPct, env.tempC) * 10);
+        const calDb = theoDb.map((v) => v * airScale);
+        const maxDb = Math.max(2.0, ...theoDb, ...calDb) * 1.15;
+
+        ctx.strokeStyle = '#ecece6';
+        ctx.fillStyle = '#5f6368';
+        ctx.font = '10px ui-monospace, Menlo, monospace';
+        ctx.textAlign = 'right';
+        for (let g = 0; g <= 4; g++) {
+          const val = (maxDb * g) / 4;
+          const y = padT + plotH * (1 - g / 4);
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+          ctx.fillText(val.toFixed(1) + ' dB', padL - 4, y + 3);
+        }
+
+        const drawLine = (vals, color, dashed) => {
+          ctx.save();
+          if (dashed) ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          vals.forEach((v, i) => {
+            const x = padL + (i / (bands.length - 1)) * plotW;
+            const y = padT + plotH * (1 - v / maxDb);
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+          ctx.restore();
+        };
+        drawLine(theoDb, '#6b8299', true);
+        drawLine(calDb, '#1f6e3d', false);
+
+        ctx.fillStyle = '#5f6368';
+        ctx.textAlign = 'center';
+        bands.forEach((f, i) => {
+          const x = padL + (i / (bands.length - 1)) * plotW;
+          ctx.fillText(f >= 1000 ? (f / 1000) + 'k' : String(f), x, H - 6);
+        });
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#6b8299'; ctx.fillText('--- Theoretical m(f) (dB / 10 m)', padL + 8, padT + 12);
+        ctx.fillStyle = '#1f6e3d'; ctx.fillText('— Calibrated (' + airScale.toFixed(2) + '×)', padL + 8, padT + 26);
+      }
+
+      function drawReflectionEchogramCanvas() {
+        const ctx = canvasReflEcho.getContext('2d');
+        const W = canvasReflEcho.width, H = canvasReflEcho.height;
+        const padL = 44, padR = 14, padT = 14, padB = 22;
+        const plotW = W - padL - padR, plotH = H - padT - padB;
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+
+        const maxMs = 100;
+        const tlMs = Number(core.store.getState().impulseCal.reflectionTlMs || 50);
+        const msToX = (ms) => padL + (Math.min(maxMs, Math.max(0, ms)) / maxMs) * plotW;
+        const dbToY = (db) => padT + (Math.min(40, Math.max(0, -db)) / 40) * plotH;
+
+        // Grid 0..-40 dB
+        ctx.strokeStyle = '#ecece6';
+        ctx.fillStyle = '#5f6368';
+        ctx.font = '10px ui-monospace, Menlo, monospace';
+        ctx.textAlign = 'right';
+        for (const db of [0, -10, -20, -30, -40]) {
+          const y = dbToY(db);
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+          ctx.fillText(db + ' dB', padL - 4, y + 3);
+        }
+
+        // Shade Late suppression zone > Tl
+        const xTl = msToX(tlMs);
+        ctx.fillStyle = 'rgba(198, 59, 59, 0.08)';
+        ctx.fillRect(xTl, padT, (padL + plotW) - xTl, plotH);
+        ctx.strokeStyle = '#c47b10';
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(xTl, padT); ctx.lineTo(xTl, padT + plotH); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#8a5600';
+        ctx.textAlign = 'left';
+        ctx.fillText('Late Reverb Starts: Tl = ' + tlMs + ' ms', xTl + 5, padT + 12);
+
+        // Direct impulse spike at t = 0 ms
+        ctx.strokeStyle = '#2b5797';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(padL + 2, padT + plotH); ctx.lineTo(padL + 2, padT); ctx.stroke();
+
+        const refls = (latestImpulseResult && latestImpulseResult.reflections) ||
+          (core.store.getState().impulseCal.detectedReflections) || [];
+        for (const r of refls) {
+          const rx = msToX(r.delayMs);
+          const ry = dbToY(r.relDb);
+          ctx.strokeStyle = r.delayMs < tlMs ? '#c47b10' : '#c93b3b';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(rx, padT + plotH); ctx.lineTo(rx, ry); ctx.stroke();
+          ctx.fillStyle = '#1f2328';
+          ctx.textAlign = 'center';
+          ctx.fillText(r.delayMs + 'ms', rx, Math.max(padT + 10, ry - 4));
+        }
+
+        ctx.fillStyle = '#5f6368';
+        ctx.textAlign = 'center';
+        for (let m = 0; m <= 100; m += 20) {
+          ctx.fillText(m + ' ms', msToX(m), H - 5);
+        }
+
+        if (refls.length > 0) {
+          reflMeta.textContent = refls.length + ' early reflection peaks detected';
+          reflTableWrap.innerHTML =
+            '<table><thead><tr><th>#</th><th>Delay (ms)</th><th>Extra Path Δd (m)</th><th>Level vs Direct</th><th>Zone vs Tl (' + tlMs + ' ms)</th></tr></thead><tbody>' +
+            refls.map((r, idx) =>
+              '<tr><td class="mono">' + (idx + 1) + '</td><td class="mono">' + r.delayMs + ' ms</td><td class="mono">' +
+              r.pathDiffM + ' m</td><td class="mono">' + r.relDb + ' dB</td><td>' +
+              (r.delayMs < tlMs ? '<span class="badge high">Protected (Early)</span>' : '<span class="badge low">Reduced (Late)</span>') + '</td></tr>'
+            ).join('') + '</tbody></table>';
+        } else {
+          reflMeta.textContent = 'No reflections measured yet — run probe above.';
+          reflTableWrap.innerHTML = '';
+        }
+      }
+
+      async function runImpulseAnalysisWorker(samples, sampleRate) {
+        impProgress.value = 15;
+        impStatus.textContent = 'Analyzing impulse decay proportion & early reflections in Worker...';
+        const tlMs = Number(core.store.getState().impulseCal.reflectionTlMs || 50);
+        const env = (workingRoom && workingRoom.environment) || { tempC: 20 };
+        const res = await workerBridge.analyzeImpulseProbe({
+          recordedSamples: samples,
+          sampleRate,
+          options: { tlMs, tempC: env.tempC, bandsHz: core.store.getState().bandsHz }
+        }, (p) => { impProgress.value = Math.round(p.fraction * 100); });
+        latestImpulseResult = res;
+        if (!res.valid) {
+          impStatus.textContent = res.warning || 'Could not detect impulse peak.';
+          return;
+        }
+        impStatus.textContent = 'Impulse analyzed in ' + res.elapsedMs.toFixed(0) + ' ms (Suggested Tl = ' + res.suggestedTlMs + ' ms).';
+        impDecayMeta.textContent = 'Direct ' + res.directPct + '% | Early ' + res.earlyPct + '% | Late ' + res.latePct + '%';
+        btnImpApplySuggested.disabled = false;
+        impMetricsCards.innerHTML = [
+          { l: 'Direct Energy (0–5 ms)', v: res.directPct + '%', s: 'DRR = ' + res.drrDb + ' dB' },
+          { l: 'Early Reflections (5–' + tlMs + ' ms)', v: res.earlyPct + '%', s: res.reflections.length + ' peaks detected' },
+          { l: 'Late Reverb Tail (>' + tlMs + ' ms)', v: res.latePct + '%', s: 'Target for reduction' },
+          { l: 'Clarity C50', v: res.c50Db + ' dB', s: 'Suggested Tl ≈ ' + res.suggestedTlMs + ' ms' }
+        ].map((c) => '<div class="metric-card"><div class="m-label">' + c.l + '</div><div class="m-val">' + c.v + '</div><div class="m-sub">' + c.s + '</div></div>').join('');
+
+        setImpulseCalField({
+          directPct: res.directPct,
+          earlyPct: res.earlyPct,
+          latePct: res.latePct,
+          drrDb: res.drrDb,
+          c50Db: res.c50Db,
+          detectedReflections: res.reflections
+        }, false);
+      }
+
+      document.getElementById('btn-imp-dl').addEventListener('click', () => {
+        const fs = audio.getAudioContext().sampleRate || 48000;
+        const p = calibration.generateImpulseProbe({ fs, pulseMs: 2.0 });
+        audio.triggerWavDownload(audio.encodeWav(audio.createAudioData([p.signal], fs, 'impulse_probe'), 32), 'single_impulse_probe_' + fs + 'Hz.wav');
+      });
+
+      document.getElementById('btn-imp-play-rec').addEventListener('click', async () => {
+        const btn = document.getElementById('btn-imp-play-rec');
+        btn.disabled = true;
+        try {
+          const rec = await audio.capture.playAndRecordSweep(null, 48000, {
+            inputDeviceId: calInDev.value || undefined,
+            outputDeviceId: calOutDev.value || undefined,
+            buildSweep: (actualFs) => calibration.generateImpulseProbe({ fs: actualFs, pulseMs: 2.0 }).signal,
+            onProgress: (frac) => {
+              impProgress.value = Math.round(frac * 55);
+              impStatus.textContent = 'Playing single impulse & recording room decay...';
+            }
+          });
+          await runImpulseAnalysisWorker(audio.mixToMono(rec), rec.sampleRate);
+        } catch (err) {
+          impStatus.textContent = err.message;
+          core.errors.report('ImpulseProbe', err);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('imp-wav-input').addEventListener('change', async (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        try {
+          const dec = await audio.decodeAudioFile(file);
+          await runImpulseAnalysisWorker(audio.mixToMono(dec), dec.sampleRate);
+        } catch (err) {
+          impStatus.textContent = 'Decode failed: ' + err.message;
+        }
+      });
+
+      function synthesizeDemoImpulse(fs = 24000) {
+        const len = Math.floor(fs * 1.8);
+        const ir = new Float32Array(len);
+        const start = Math.floor(0.2 * fs);
+        ir[start] = 1.0; // Direct arrival
+        // 4 realistic early wall/floor/ceiling reflections (11, 21, 33, 44 ms)
+        const refls = [[11, 0.34], [21, 0.24], [33, 0.17], [44, 0.12]];
+        for (const [ms, amp] of refls) {
+          const idx = start + Math.round((ms / 1000) * fs);
+          if (idx < len) ir[idx] += amp;
+        }
+        // Diffuse late tail (RT60 = 0.78 s)
+        const delta = (3 * Math.LN10) / 0.78;
+        let seed = 919293;
+        function rand() { seed = (seed * 16807) % 2147483647; return (seed / 2147483647) * 2 - 1; }
+        for (let n = Math.round(0.015 * fs); start + n < len; n++) {
+          const t = n / fs;
+          ir[start + n] += 0.13 * Math.exp(-delta * t) * rand();
+        }
+        return ir;
+      }
+
+      document.getElementById('btn-imp-demo').addEventListener('click', () => runImpulseAnalysisWorker(synthesizeDemoImpulse(24000), 24000));
+      document.getElementById('btn-refl-demo').addEventListener('click', () => runImpulseAnalysisWorker(synthesizeDemoImpulse(24000), 24000));
+
+      document.getElementById('btn-refl-dl').addEventListener('click', () => {
+        const fs = audio.getAudioContext().sampleRate || 48000;
+        const p = calibration.generateImpulseProbe({ fs, pulseMs: 1.0, tailSec: 1.5 });
+        audio.triggerWavDownload(audio.encodeWav(audio.createAudioData([p.signal], fs, 'reflection_probe_1ms'), 32), 'reflection_probe_1ms_' + fs + 'Hz.wav');
+      });
+
+      document.getElementById('btn-refl-play-rec').addEventListener('click', async () => {
+        const btn = document.getElementById('btn-refl-play-rec');
+        btn.disabled = true;
+        try {
+          const rec = await audio.capture.playAndRecordSweep(null, 48000, {
+            inputDeviceId: calInDev.value || undefined,
+            outputDeviceId: calOutDev.value || undefined,
+            buildSweep: (actualFs) => calibration.generateImpulseProbe({ fs: actualFs, pulseMs: 1.0, tailSec: 1.5 }).signal
+          });
+          await runImpulseAnalysisWorker(audio.mixToMono(rec), rec.sampleRate);
+        } catch (err) {
+          reflMeta.textContent = err.message;
+          core.errors.report('ReflectionProbe', err);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      btnImpApplySuggested.addEventListener('click', () => {
+        if (!latestImpulseResult) return;
+        setImpulseCalField({ reflectionTlMs: latestImpulseResult.suggestedTlMs }, true);
+        impStatus.textContent = 'Applied suggested early/late boundary Tl = ' + latestImpulseResult.suggestedTlMs + ' ms.';
+      });
+
+      // Air Absorption Probe Handlers (Sub-tab B)
+      async function runAirAnalysisWorker(samples, sampleRate) {
+        airProgress.value = 20;
+        airStatus.textContent = 'Analyzing 500 Hz vs. 4 kHz & 8 kHz air decay in Worker...';
+        const env = (workingRoom && workingRoom.environment) || { humidityPct: 50, tempC: 20 };
+        const res = await workerBridge.analyzeAirProbe({
+          recordedSamples: samples,
+          sampleRate,
+          env
+        }, (p) => { airProgress.value = Math.round(p.fraction * 100); });
+        airStatus.textContent = res.note;
+        airResultsWrap.innerHTML =
+          '<table><thead><tr><th>Probe Band</th><th>Measured RT60</th><th>Fit R²</th><th>Peak (dBFS)</th></tr></thead><tbody>' +
+          Object.keys(res.perBand).map((k) => {
+            const b = res.perBand[k];
+            return '<tr><td class="mono">' + k + ' Hz</td><td class="mono">' + (b.rt60 !== null ? b.rt60 + ' s' : 'n/a') +
+              '</td><td class="mono">' + b.r2 + '</td><td class="mono">' + b.peakDb + ' dB</td></tr>';
+          }).join('') + '</tbody></table>';
+        setImpulseCalField({ airScale: res.suggestedAirScale }, false);
+      }
+
+      document.getElementById('btn-air-dl').addEventListener('click', () => {
+        const fs = audio.getAudioContext().sampleRate || 48000;
+        const p = calibration.generateAirBurstProbe({ fs });
+        audio.triggerWavDownload(audio.encodeWav(audio.createAudioData([p.signal], fs, 'air_burst_probe'), 32), 'air_absorption_probe_' + fs + 'Hz.wav');
+      });
+
+      document.getElementById('btn-air-play-rec').addEventListener('click', async () => {
+        const btn = document.getElementById('btn-air-play-rec');
+        btn.disabled = true;
+        try {
+          const rec = await audio.capture.playAndRecordSweep(null, 48000, {
+            inputDeviceId: calInDev.value || undefined,
+            outputDeviceId: calOutDev.value || undefined,
+            buildSweep: (actualFs) => calibration.generateAirBurstProbe({ fs: actualFs }).signal,
+            onProgress: (frac) => {
+              airProgress.value = Math.round(frac * 55);
+              airStatus.textContent = 'Playing 500 Hz / 4 kHz / 8 kHz bursts & recording...';
+            }
+          });
+          await runAirAnalysisWorker(audio.mixToMono(rec), rec.sampleRate);
+        } catch (err) {
+          airStatus.textContent = err.message;
+          core.errors.report('AirProbe', err);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('air-wav-input').addEventListener('change', async (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        try {
+          const dec = await audio.decodeAudioFile(file);
+          await runAirAnalysisWorker(audio.mixToMono(dec), dec.sampleRate);
+        } catch (err) {
+          airStatus.textContent = 'Decode failed: ' + err.message;
+        }
+      });
+
+      document.getElementById('btn-air-demo').addEventListener('click', () => {
+        const fs = 24000;
+        const len = Math.floor(fs * 2.4);
+        const sig = new Float32Array(len);
+        const parts = [{ t0: 0.1, fc: 500, rt60: 0.85 }, { t0: 0.9, fc: 4000, rt60: 0.52 }, { t0: 1.6, fc: 8000, rt60: 0.34 }];
+        let seed = 556677;
+        function rand() { seed = (seed * 16807) % 2147483647; return (seed / 2147483647) * 2 - 1; }
+        for (const p of parts) {
+          const s0 = Math.floor(p.t0 * fs);
+          const d = (3 * Math.LN10) / p.rt60;
+          for (let n = 0; n < Math.floor(0.75 * fs) && s0 + n < len; n++) {
+            const t = n / fs;
+            sig[s0 + n] += 0.65 * Math.exp(-d * t) * Math.sin(2 * Math.PI * p.fc * t) * (0.85 + 0.15 * rand());
+          }
+        }
+        runAirAnalysisWorker(sig, fs);
+      });
+
+      function saveImpulseCalibrationToProfile(msgEl) {
+        const active = getActiveProfile();
+        if (!active) return;
+        active.impulseCalibration = JSON.parse(JSON.stringify(core.store.getState().impulseCal));
+        profiles.save(active);
+        renderProfilesUI();
+        if (msgEl) msgEl.textContent = 'Saved calibration to profile "' + active.name + '".';
+      }
+
+      inpImpDecayScale.addEventListener('input', () => setImpulseCalField({ decayScale: Number(inpImpDecayScale.value) }, false));
+      inpImpTlMs.addEventListener('input', () => setImpulseCalField({ reflectionTlMs: Number(inpImpTlMs.value) }, true));
+      inpImpAirScale.addEventListener('input', () => setImpulseCalField({ airScale: Number(inpImpAirScale.value) }, false));
+      inpReflTl.addEventListener('input', () => setImpulseCalField({ reflectionTlMs: Number(inpReflTl.value) }, true));
+      inpReflDamp.addEventListener('input', () => setImpulseCalField({ reflectionDamping: Number(inpReflDamp.value) }, false));
+
+      document.getElementById('btn-imp-save').addEventListener('click', () => saveImpulseCalibrationToProfile(impStatus));
+      document.getElementById('btn-air-save').addEventListener('click', () => saveImpulseCalibrationToProfile(airStatus));
+      document.getElementById('btn-refl-save').addEventListener('click', () => saveImpulseCalibrationToProfile(reflMeta));
+      document.getElementById('btn-imp-next').addEventListener('click', () => switchToTab('panel-process'));
+
+      /* ---- STEP 4: LIVE VISUAL PROCESSING PREVIEW (Shows What Will Happen!) ---- */
+      const canvasPrevDecay = document.getElementById('canvas-prev-decay');
+      const canvasPrevBands = document.getElementById('canvas-prev-bands');
+      const procPreviewSummary = document.getElementById('proc-preview-summary');
+      const chkProcApplyDenoise = document.getElementById('proc-apply-denoise');
+      const inpProcCalDecay = document.getElementById('proc-cal-decay');
+      const inpProcCalAir = document.getElementById('proc-cal-air');
+
+      if (chkProcApplyDenoise) {
+        chkProcApplyDenoise.addEventListener('change', () => {
+          core.store.setState({ applyDenoiseBeforeDereverb: chkProcApplyDenoise.checked });
+          drawLiveProcessingPreview();
+        });
+      }
+      if (inpProcCalDecay) {
+        inpProcCalDecay.addEventListener('input', () => setImpulseCalField({ decayScale: Number(inpProcCalDecay.value) }, false));
+      }
+      if (inpProcCalAir) {
+        inpProcCalAir.addEventListener('input', () => setImpulseCalField({ airScale: Number(inpProcCalAir.value) }, false));
+      }
+
+      /* Draws live before/after predicted decay curve + per-band attenuation on every slider tweak */
+      function drawLiveProcessingPreview() {
+        if (!canvasPrevDecay || !canvasPrevBands) return;
+        const st = core.store.getState();
+        const bands = st.bandsHz;
+        const baseRt60 = (st.resolvedRt60 && st.resolvedRt60.finalPerBand) || st.manualRt60PerBand;
+        const cal = st.impulseCal || { decayScale: 1.0, airScale: 1.0, reflectionTlMs: 50, reflectionDamping: 1.0 };
+        const effRt60 = computeCalibratedRt60Map(baseRt60, bands, cal);
+        const params = st.suppressorParams || { Tl: 0.05, alpha: 1.0, beta: 0.1 };
+        const Tl = Math.max(0.01, Number(params.Tl || 0.05));
+        const alpha = Math.max(0, Number(params.alpha || 1.0));
+        const beta = Math.max(0.1, Number(params.beta || 0.1));
+        const hasDenoise = Boolean(st.applyDenoiseBeforeDereverb && st.noiseProfile);
+        const noiseFloorDb = hasDenoise ? st.noiseProfile.rmsDb : -60;
+        const denoiseDropDb = hasDenoise ? Math.min(24, Math.max(2, -20 * Math.log10(Math.max(0.05, st.denoiseParams.floor || 0.12)))) : 0;
+
+        // Mean effective RT60 for the decay envelope preview
+        const rtVals = bands.map((f) => Number(effRt60[String(f)] || 0.6));
+        const meanRt = rtVals.reduce((a, b) => a + b, 0) / Math.max(1, rtVals.length);
+        const deltaMean = (3 * Math.LN10) / Math.max(0.1, meanRt);
+
+        // ---- Canvas 1: Predicted Room Decay Envelope (Before vs After) ----
+        const ctx1 = canvasPrevDecay.getContext('2d');
+        const W1 = canvasPrevDecay.width, H1 = canvasPrevDecay.height;
+        const pL = 42, pR = 12, pT = 14, pB = 22;
+        const pw1 = W1 - pL - pR, ph1 = H1 - pT - pB;
+        ctx1.clearRect(0, 0, W1, H1);
+        ctx1.fillStyle = '#ffffff';
+        ctx1.fillRect(0, 0, W1, H1);
+
+        const maxMs = Math.max(600, Math.min(1800, Math.round(meanRt * 1400)));
+        const msToX = (ms) => pL + (ms / maxMs) * pw1;
+        const dbToY = (db) => pT + (Math.min(60, Math.max(0, -db)) / 60) * ph1;
+
+        ctx1.strokeStyle = '#ecece6';
+        ctx1.fillStyle = '#5f6368';
+        ctx1.font = '10px ui-monospace, Menlo, monospace';
+        ctx1.textAlign = 'right';
+        for (const db of [0, -15, -30, -45, -60]) {
+          const y = dbToY(db);
+          ctx1.beginPath(); ctx1.moveTo(pL, y); ctx1.lineTo(W1 - pR, y); ctx1.stroke();
+          ctx1.fillText(db + ' dB', pL - 4, y + 3);
+        }
+
+        // Shade Late Reverb Reduction Zone (t >= Tl)
+        const tlMs = Tl * 1000;
+        const xTl = msToX(tlMs);
+        ctx1.fillStyle = 'rgba(47, 125, 68, 0.08)';
+        ctx1.fillRect(xTl, pT, (pL + pw1) - xTl, ph1);
+        ctx1.strokeStyle = '#c47b10';
+        ctx1.setLineDash([4, 3]);
+        ctx1.beginPath(); ctx1.moveTo(xTl, pT); ctx1.lineTo(xTl, pT + ph1); ctx1.stroke();
+        ctx1.setLineDash([]);
+
+        // Compute steady-state spectral subtraction gain in the late tail:
+        // During pure exponential decay, P(t-L) = exp(+2*delta*Tl) * |Y(t)|^2 -> lambda / |Y|^2 ≈ 1
+        // So G_tail = max(sqrt(max(1 - alpha, 0)), beta)
+        const gTail = Math.max(Math.sqrt(Math.max(1 - alpha * 0.85, 0)), beta);
+        const tailDropDb = -20 * Math.log10(gTail);
+
+        const steps = 160;
+        ctx1.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const tMs = (i / steps) * maxMs;
+          const dbOrig = Math.max(-60, -(60 * (tMs / 1000)) / meanRt);
+          const x = msToX(tMs), y = dbToY(dbOrig);
+          if (i === 0) ctx1.moveTo(x, y); else ctx1.lineTo(x, y);
+        }
+        ctx1.strokeStyle = '#6b8299';
+        ctx1.lineWidth = 2;
+        ctx1.setLineDash([5, 4]);
+        ctx1.stroke();
+        ctx1.setLineDash([]);
+
+        // After reduction curve: untouched in [0..Tl], smoothly transitions to -tailDropDb after Tl
+        ctx1.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const tMs = (i / steps) * maxMs;
+          const dbOrig = -(60 * (tMs / 1000)) / meanRt;
+          let extraDrop = 0;
+          if (tMs > tlMs) {
+            const ramp = Math.min(1, (tMs - tlMs) / Math.max(25, tlMs));
+            extraDrop = tailDropDb * ramp;
+          }
+          const dbAfter = Math.max(-60, dbOrig - extraDrop);
+          const x = msToX(tMs), y = dbToY(dbAfter);
+          if (i === 0) ctx1.moveTo(x, y); else ctx1.lineTo(x, y);
+        }
+        ctx1.strokeStyle = '#1f6e3d';
+        ctx1.lineWidth = 2.4;
+        ctx1.stroke();
+
+        // Legend & time ticks
+        ctx1.textAlign = 'left';
+        ctx1.fillStyle = '#6b8299'; ctx1.fillText('--- Original decay (RT60≈' + meanRt.toFixed(2) + 's)', pL + 6, pT + 11);
+        ctx1.fillStyle = '#1f6e3d'; ctx1.fillText('— After reduction (-' + tailDropDb.toFixed(1) + ' dB tail)', pL + 6, pT + 23);
+        ctx1.fillStyle = '#8a5600'; ctx1.fillText('Tl=' + Math.round(tlMs) + 'ms (early protected)', xTl + 4, pT + ph1 - 6);
+        ctx1.fillStyle = '#5f6368';
+        ctx1.textAlign = 'center';
+        for (let t = 0; t <= 4; t++) {
+          const ms = Math.round((maxMs * t) / 4);
+          ctx1.fillText(ms + 'ms', msToX(ms), H1 - 5);
+        }
+
+        // ---- Canvas 2: Per-Band Effective RT60 & Predicted Late-Tail Reduction ----
+        const ctx2 = canvasPrevBands.getContext('2d');
+        const W2 = canvasPrevBands.width, H2 = canvasPrevBands.height;
+        const pw2 = W2 - pL - pR, ph2 = H2 - pT - pB;
+        ctx2.clearRect(0, 0, W2, H2);
+        ctx2.fillStyle = '#ffffff';
+        ctx2.fillRect(0, 0, W2, H2);
+
+        const maxRtAxis = Math.max(1.5, ...rtVals) * 1.15;
+        ctx2.strokeStyle = '#ecece6';
+        ctx2.fillStyle = '#5f6368';
+        ctx2.font = '10px ui-monospace, Menlo, monospace';
+        ctx2.textAlign = 'right';
+        for (let g = 0; g <= 4; g++) {
+          const val = (maxRtAxis * g) / 4;
+          const y = pT + ph2 * (1 - g / 4);
+          ctx2.beginPath(); ctx2.moveTo(pL, y); ctx2.lineTo(W2 - pR, y); ctx2.stroke();
+          ctx2.fillText(val.toFixed(1) + 's', pL - 4, y + 3);
+        }
+
+        const slotW = pw2 / bands.length;
+        const barW = Math.max(12, Math.min(34, slotW * 0.56));
+        const minFreqHz = Number(params.minFreqHz || 0);
+
+        bands.forEach((f, idx) => {
+          const rt = Number(effRt60[String(f)] || 0.6);
+          const cx = pL + (idx + 0.5) * slotW;
+          const barH = (rt / maxRtAxis) * ph2;
+          const yTop = pT + ph2 - barH;
+          const activeBand = f > minFreqHz;
+          // Original calibrated RT60 bar
+          ctx2.fillStyle = activeBand ? 'rgba(43, 87, 151, 0.25)' : 'rgba(150, 150, 150, 0.22)';
+          ctx2.fillRect(cx - barW / 2, yTop, barW, barH);
+          ctx2.strokeStyle = activeBand ? '#2b5797' : '#999';
+          ctx2.strokeRect(cx - barW / 2, yTop, barW, barH);
+
+          // Effective shortened tail preview overlay
+          if (activeBand) {
+            const reducedRt = Math.max(0.08, rt * Math.max(0.25, 1 - (tailDropDb / 30) * 0.65));
+            const redH = (reducedRt / maxRtAxis) * ph2;
+            ctx2.fillStyle = 'rgba(31, 110, 61, 0.72)';
+            ctx2.fillRect(cx - barW / 2 + 2, pT + ph2 - redH, barW - 4, redH);
+          }
+
+          ctx2.fillStyle = '#1f2328';
+          ctx2.textAlign = 'center';
+          ctx2.fillText(rt.toFixed(2) + 's', cx, Math.max(pT + 10, yTop - 3));
+          ctx2.fillStyle = '#5f6368';
+          ctx2.fillText(f >= 1000 ? (f / 1000) + 'k' : String(f), cx, H2 - 5);
+        });
+
+        ctx2.textAlign = 'left';
+        ctx2.fillStyle = '#2b5797'; ctx2.fillText('□ Room RT60 (calibrated)', pL + 6, pT + 11);
+        ctx2.fillStyle = '#1f6e3d'; ctx2.fillText('■ Target perceived tail after reduction', pL + 165, pT + 11);
+
+        procPreviewSummary.textContent =
+          (hasDenoise ? ('Step 1 Noise Removal ON (~' + denoiseDropDb.toFixed(0) + ' dB floor cut @ ' + noiseFloorDb.toFixed(0) + ' dBFS) + ') : 'Noise Removal OFF + ') +
+          'Protect 0–' + Math.round(tlMs) + ' ms | Late tail cut ≈ -' + tailDropDb.toFixed(1) + ' dB (β floor ' + beta.toFixed(2) + ')';
+      }
+
+      // Keep Live Visual Preview updated whenever store state changes!
+      core.store.subscribe(() => {
+        drawLiveProcessingPreview();
+        btnNoiseUseProc.disabled = !core.store.getState().inputAudio;
+      });
+
+      // Sync loaded noise profile & impulse calibration when switching room profiles
+      core.bus.on('profiles:changed', () => {
+        const active = getActiveProfile();
+        if (active) {
+          core.store.setState({
+            noiseProfile: active.noiseProfile || core.store.getState().noiseProfile,
+            impulseCal: Object.assign({ decayScale: 1.0, airScale: 1.0, reflectionTlMs: 50, reflectionDamping: 1.0 }, active.impulseCalibration || {})
+          });
+          syncCalibrationSliders();
+          syncNoiseUI();
+        }
+      });
+
+      // Initialize Step 1, Step 3, and Step 4 visual previews on startup
+      syncCalibrationSliders();
+      drawNoiseSelectionCanvas();
+      syncNoiseUI();
+      drawImpulseDecayCanvas();
+      drawAirAbsorptionCurveCanvas();
+      drawReflectionEchogramCanvas();
+      drawLiveProcessingPreview();
+
+      const btnRunAllTests = document.getElementById('btn-run-all-tests');
+      if (btnRunAllTests) {
+        btnRunAllTests.addEventListener('click', () => {
+          ['btn-run-dsp-tests', 'btn-s2-selftest', 'btn-s3-selftest', 'btn-s4-selftest', 'btn-s5-selftest'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.click();
+          });
+        });
+      }
+
       refreshCompareVisuals();
-      core.logger.info('Stage 5 initialized: Compare & Export (waveforms, off-thread spectrograms, level-matched A/B, indicators, normalized WAV export) ready.');
+      core.logger.info('Late-Reverb Reduction Studio ready: Step 1 Noise Removal -> Step 2 Calibrate -> Step 3 Impulse/Decay -> Step 4 Process & Preview -> Step 5 Compare & Export.');
     })();
   </script>
 </body>
