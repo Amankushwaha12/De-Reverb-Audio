@@ -487,6 +487,13 @@
             </div>
             <input id="noise-smooth" type="range" min="0.0" max="0.95" step="0.05" value="0.65" />
           </div>
+          <div class="param-item" style="margin-bottom:8px;">
+            <div class="param-head">
+              <label>Noise Removal Multiplication (Passes)</label>
+              <span id="noise-passes-val" class="mono">1×</span>
+            </div>
+            <input id="noise-passes" type="range" min="1" max="5" step="1" value="1" />
+          </div>
           <div class="row" style="margin-bottom: 4px;">
             <button id="btn-noise-apply-test" class="btn primary" disabled>Test Noise Removal Now</button>
             <button id="btn-noise-play-orig" class="btn" disabled>Play Original</button>
@@ -606,10 +613,11 @@
             </label>
           </div>
           <div class="row">
-            <label class="inline">Formula:
+            <label class="inline">Acoustic Model:
               <select id="room-formula">
-                <option value="eyring" selected>Eyring</option>
-                <option value="sabine">Sabine</option>
+                <option value="raytrace" selected>3D Ray Tracing (Mic → Walls → Decay)</option>
+                <option value="eyring">Eyring (Statistical)</option>
+                <option value="sabine">Sabine (Statistical)</option>
               </select>
             </label>
             <label class="inline">Agreement warn threshold (%):
@@ -618,16 +626,57 @@
           </div>
           <div id="room-computed-metrics" class="mono notice"></div>
 
+          <h3>Where Are You Standing &amp; Recording? (Person &amp; Mic 3D Positions)</h3>
+          <div class="notice" style="margin-top:4px;">
+            State where the <strong>Person (Voice)</strong> is standing and where the <strong>Mic</strong> is recording (or drag the <strong>P</strong> and <strong>M</strong> markers directly on the room map). Rays are cast from the mic to each wall and traced bounce-by-bounce until the reverb decay time.
+          </div>
+          <div class="row">
+            <button id="btn-pos-close" class="btn">Close Mic (0.6 m)</button>
+            <button id="btn-pos-desk" class="btn">Desk Setup (1.0 m)</button>
+            <button id="btn-pos-room" class="btn">Across Room (2.2 m)</button>
+          </div>
+          <div class="row">
+            <strong style="font-size:12px; color:#1f4e79;">Person (Standing):</strong>
+            <label class="inline">X (m): <input id="pos-person-x" type="number" min="0.1" step="0.1" value="1.8" style="width:62px;" /></label>
+            <label class="inline">Y (m): <input id="pos-person-y" type="number" min="0.1" step="0.1" value="1.6" style="width:62px;" /></label>
+            <label class="inline">Height Z (m): <input id="pos-person-z" type="number" min="0.3" step="0.05" value="1.60" style="width:66px;" /></label>
+          </div>
+          <div class="row">
+            <strong style="font-size:12px; color:#b83227;">Mic (Recording):</strong>
+            <label class="inline">X (m): <input id="pos-mic-x" type="number" min="0.1" step="0.1" value="3.1" style="width:62px;" /></label>
+            <label class="inline">Y (m): <input id="pos-mic-y" type="number" min="0.1" step="0.1" value="2.3" style="width:62px;" /></label>
+            <label class="inline">Height Z (m): <input id="pos-mic-z" type="number" min="0.3" step="0.05" value="1.35" style="width:66px;" /></label>
+          </div>
+          <div class="row">
+            <label class="inline">Rays cast:
+              <select id="ray-count">
+                <option value="180">180 rays (Fast)</option>
+                <option value="360" selected>360 rays (Balanced)</option>
+                <option value="720">720 rays (High Detail)</option>
+              </select>
+            </label>
+            <label class="inline">Trace horizon (s, 0 = auto decay):
+              <input id="ray-horizon" type="number" min="0" max="3.5" step="0.1" value="0" style="width:62px;" />
+            </label>
+            <label class="inline"><input id="ray-show-paths" type="checkbox" checked /> Show traced rays</label>
+          </div>
+
           <h3>Surfaces (Floor, Ceiling, 4 Walls)</h3>
           <div id="room-surfaces-grid" class="param-grid"></div>
         </div>
 
         <div>
-          <h3>Top-Down 2D View (Drag Furniture Boxes)</h3>
+          <h3>Top-Down 2D Room &amp; Acoustic Ray Paths (Drag P = Person, M = Mic, or Boxes)</h3>
           <canvas id="room-canvas" class="room-canvas" width="480" height="320"></canvas>
           <div class="mono" style="color: var(--muted); margin-top: 4px;">
-            Click a box to select, drag to reposition. Deferred hooks: source/mic 3D position &amp; direction reserved for future image-source early-reflection modeling.
+            Blue <strong>P</strong> = Person standing • Red <strong>M</strong> = Mic recording • Green = Direct sound • Amber = 1st-order wall bounces • Fading cyan = Multi-bounce rays traced to decay time.
           </div>
+
+          <div id="room-ray-summary" class="notice" style="margin-top:8px;"></div>
+          <div class="row" style="margin-top:6px;">
+            <button id="btn-ray-apply-tl" class="btn">Apply Ray-Traced Tl Boundary to Step 4</button>
+          </div>
+          <div id="room-ray-reflections" style="margin-top:6px;"></div>
 
           <h3>Furniture Boxes (Adds Exposed Area × Absorption)</h3>
           <div class="row">
@@ -651,7 +700,7 @@
         </div>
       </div>
 
-      <h3>Predicted vs. Measured RT60 (Live Cross-Check)</h3>
+      <h3>Predicted (Ray-Traced / Statistical) vs. Measured RT60 (Live Cross-Check)</h3>
       <div id="room-warnings"></div>
       <div id="room-agreement-banner"></div>
       <div id="room-rt60-table"></div>
@@ -859,7 +908,25 @@
         <button id="btn-proc-reset" class="btn">Reset Defaults</button>
       </div>
 
+      <div class="notice ok" style="margin: 6px 0 10px;">
+        <strong>Processing Order:</strong> 1) <strong>Noise Removal</strong> runs first over the recording (repeated by your Noise Multiplication count) &rarr; 2) <strong>Reverb Clarification / Late-Tail Reduction</strong> runs next (repeated by your Reverb Multiplication count).
+      </div>
+
       <div class="param-grid">
+        <div class="param-item" title="Runs Step 1 noise removal multiple times before reverb reduction">
+          <div class="param-head">
+            <label>Stage 1: Noise Removal Multiplication (Passes)</label>
+            <span id="proc-noise-passes-val" class="mono">1×</span>
+          </div>
+          <input id="proc-noise-passes" type="range" min="1" max="5" step="1" value="1" />
+        </div>
+        <div class="param-item" title="Runs late-reverb reduction multiple times after noise removal">
+          <div class="param-head">
+            <label>Stage 2: Reverb Reduction Multiplication (Passes)</label>
+            <span id="proc-reverb-passes-val" class="mono">1×</span>
+          </div>
+          <input id="proc-reverb-passes" type="range" min="1" max="5" step="1" value="1" />
+        </div>
         <div class="param-item" title="Scales the room RT60 decay model from Step 3 calibration">
           <div class="param-head">
             <label>Calibrated Decay Scale</label>
@@ -3479,20 +3546,49 @@
           };
         }
 
+        function denoiseChannelMultiPass(stftData, noiseProfile, params = {}, onProgress = null) {
+          const passes = Math.max(1, Math.min(5, Math.round(Number(params.passes || 1))));
+          const baseStrength = Math.max(0, Number(params.strength !== undefined ? params.strength : 1.2));
+          const baseFloor = Math.max(0.05, Math.min(0.8, Number(params.floor !== undefined ? params.floor : 0.12)));
+          let current = stftData;
+          let meanGainAcc = 0;
+          for (let p = 0; p < passes; p++) {
+            // Progressive pass profile: Pass 1 removes primary noise; subsequent passes clean residual noise without over-hollowing
+            const passParams = Object.assign({}, params, {
+              strength: baseStrength * (p === 0 ? 1.0 : Math.pow(0.76, p)),
+              floor: Math.max(0.04, baseFloor * Math.pow(0.88, p))
+            });
+            const res = denoiseChannelSpectrum(current, noiseProfile, passParams, (f) => {
+              if (onProgress) onProgress((p + f) / passes, p + 1, passes);
+            });
+            current = res.stftData;
+            meanGainAcc += res.stats.meanNoiseGain;
+          }
+          return {
+            stftData: current,
+            stats: {
+              meanNoiseGain: meanGainAcc / passes,
+              numFrames: current.numFrames,
+              passes
+            }
+          };
+        }
+
         function denoiseAudio(signal, sampleRate, noiseProfile, params = {}, onProgress = null) {
           const N = Number(params.N || noiseProfile.fftSize || 2048);
           const H = Number(params.H || noiseProfile.hopSize || 512);
-          const spec = dsp.stft(signal, N, H, (f) => { if (onProgress) onProgress(0.3 * f); });
-          const res = denoiseChannelSpectrum(spec, noiseProfile, Object.assign({}, params, { sampleRate }), (f) => {
-            if (onProgress) onProgress(0.3 + 0.4 * f);
+          const spec = dsp.stft(signal, N, H, (f) => { if (onProgress) onProgress(0.25 * f, 1, Number(params.passes || 1)); });
+          const res = denoiseChannelMultiPass(spec, noiseProfile, Object.assign({}, params, { sampleRate }), (f, passIdx, totalPasses) => {
+            if (onProgress) onProgress(0.25 + 0.50 * f, passIdx, totalPasses);
           });
-          const out = dsp.istft(res.stftData, (f) => { if (onProgress) onProgress(0.7 + 0.3 * f); });
+          const out = dsp.istft(res.stftData, (f) => { if (onProgress) onProgress(0.75 + 0.25 * f, res.stats.passes, res.stats.passes); });
           return { signal: out, stats: res.stats };
         }
 
         return {
           extractNoiseProfile,
           denoiseChannelSpectrum,
+          denoiseChannelMultiPass,
           denoiseAudio
         };
       }
@@ -3563,13 +3659,14 @@
               },
               furniture: [],
               environment: { humidityPct: 50, tempC: 20 },
-              formula: 'eyring',
+              formula: 'raytrace',
               rt60PerBand: defaultBandMap(null),
-              // Deferred hook for future image-source early-reflection modeling
+              // Person (Voice) & Mic 3D coordinates + ray-tracing parameters
               geometryHooks: {
-                sourcePositionM: null,
-                micPositionM: null,
-                micDirectionDeg: null
+                sourcePositionM: { x: 1.8, y: 1.6, z: 1.60 },
+                micPositionM: { x: 3.1, y: 2.3, z: 1.35 },
+                micDirectionDeg: 210,
+                rayConfig: { numRays: 360, maxBounces: 260, captureRadiusM: 0.45, maxTraceSec: 0 }
               }
             },
             manualOverride: {
@@ -3608,9 +3705,32 @@
             copy.impulseCalibration = Object.assign({}, base.impulseCalibration, copy.impulseCalibration || {});
           }
 
-          // Ensure nested hook objects exist
+          // Ensure nested hook objects exist with sensible person & mic defaults
           if (!copy.roomModel.geometryHooks) {
-            copy.roomModel.geometryHooks = { sourcePositionM: null, micPositionM: null, micDirectionDeg: null };
+            copy.roomModel.geometryHooks = {};
+          }
+          if (!copy.roomModel.geometryHooks.sourcePositionM) {
+            const dW = (copy.roomModel.dimensionsM && copy.roomModel.dimensionsM.width) || 5;
+            const dD = (copy.roomModel.dimensionsM && copy.roomModel.dimensionsM.depth) || 4;
+            const dH = (copy.roomModel.dimensionsM && copy.roomModel.dimensionsM.height) || 3;
+            copy.roomModel.geometryHooks.sourcePositionM = {
+              x: Number((dW * 0.36).toFixed(2)),
+              y: Number((dD * 0.40).toFixed(2)),
+              z: Number(Math.min(dH - 0.3, 1.60).toFixed(2))
+            };
+          }
+          if (!copy.roomModel.geometryHooks.micPositionM) {
+            const dW = (copy.roomModel.dimensionsM && copy.roomModel.dimensionsM.width) || 5;
+            const dD = (copy.roomModel.dimensionsM && copy.roomModel.dimensionsM.depth) || 4;
+            const dH = (copy.roomModel.dimensionsM && copy.roomModel.dimensionsM.height) || 3;
+            copy.roomModel.geometryHooks.micPositionM = {
+              x: Number((dW * 0.62).toFixed(2)),
+              y: Number((dD * 0.58).toFixed(2)),
+              z: Number(Math.min(dH - 0.3, 1.35).toFixed(2))
+            };
+          }
+          if (!copy.roomModel.geometryHooks.rayConfig) {
+            copy.roomModel.geometryHooks.rayConfig = { numRays: 360, maxBounces: 260, captureRadiusM: 0.45, maxTraceSec: 0 };
           }
           if (!copy.measurement.equipmentCompensationHook) {
             copy.measurement.equipmentCompensationHook = null;
@@ -3917,10 +4037,29 @@
          *     1 / RT60_total(f) = 1 / RT60_surface(f) + c * m(f) / (6 * ln(10))
          */
         function predictRT60(roomModel, materialTable, bandsHz = OCTAVE_BANDS) {
+          const rawFormula = roomModel && roomModel.formula;
+          if (rawFormula === 'raytrace') {
+            const rt = traceRoomRays(roomModel, materialTable, bandsHz);
+            return {
+              V: rt.metrics.V,
+              S_room: rt.metrics.S_room,
+              S_furniture: rt.metrics.S_furniture,
+              S_total: rt.metrics.S_total,
+              meanAlphaPerBand: rt.metrics.meanAlphaPerBand,
+              rt60SurfacePerBand: rt.rt60SurfacePerBand,
+              rt60TotalPerBand: rt.rt60RayPerBand,
+              airAttenPerBand: rt.airAttenPerBand,
+              c: rt.c,
+              kSabine: rt.kSabine,
+              formula: 'raytrace',
+              rayTrace: rt,
+              warnings: rt.warnings
+            };
+          }
           const metrics = computeRoomMetrics(roomModel, materialTable, bandsHz);
           const warnings = metrics.warnings.slice();
           const env = (roomModel && roomModel.environment) || { humidityPct: 50, tempC: 20 };
-          const formula = (roomModel && roomModel.formula) === 'sabine' ? 'sabine' : 'eyring';
+          const formula = rawFormula === 'sabine' ? 'sabine' : 'eyring';
 
           const c = speedOfSound(env.tempC);
           const kSabine = (24 * Math.LN10) / c; // ≈ 0.161 at 20 deg C
@@ -3972,6 +4111,413 @@
         }
 
         /*
+         * 3D Acoustic Ray Tracing from Mic -> Walls -> Bounces until Reverb Decay Time:
+         *   1. Casts evenly distributed 3D Fibonacci-sphere rays outward from the Mic position
+         *      to the 6 room surfaces (north, south, east, west, floor, ceiling).
+         *   2. Follows each ray bounce-by-bounce, attenuating per-band energy by:
+         *        - surface reflection (1 - alpha_wall(f)) at each wall hit
+         *        - air absorption exp(-m(f) * segmentDist) along every ray segment
+         *      until elapsed travel time reaches maxTraceSec (reverb decay horizon) OR
+         *      ray energy drops below -60 dB (1e-6).
+         *   3. Collects exact 1st- and 2nd-order specular image-source reflection paths
+         *      between Person (Voice) and Mic plus ray-sphere intersections near the Person
+         *      position to build a per-band Energy Decay Curve (EDC) & Ray-Traced RT60.
+         */
+        function traceRoomRays(roomModel, materialTable, bandsHz = OCTAVE_BANDS, options = {}) {
+          const metrics = computeRoomMetrics(roomModel, materialTable, bandsHz);
+          const warnings = metrics.warnings.slice();
+          const dims = (roomModel && roomModel.dimensionsM) || { width: 5, depth: 4, height: 3 };
+          const W = Math.max(0.5, Number(dims.width) || 5);
+          const D = Math.max(0.5, Number(dims.depth) || 4);
+          const H = Math.max(0.5, Number(dims.height) || 3);
+          const env = (roomModel && roomModel.environment) || { humidityPct: 50, tempC: 20 };
+          const c = speedOfSound(env.tempC);
+          const hooks = (roomModel && roomModel.geometryHooks) || {};
+          const cfg = Object.assign({ numRays: 360, maxBounces: 260, captureRadiusM: 0.45, maxTraceSec: 0 }, hooks.rayConfig || {}, options || {});
+
+          const clampPos = (p, defX, defY, defZ) => {
+            const margin = 0.12;
+            return {
+              x: Math.max(margin, Math.min(W - margin, Number(p && p.x !== undefined ? p.x : defX))),
+              y: Math.max(margin, Math.min(D - margin, Number(p && p.y !== undefined ? p.y : defY))),
+              z: Math.max(margin, Math.min(H - margin, Number(p && p.z !== undefined ? p.z : defZ)))
+            };
+          };
+          const personPos = clampPos(hooks.sourcePositionM, W * 0.36, D * 0.40, Math.min(H - 0.3, 1.60));
+          const micPos = clampPos(hooks.micPositionM, W * 0.62, D * 0.58, Math.min(H - 0.3, 1.35));
+
+          // Gather per-surface reflection coefficients R_wall(f) = 1 - alpha_wall(f)
+          // Furniture absorption adds subtle diffuse room damping factor across walls
+          const surfaces = (roomModel && roomModel.surfaces) || {};
+          const furnFactor = metrics.S_total > 0 ? (metrics.S_room / metrics.S_total) : 1.0;
+          const surfKeys = ['west', 'east', 'north', 'south', 'floor', 'ceiling'];
+          const surfLabels = { west: 'West Wall', east: 'East Wall', north: 'North Wall', south: 'South Wall', floor: 'Floor', ceiling: 'Ceiling' };
+          const reflBySurf = {};
+          const mAir = new Float64Array(bandsHz.length);
+          const eyringRefRt = new Float64Array(bandsHz.length);
+          const kSabine = (24 * Math.LN10) / c;
+
+          for (const sk of surfKeys) {
+            const mat = materialTable.get(surfaces[sk] || 'drywall');
+            const arr = new Float64Array(bandsHz.length);
+            for (let b = 0; b < bandsHz.length; b++) {
+              const k = String(bandsHz[b]);
+              const aWall = mat && mat.alpha[k] !== undefined ? Number(mat.alpha[k]) : 0.20;
+              // Blend wall absorption with room furniture damping so furniture affects traced rays
+              const aEff = Math.max(0.01, Math.min(0.98, aWall * furnFactor + (metrics.meanAlphaPerBand[k] || 0.2) * (1 - furnFactor)));
+              arr[b] = Math.max(0.02, 1.0 - aEff);
+            }
+            reflBySurf[sk] = arr;
+          }
+
+          let maxRefRt = 0.6;
+          for (let b = 0; b < bandsHz.length; b++) {
+            const k = String(bandsHz[b]);
+            mAir[b] = airAbsorption(bandsHz[b], env.humidityPct, env.tempC);
+            const aBar = Math.min(0.99, Math.max(0.01, metrics.meanAlphaPerBand[k] || 0.2));
+            const rtSurf = (kSabine * metrics.V) / (-metrics.S_total * Math.log(1 - aBar));
+            const invRt = (1 / Math.max(0.05, rtSurf)) + (c * mAir[b]) / (6 * Math.LN10);
+            eyringRefRt[b] = Math.max(0.10, Math.min(4.0, 1 / invRt));
+            if (eyringRefRt[b] > maxRefRt) maxRefRt = eyringRefRt[b];
+          }
+
+          // Decay horizon: trace rays until the voice reverb decay time (default 1.35 * max room RT60, bounded 0.5..3.0 s)
+          const maxTraceSec = cfg.maxTraceSec > 0.1
+            ? Math.min(3.5, cfg.maxTraceSec)
+            : Math.max(0.55, Math.min(2.6, Number((maxRefRt * 1.35).toFixed(2))));
+          const maxDistM = maxTraceSec * c;
+
+          // Energy histogram per band (2 ms resolution)
+          const binMs = 2.0;
+          const numBins = Math.max(100, Math.ceil((maxTraceSec * 1000) / binMs) + 1);
+          const histByBand = bandsHz.map(() => new Float64Array(numBins));
+          const midBandIdx = Math.max(0, bandsHz.indexOf(1000));
+
+          const addEnergyToBin = (timeSec, bandEnergies) => {
+            const idx = Math.floor((timeSec * 1000) / binMs);
+            if (idx < 0 || idx >= numBins) return;
+            for (let b = 0; b < bandsHz.length; b++) histByBand[b][idx] += bandEnergies[b];
+          };
+
+          // 1) Direct path (Person -> Mic)
+          const dx0 = micPos.x - personPos.x;
+          const dy0 = micPos.y - personPos.y;
+          const dz0 = micPos.z - personPos.z;
+          const directDist = Math.max(0.15, Math.hypot(dx0, dy0, dz0));
+          const directTimeSec = directDist / c;
+          const directBandE = new Float64Array(bandsHz.length);
+          for (let b = 0; b < bandsHz.length; b++) {
+            directBandE[b] = Math.exp(-mAir[b] * directDist) / (4 * Math.PI * directDist * directDist);
+          }
+          addEnergyToBin(directTimeSec, directBandE);
+          const directMidE = Math.max(1e-12, directBandE[midBandIdx]);
+
+          // 2) Exact 1st-Order & 2nd-Order Image-Source Specular Reflections (Person -> Wall(s) -> Mic)
+          //    Guarantees exact wall bounce timings, wall names, and clean early-reflection paths!
+          const wallPlanes = [
+            { key: 'west',    axis: 'x', coord: 0 },
+            { key: 'east',    axis: 'x', coord: W },
+            { key: 'north',   axis: 'y', coord: 0 },
+            { key: 'south',   axis: 'y', coord: D },
+            { key: 'floor',   axis: 'z', coord: 0 },
+            { key: 'ceiling', axis: 'z', coord: H }
+          ];
+          const mirrorPoint = (pt, pl) => {
+            const out = { x: pt.x, y: pt.y, z: pt.z };
+            out[pl.axis] = 2 * pl.coord - pt[pl.axis];
+            return out;
+          };
+          const intersectPlane = (a, bPt, pl) => {
+            const denom = bPt[pl.axis] - a[pl.axis];
+            if (Math.abs(denom) < 1e-9) return null;
+            const t = (pl.coord - a[pl.axis]) / denom;
+            if (t <= 1e-4 || t >= 1 - 1e-4) return null;
+            const hx = a.x + t * (bPt.x - a.x);
+            const hy = a.y + t * (bPt.y - a.y);
+            const hz = a.z + t * (bPt.z - a.z);
+            if (hx < -1e-4 || hx > W + 1e-4 || hy < -1e-4 || hy > D + 1e-4 || hz < -1e-4 || hz > H + 1e-4) return null;
+            return { x: Math.max(0, Math.min(W, hx)), y: Math.max(0, Math.min(D, hy)), z: Math.max(0, Math.min(H, hz)) };
+          };
+
+          const specularReflections = [];
+          const specularPaths = [];
+
+          // 1st-order reflections (6 walls)
+          for (const pl of wallPlanes) {
+            const img = mirrorPoint(personPos, pl);
+            const hit = intersectPlane(micPos, img, pl);
+            if (!hit) continue;
+            const dist = Math.hypot(micPos.x - img.x, micPos.y - img.y, micPos.z - img.z);
+            const tSec = dist / c;
+            const bE = new Float64Array(bandsHz.length);
+            for (let b = 0; b < bandsHz.length; b++) {
+              bE[b] = reflBySurf[pl.key][b] * Math.exp(-mAir[b] * dist) / (4 * Math.PI * dist * dist);
+            }
+            addEnergyToBin(tSec, bE);
+            const relDb = 10 * Math.log10(Math.max(1e-12, bE[midBandIdx]) / directMidE);
+            specularReflections.push({
+              order: 1,
+              walls: surfLabels[pl.key],
+              delayMs: Number(((tSec - directTimeSec) * 1000).toFixed(1)),
+              absMs: Number((tSec * 1000).toFixed(1)),
+              pathM: Number(dist.toFixed(2)),
+              relDb: Number(relDb.toFixed(1))
+            });
+            specularPaths.push({
+              kind: 'early',
+              walls: surfLabels[pl.key],
+              relDb,
+              points: [micPos, hit, personPos]
+            });
+          }
+
+          // 2nd-order reflections (distinct wall pairs)
+          for (let i = 0; i < wallPlanes.length; i++) {
+            const p1 = wallPlanes[i];
+            const img1 = mirrorPoint(personPos, p1);
+            for (let j = 0; j < wallPlanes.length; j++) {
+              if (i === j) continue;
+              const p2 = wallPlanes[j];
+              const img2 = mirrorPoint(img1, p2);
+              const hit2 = intersectPlane(micPos, img2, p2);
+              if (!hit2) continue;
+              const hit1 = intersectPlane(hit2, img1, p1);
+              if (!hit1) continue;
+              const dist = Math.hypot(micPos.x - img2.x, micPos.y - img2.y, micPos.z - img2.z);
+              const tSec = dist / c;
+              const bE = new Float64Array(bandsHz.length);
+              for (let b = 0; b < bandsHz.length; b++) {
+                bE[b] = reflBySurf[p1.key][b] * reflBySurf[p2.key][b] * Math.exp(-mAir[b] * dist) / (4 * Math.PI * dist * dist);
+              }
+              addEnergyToBin(tSec, bE);
+              const relDb = 10 * Math.log10(Math.max(1e-12, bE[midBandIdx]) / directMidE);
+              specularReflections.push({
+                order: 2,
+                walls: surfLabels[p2.key] + ' → ' + surfLabels[p1.key],
+                delayMs: Number(((tSec - directTimeSec) * 1000).toFixed(1)),
+                absMs: Number((tSec * 1000).toFixed(1)),
+                pathM: Number(dist.toFixed(2)),
+                relDb: Number(relDb.toFixed(1))
+              });
+            }
+          }
+          specularReflections.sort((a, b) => a.delayMs - b.delayMs);
+
+          // 3) Full 3D Multi-Bounce Ray Casting from Mic -> Walls -> Bounces until Decay Horizon
+          const numRays = Math.max(48, Math.min(1200, Math.round(cfg.numRays || 360)));
+          const maxBounces = Math.max(4, Math.min(400, Math.round(cfg.maxBounces || 260)));
+          const capR = Math.max(0.20, Math.min(1.2, Number(cfg.captureRadiusM || 0.45)));
+          const capR2 = capR * capR;
+          const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+          const rayWeight = 1.0 / (numRays * Math.PI * capR2);
+
+          let totalBouncesTraced = 0;
+          let maxBounceReached = 0;
+          let maxTimeTracedSec = 0;
+          const visualBouncePaths = [];
+          const visStride = Math.max(1, Math.floor(numRays / 14));
+
+          for (let r = 0; r < numRays; r++) {
+            // Fibonacci sphere uniform 3D direction from Mic
+            const uz = 1 - (2 * (r + 0.5)) / numRays;
+            const rad = Math.sqrt(Math.max(0, 1 - uz * uz));
+            const theta = goldenAngle * r;
+            let dx = rad * Math.cos(theta);
+            let dy = rad * Math.sin(theta);
+            let dz = uz;
+
+            let px = micPos.x, py = micPos.y, pz = micPos.z;
+            let distSoFar = 0;
+            const rayE = new Float64Array(bandsHz.length);
+            rayE.fill(1.0);
+
+            const recordVisual = (r % visStride === 0) && visualBouncePaths.length < 16;
+            const pts = recordVisual ? [{ x: px, y: py, z: pz, tMs: 0, energy: 1.0 }] : null;
+
+            for (let bounce = 0; bounce < maxBounces; bounce++) {
+              // Ray-box exit intersection against all 6 room planes
+              let tMin = Infinity;
+              let hitKey = null;
+              if (dx < -1e-9) { const t = (0 - px) / dx; if (t > 1e-5 && t < tMin) { tMin = t; hitKey = 'west'; } }
+              else if (dx > 1e-9) { const t = (W - px) / dx; if (t > 1e-5 && t < tMin) { tMin = t; hitKey = 'east'; } }
+
+              if (dy < -1e-9) { const t = (0 - py) / dy; if (t > 1e-5 && t < tMin) { tMin = t; hitKey = 'north'; } }
+              else if (dy > 1e-9) { const t = (D - py) / dy; if (t > 1e-5 && t < tMin) { tMin = t; hitKey = 'south'; } }
+
+              if (dz < -1e-9) { const t = (0 - pz) / dz; if (t > 1e-5 && t < tMin) { tMin = t; hitKey = 'floor'; } }
+              else if (dz > 1e-9) { const t = (H - pz) / dz; if (t > 1e-5 && t < tMin) { tMin = t; hitKey = 'ceiling'; } }
+
+              if (!hitKey || !Number.isFinite(tMin)) break;
+
+              // Check if ray segment passes through Person/Voice capture sphere (for bounce >= 1)
+              if (bounce >= 1) {
+                const vx = personPos.x - px;
+                const vy = personPos.y - py;
+                const vz = personPos.z - pz;
+                const proj = vx * dx + vy * dy + vz * dz;
+                if (proj > 0 && proj < tMin) {
+                  const cx = px + dx * proj - personPos.x;
+                  const cy = py + dy * proj - personPos.y;
+                  const cz = pz + dz * proj - personPos.z;
+                  if (cx * cx + cy * cy + cz * cz <= capR2) {
+                    const hitDist = distSoFar + proj;
+                    const hitTime = hitDist / c;
+                    if (hitTime <= maxTraceSec) {
+                      const arrE = new Float64Array(bandsHz.length);
+                      for (let b = 0; b < bandsHz.length; b++) {
+                        arrE[b] = rayE[b] * Math.exp(-mAir[b] * proj) * rayWeight;
+                      }
+                      addEnergyToBin(hitTime, arrE);
+                    }
+                  }
+                }
+              }
+
+              // Advance ray to wall hit point
+              px += dx * tMin;
+              py += dy * tMin;
+              pz += dz * tMin;
+              distSoFar += tMin;
+              const elapsedSec = distSoFar / c;
+              totalBouncesTraced++;
+              if (bounce + 1 > maxBounceReached) maxBounceReached = bounce + 1;
+              if (elapsedSec > maxTimeTracedSec) maxTimeTracedSec = elapsedSec;
+
+              // Attenuate ray energy by air absorption over segment + wall reflection (1 - alpha)
+              let maxBandE = 0;
+              const surfR = reflBySurf[hitKey];
+              for (let b = 0; b < bandsHz.length; b++) {
+                rayE[b] *= Math.exp(-mAir[b] * tMin) * surfR[b];
+                if (rayE[b] > maxBandE) maxBandE = rayE[b];
+              }
+
+              if (pts && pts.length <= 7) {
+                pts.push({ x: px, y: py, z: pz, tMs: Number((elapsedSec * 1000).toFixed(1)), energy: rayE[midBandIdx] });
+              }
+
+              // Reflect ray direction specularly off the hit wall normal
+              if (hitKey === 'west' || hitKey === 'east') dx = -dx;
+              else if (hitKey === 'north' || hitKey === 'south') dy = -dy;
+              else dz = -dz;
+
+              // Stop following ray once it reaches the voice reverb decay horizon OR drops below -60 dB
+              if (distSoFar >= maxDistM || maxBandE < 1e-6) break;
+            }
+
+            if (pts && pts.length >= 2) {
+              visualBouncePaths.push({ kind: 'ray', points: pts });
+            }
+          }
+
+          // 4) Backward Schroeder Integration on Ray-Traced Energy Histograms -> Ray-Traced RT60 per Band
+          const rt60RayPerBand = {};
+          const rt60SurfacePerBand = {};
+          const airAttenPerBand = {};
+          let directE1k = directBandE[midBandIdx];
+          let earlyE1k = 0;
+          let lateE1k = 0;
+          const directBinEnd = Math.floor(((directTimeSec + 0.005) * 1000) / binMs);
+          const earlyBinEnd = Math.floor(((directTimeSec + 0.050) * 1000) / binMs);
+          const midHist = histByBand[midBandIdx];
+          for (let i = 0; i < numBins; i++) {
+            if (i <= directBinEnd) continue;
+            else if (i <= earlyBinEnd) earlyE1k += midHist[i];
+            else lateE1k += midHist[i];
+          }
+          const totE1k = Math.max(1e-18, directE1k + earlyE1k + lateE1k);
+
+          for (let b = 0; b < bandsHz.length; b++) {
+            const k = String(bandsHz[b]);
+            airAttenPerBand[k] = Number(mAir[b].toExponential(3));
+            const aBar = Math.min(0.99, Math.max(0.01, metrics.meanAlphaPerBand[k] || 0.2));
+            rt60SurfacePerBand[k] = Number(((kSabine * metrics.V) / (-metrics.S_total * Math.log(1 - aBar))).toFixed(3));
+
+            const hArr = histByBand[b];
+            const edc = new Float64Array(numBins);
+            let cum = 0;
+            for (let i = numBins - 1; i >= 0; i--) {
+              cum += hArr[i];
+              edc[i] = cum;
+            }
+            const tot = edc[0];
+            let rtEst = null;
+            if (tot > 1e-24) {
+              const edcDb = new Float32Array(numBins);
+              for (let i = 0; i < numBins; i++) {
+                edcDb[i] = edc[i] > 1e-24 ? 10 * Math.log10(edc[i] / tot) : -120;
+              }
+              // Fit T20 (-5 to -25 dB) or T15 (-5 to -20 dB) on the ray-traced Schroeder curve
+              let i0 = -1, i1 = -1;
+              for (let i = 0; i < numBins; i++) {
+                if (i0 === -1 && edcDb[i] <= -5) i0 = i;
+                if (i0 !== -1 && edcDb[i] <= -25) { i1 = i; break; }
+              }
+              if (i0 !== -1 && i1 === -1) {
+                for (let i = i0; i < numBins; i++) {
+                  if (edcDb[i] <= -18) { i1 = i; break; }
+                }
+              }
+              if (i0 !== -1 && i1 > i0 + 3) {
+                let n = 0, sT = 0, sY = 0, sTT = 0, sTY = 0;
+                for (let i = i0; i <= i1; i++) {
+                  const t = (i * binMs) / 1000;
+                  const y = edcDb[i];
+                  sT += t; sY += y; sTT += t * t; sTY += t * y; n++;
+                }
+                const mT = sT / n, mY = sY / n;
+                const den = sTT - n * mT * mT;
+                if (Math.abs(den) > 1e-12) {
+                  const slope = (sTY - n * mT * mY) / den;
+                  if (slope < -5) rtEst = -60 / slope;
+                }
+              }
+            }
+            // Fallback gracefully to Eyring+air if room is very small or sparse hits
+            const finalRt = rtEst !== null && Number.isFinite(rtEst)
+              ? Math.max(0.10, Math.min(3.5, rtEst))
+              : eyringRefRt[b];
+            rt60RayPerBand[k] = Number(finalRt.toFixed(3));
+          }
+
+          // Recommended early-reflection boundary Tl from top 1st-order reflections
+          const firstOrder = specularReflections.filter((r) => r.order === 1);
+          const suggestedTlMs = firstOrder.length > 0
+            ? Math.max(20, Math.min(90, Math.round(firstOrder[firstOrder.length - 1].delayMs + 12)))
+            : 50;
+
+          return {
+            personPos,
+            micPos,
+            directDistM: Number(directDist.toFixed(2)),
+            directDelayMs: Number((directTimeSec * 1000).toFixed(1)),
+            directPct: Number(((directE1k / totE1k) * 100).toFixed(1)),
+            earlyPct: Number(((earlyE1k / totE1k) * 100).toFixed(1)),
+            latePct: Number(((lateE1k / totE1k) * 100).toFixed(1)),
+            drrDb: Number((10 * Math.log10(Math.max(1e-12, directE1k) / Math.max(1e-12, earlyE1k + lateE1k))).toFixed(1)),
+            suggestedTlMs,
+            maxTraceSec,
+            maxTimeTracedSec: Number(maxTimeTracedSec.toFixed(2)),
+            numRays,
+            maxBounces,
+            totalBouncesTraced,
+            maxBounceReached,
+            dominantReflections: specularReflections.slice(0, 10),
+            visualPaths: {
+              direct: [micPos, personPos],
+              early: specularPaths,
+              rays: visualBouncePaths
+            },
+            rt60RayPerBand,
+            rt60SurfacePerBand,
+            airAttenPerBand,
+            metrics,
+            c,
+            kSabine,
+            warnings
+          };
+        }
+
+        /*
          * Cross-check agreement between Measured (HIGH confidence) and Room-Model RT60:
          *   diffPct(f) = |RT60_meas(f) - RT60_pred(f)| / RT60_meas(f) * 100
          * Warns when any confident measured band diverges beyond thresholdPct (default 30%).
@@ -4014,6 +4560,7 @@
           airAbsorption,
           computeRoomMetrics,
           predictRT60,
+          traceRoomRays,
           checkAgreement
         };
       }
@@ -4358,13 +4905,14 @@
             '    if (type === "DENOISE_AUDIO") {',
             '      const t0 = performance.now();',
             '      const { signal, sampleRate, noiseProfile, params } = payload;',
-            '      const res = denoise.denoiseAudio(signal, sampleRate, noiseProfile, params || {}, (f) => {',
-            '        postProgress(id, "DENOISE", f, "Removing background noise...");',
+            '      const passes = Math.max(1, Math.min(5, Math.round(Number((params && params.passes) || 1))));',
+            '      const res = denoise.denoiseAudio(signal, sampleRate, noiseProfile, Object.assign({}, params || {}, { passes }), (f, passIdx, totalP) => {',
+            '        postProgress(id, "DENOISE", f, "Removing background noise (Pass " + (passIdx || 1) + "/" + (totalP || passes) + ")...");',
             '      });',
             '      const elapsedMs = performance.now() - t0;',
             '      const rmsBeforeDb = dsp.computeRmsDb(signal);',
             '      const rmsAfterDb = dsp.computeRmsDb(res.signal);',
-            '      postProgress(id, "DONE", 1.0, "Noise removed in " + elapsedMs.toFixed(0) + " ms");',
+            '      postProgress(id, "DONE", 1.0, "Noise removed (" + passes + "x) in " + elapsedMs.toFixed(0) + " ms");',
             '      self.postMessage({ id, type: "RESULT", payload: { signal: res.signal, sampleRate, stats: res.stats, rmsBeforeDb, rmsAfterDb, elapsedMs } }, [res.signal.buffer]);',
             '      return;',
             '    }',
@@ -4430,44 +4978,64 @@
             '    }',
             '    if (type === "PROCESS_AUDIO") {',
             '      const t0 = performance.now();',
-            '      const { channels, sampleRate, suppressorId, params, rt60PerBand, bandsHz, normalizeTargetPeak, applyDenoise, noiseProfile, denoiseParams } = payload;',
+            '      const { channels, sampleRate, suppressorId, params, rt60PerBand, bandsHz, normalizeTargetPeak, applyDenoise, noiseProfile, denoiseParams, noisePasses, reverbPasses } = payload;',
             '      const plugin = suppressorMap.get(suppressorId);',
             '      if (!plugin) throw new Error("Unknown suppressor plugin in worker: " + suppressorId);',
             '      const N = Number(params.N || 2048);',
             '      const H = Number(params.H || 512);',
             '      if (!dsp.isPowerOfTwo(N)) throw new Error("Frame size N must be a power of 2.");',
             '      if (H > N || H <= 0) throw new Error("Hop size H must satisfy 1 <= H <= N.");',
+            '      const nPasses = Math.max(1, Math.min(5, Math.round(Number(noisePasses || (denoiseParams && denoiseParams.passes) || 1))));',
+            '      const rPasses = Math.max(1, Math.min(5, Math.round(Number(reverbPasses || 1))));',
             '      const chCount = channels.length;',
             '      let stftChannels = [];',
             '      for (let c = 0; c < chCount; c++) {',
             '        const spec = dsp.stft(channels[c], N, H, (f) => {',
-            '          postProgress(id, "STFT", 0.25 * ((c + f) / chCount), "STFT ch " + (c + 1) + "/" + chCount + "...");',
+            '          postProgress(id, "STFT", 0.18 * ((c + f) / chCount), "STFT ch " + (c + 1) + "/" + chCount + "...");',
             '        });',
             '        stftChannels.push(spec);',
             '      }',
+            '      // STAGE 1 (ALWAYS FIRST): Multi-pass Noise Removal before reverb clarification',
             '      let denoiseStats = null;',
             '      if (applyDenoise && noiseProfile && Array.isArray(noiseProfile.powerPerBin) && noiseProfile.powerPerBin.length > 0) {',
-            '        postProgress(id, "DENOISE", 0.28, "Applying Step 1 noise removal...");',
             '        const cleaned = [];',
             '        for (let c = 0; c < chCount; c++) {',
-            '          const dRes = denoise.denoiseChannelSpectrum(stftChannels[c], noiseProfile, Object.assign({}, denoiseParams || {}, { sampleRate }), (f) => {',
-            '            postProgress(id, "DENOISE", 0.25 + 0.20 * ((c + f) / chCount), "Removing background noise...");',
+            '          const dRes = denoise.denoiseChannelMultiPass(stftChannels[c], noiseProfile, Object.assign({}, denoiseParams || {}, { sampleRate, passes: nPasses }), (f, passIdx, totalP) => {',
+            '            postProgress(id, "DENOISE", 0.18 + 0.24 * ((c + f) / chCount), "Stage 1: Noise Removal Pass " + passIdx + "/" + totalP + "...");',
             '          });',
             '          cleaned.push(dRes.stftData);',
             '          if (c === 0) denoiseStats = dRes.stats;',
             '        }',
             '        stftChannels = cleaned;',
             '      }',
-            '      const supStart = denoiseStats ? 0.45 : 0.30;',
-            '      const supRes = plugin.process(stftChannels, { sampleRate, params, rt60PerBand, bandsHz }, (f) => {',
-            '        postProgress(id, "SUPPRESS", supStart + 0.30 * f, "Reducing late reverb...");',
-            '      });',
+            '      // STAGE 2: Multi-pass Reverb Clarification / Late-Reverb Reduction',
+            '      const supStart = denoiseStats ? 0.42 : 0.22;',
+            '      const supSpan = 0.78 - supStart;',
+            '      let currentStft = stftChannels;',
+            '      let lastSupRes = null;',
+            '      const allWarnings = [];',
+            '      const baseAlpha = Number(params.alpha !== undefined ? params.alpha : 1.0);',
+            '      const baseBeta = Number(params.beta !== undefined ? params.beta : 0.10);',
+            '      for (let rp = 0; rp < rPasses; rp++) {',
+            '        // Progressive multi-pass reverb reduction (gentle step down on subsequent passes to avoid harsh artifacts while deepening tail cut)',
+            '        const passParams = Object.assign({}, params, {',
+            '          alpha: rp === 0 ? baseAlpha : Math.max(0.25, baseAlpha * Math.pow(0.78, rp)),',
+            '          beta: Math.max(0.06, baseBeta * Math.pow(0.92, rp))',
+            '        });',
+            '        const pRes = plugin.process(currentStft, { sampleRate, params: passParams, rt60PerBand, bandsHz }, (f) => {',
+            '          postProgress(id, "SUPPRESS", supStart + supSpan * ((rp + f) / rPasses), "Stage 2: Reverb Reduction Pass " + (rp + 1) + "/" + rPasses + "...");',
+            '        });',
+            '        currentStft = pRes.stftChannels;',
+            '        lastSupRes = pRes;',
+            '        if (rp === 0 && pRes.warnings) allWarnings.push.apply(allWarnings, pRes.warnings);',
+            '      }',
+            '      const finalStats = Object.assign({}, lastSupRes.stats, { reverbPasses: rPasses, noisePasses: denoiseStats ? nPasses : 0 });',
             '      const outChannels = [];',
             '      const normStats = [];',
             '      const transfers = [];',
             '      for (let c = 0; c < chCount; c++) {',
-            '        const rawOut = dsp.istft(supRes.stftChannels[c], (f) => {',
-            '          postProgress(id, "ISTFT", 0.75 + 0.20 * ((c + f) / chCount), "ISTFT overlap-add...");',
+            '        const rawOut = dsp.istft(currentStft[c], (f) => {',
+            '          postProgress(id, "ISTFT", 0.78 + 0.18 * ((c + f) / chCount), "ISTFT overlap-add...");',
             '        });',
             '        const normed = dsp.normalizeSignal(rawOut, normalizeTargetPeak || 0.98);',
             '        outChannels.push(normed.signal);',
@@ -4479,17 +5047,17 @@
             '      const rmsBeforeDb = dsp.computeRmsDb(channels[0]);',
             '      const rmsAfterDb = dsp.computeRmsDb(outChannels[0]);',
             '      const elapsedMs = performance.now() - t0;',
-            '      postProgress(id, "DONE", 1.0, "Done in " + elapsedMs.toFixed(0) + " ms (" + supRes.stats.numFrames + " frames)");',
+            '      postProgress(id, "DONE", 1.0, "Done (" + (denoiseStats ? ("Noise " + nPasses + "x -> ") : "") + "Reverb " + rPasses + "x) in " + elapsedMs.toFixed(0) + " ms");',
             '      self.postMessage({',
             '        id, type: "RESULT",',
             '        payload: {',
             '          channels: outChannels,',
             '          sampleRate,',
-            '          stats: supRes.stats,',
+            '          stats: finalStats,',
             '          denoiseStats,',
             '          normStats,',
             '          metrics: { kurtosisBefore, kurtosisAfter, rmsBeforeDb, rmsAfterDb, elapsedMs },',
-            '          warnings: supRes.warnings || []',
+            '          warnings: allWarnings',
             '        }',
             '      }, transfers);',
             '      return;',
@@ -4786,7 +5354,8 @@
         lastProcessStats: null,
         compareAnalysis: null,
         noiseProfile: initialProfile.noiseProfile || null,
-        denoiseParams: { strength: 1.2, floor: 0.12, smoothing: 0.65 },
+        denoiseParams: { strength: 1.2, floor: 0.12, smoothing: 0.65, passes: 1 },
+        reverbPasses: 1,
         applyDenoiseBeforeDereverb: true,
         impulseCal: Object.assign({ decayScale: 1.0, airScale: 1.0, reflectionTlMs: 50, reflectionDamping: 1.0 }, initialProfile.impulseCalibration || {})
       });
@@ -5327,6 +5896,9 @@
           const cal = st.impulseCal || { decayScale: 1.0, airScale: 1.0, reflectionTlMs: 50, reflectionDamping: 1.0 };
           const effectiveRt60 = computeCalibratedRt60Map(baseRt60, st.bandsHz, cal);
           const applyDenoise = Boolean(st.applyDenoiseBeforeDereverb && st.noiseProfile);
+          const dnParams = Object.assign({ strength: 1.2, floor: 0.12, smoothing: 0.65, passes: 1 }, st.denoiseParams || {});
+          const noisePasses = Math.max(1, Math.min(5, Math.round(Number(dnParams.passes || 1))));
+          const reverbPasses = Math.max(1, Math.min(5, Math.round(Number(st.reverbPasses || 1))));
           const result = await workerBridge.processAudio({
             channels: [monoChannel],
             sampleRate: st.inputAudio.sampleRate,
@@ -5337,7 +5909,9 @@
             normalizeTargetPeak: 0.98,
             applyDenoise,
             noiseProfile: applyDenoise ? st.noiseProfile : null,
-            denoiseParams: st.denoiseParams || { strength: 1.2, floor: 0.12, smoothing: 0.65 }
+            denoiseParams: dnParams,
+            noisePasses,
+            reverbPasses
           }, (prog) => {
             procProgress.value = Math.round(prog.fraction * 100);
             procStatus.textContent = prog.message;
@@ -5364,15 +5938,17 @@
 
           const s = result.stats;
           const m = result.metrics;
-          const denTxt = result.denoiseStats ? ('Denoise meanG=' + result.denoiseStats.meanNoiseGain.toFixed(3) + ' | ') : '';
+          const denTxt = result.denoiseStats
+            ? ('Stage 1 Noise (' + (result.denoiseStats.passes || noisePasses) + '×, meanG=' + result.denoiseStats.meanNoiseGain.toFixed(3) + ') → ')
+            : '';
           procMetrics.textContent =
             denTxt +
-            'Frames: ' + s.numFrames + ' (delay L=' + s.L + ' frames) | ' +
+            'Stage 2 Reverb (' + (s.reverbPasses || reverbPasses) + '×, L=' + s.L + ' frames) | ' +
             'Mean gain: ' + s.meanGain.toFixed(3) + ' (min ' + s.minGainObserved.toFixed(3) + ') | ' +
             'RMS: ' + m.rmsBeforeDb.toFixed(1) + ' -> ' + m.rmsAfterDb.toFixed(1) + ' dBFS | ' +
             'Kurtosis: ' + m.kurtosisBefore.toFixed(2) + ' -> ' + m.kurtosisAfter.toFixed(2) + ' | ' +
             'Time: ' + m.elapsedMs.toFixed(0) + ' ms';
-          core.logger.info('Worker processing done: ' + (applyDenoise ? 'Noise Removal + ' : '') + 'Late-Reverb Reduction (' + s.numFrames + ' frames in ' + m.elapsedMs.toFixed(0) + ' ms).');
+          core.logger.info('Worker processing done: ' + (applyDenoise ? ('Noise ' + noisePasses + 'x -> ') : '') + 'Reverb ' + reverbPasses + 'x (' + s.numFrames + ' frames in ' + m.elapsedMs.toFixed(0) + ' ms).');
         } catch (err) {
           procStatus.textContent = err.message;
           core.errors.report('ProcessAudio', err);
@@ -6009,9 +6585,64 @@
         return profiles.load(core.store.getState().activeProfileId) || profiles.ensureInitialProfile();
       }
 
+      const posPersonX = document.getElementById('pos-person-x');
+      const posPersonY = document.getElementById('pos-person-y');
+      const posPersonZ = document.getElementById('pos-person-z');
+      const posMicX = document.getElementById('pos-mic-x');
+      const posMicY = document.getElementById('pos-mic-y');
+      const posMicZ = document.getElementById('pos-mic-z');
+      const rayCountSel = document.getElementById('ray-count');
+      const rayHorizonInp = document.getElementById('ray-horizon');
+      const chkRayShowPaths = document.getElementById('ray-show-paths');
+      const roomRaySummaryEl = document.getElementById('room-ray-summary');
+      const roomRayReflEl = document.getElementById('room-ray-reflections');
+      const btnRayApplyTl = document.getElementById('btn-ray-apply-tl');
+      let latestRayTrace = null;
+
+      function ensureRoomGeometryHooks(roomObj) {
+        const W = Math.max(0.5, Number(roomObj.dimensionsM && roomObj.dimensionsM.width) || 5);
+        const D = Math.max(0.5, Number(roomObj.dimensionsM && roomObj.dimensionsM.depth) || 4);
+        const H = Math.max(0.5, Number(roomObj.dimensionsM && roomObj.dimensionsM.height) || 3);
+        if (!roomObj.geometryHooks) roomObj.geometryHooks = {};
+        if (!roomObj.geometryHooks.sourcePositionM) {
+          roomObj.geometryHooks.sourcePositionM = { x: Number((W * 0.36).toFixed(2)), y: Number((D * 0.40).toFixed(2)), z: Number(Math.min(H - 0.3, 1.60).toFixed(2)) };
+        }
+        if (!roomObj.geometryHooks.micPositionM) {
+          roomObj.geometryHooks.micPositionM = { x: Number((W * 0.62).toFixed(2)), y: Number((D * 0.58).toFixed(2)), z: Number(Math.min(H - 0.3, 1.35).toFixed(2)) };
+        }
+        if (!roomObj.geometryHooks.rayConfig) {
+          roomObj.geometryHooks.rayConfig = { numRays: 360, maxBounces: 260, captureRadiusM: 0.45, maxTraceSec: 0 };
+        }
+        const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+        const sp = roomObj.geometryHooks.sourcePositionM;
+        const mp = roomObj.geometryHooks.micPositionM;
+        sp.x = Number(clamp(Number(sp.x) || W * 0.36, 0.15, W - 0.15).toFixed(2));
+        sp.y = Number(clamp(Number(sp.y) || D * 0.40, 0.15, D - 0.15).toFixed(2));
+        sp.z = Number(clamp(Number(sp.z) || 1.60, 0.25, H - 0.15).toFixed(2));
+        mp.x = Number(clamp(Number(mp.x) || W * 0.62, 0.15, W - 0.15).toFixed(2));
+        mp.y = Number(clamp(Number(mp.y) || D * 0.58, 0.15, D - 0.15).toFixed(2));
+        mp.z = Number(clamp(Number(mp.z) || 1.35, 0.25, H - 0.15).toFixed(2));
+      }
+
+      function syncPositionInputsFromRoom() {
+        ensureRoomGeometryHooks(workingRoom);
+        const sp = workingRoom.geometryHooks.sourcePositionM;
+        const mp = workingRoom.geometryHooks.micPositionM;
+        const rc = workingRoom.geometryHooks.rayConfig;
+        if (posPersonX) posPersonX.value = sp.x.toFixed(2);
+        if (posPersonY) posPersonY.value = sp.y.toFixed(2);
+        if (posPersonZ) posPersonZ.value = sp.z.toFixed(2);
+        if (posMicX) posMicX.value = mp.x.toFixed(2);
+        if (posMicY) posMicY.value = mp.y.toFixed(2);
+        if (posMicZ) posMicZ.value = mp.z.toFixed(2);
+        if (rayCountSel) rayCountSel.value = String(rc.numRays || 360);
+        if (rayHorizonInp) rayHorizonInp.value = String(rc.maxTraceSec || 0);
+      }
+
       function loadRoomFromActiveProfile() {
         const p = getActiveProfile();
         workingRoom = JSON.parse(JSON.stringify(p.roomModel));
+        ensureRoomGeometryHooks(workingRoom);
         roomWInp.value = workingRoom.dimensionsM.width;
         roomDInp.value = workingRoom.dimensionsM.depth;
         roomHInp.value = workingRoom.dimensionsM.height;
@@ -6019,9 +6650,10 @@
         roomHumVal.textContent = workingRoom.environment.humidityPct + '%';
         roomTempInp.value = workingRoom.environment.tempC;
         roomTempVal.textContent = Number(workingRoom.environment.tempC).toFixed(1) + ' °C';
-        roomFormulaSel.value = workingRoom.formula || 'eyring';
+        roomFormulaSel.value = workingRoom.formula || 'raytrace';
         selectedFurnId = workingRoom.furniture[0] ? workingRoom.furniture[0].id : null;
         roomProfileLbl.textContent = 'Editing room model for profile: "' + p.name + '"';
+        syncPositionInputsFromRoom();
         renderSurfaceSelectors();
         renderFurnitureUI();
         updateRoomPredictionAndDraw();
@@ -6140,6 +6772,79 @@
           roomCtx.textAlign = 'center';
           roomCtx.fillText(box.label || 'Box', bx + bw / 2, by + bh / 2 + 4);
         }
+
+        // Acoustic ray paths cast from Mic -> Walls -> Bounces up to reverb decay time
+        ensureRoomGeometryHooks(workingRoom);
+        const sp = workingRoom.geometryHooks.sourcePositionM;
+        const mp = workingRoom.geometryHooks.micPositionM;
+        const toPx = (pt) => ({ x: ox + pt.x * scale, y: oy + pt.y * scale });
+
+        if (latestRayTrace && (!chkRayShowPaths || chkRayShowPaths.checked)) {
+          // Multi-bounce traced rays from Mic to Walls (fading cyan/teal by remaining energy)
+          for (const rp of latestRayTrace.visualPaths.rays) {
+            for (let i = 0; i < rp.points.length - 1; i++) {
+              const p0 = toPx(rp.points[i]);
+              const p1 = toPx(rp.points[i + 1]);
+              const e = Math.max(0.08, Math.min(0.65, (rp.points[i].energy || 0.4) * 0.55));
+              roomCtx.strokeStyle = 'rgba(28, 128, 154, ' + e.toFixed(2) + ')';
+              roomCtx.lineWidth = 1;
+              roomCtx.beginPath();
+              roomCtx.moveTo(p0.x, p0.y);
+              roomCtx.lineTo(p1.x, p1.y);
+              roomCtx.stroke();
+            }
+          }
+          // 1st-order specular wall reflections (amber dashed)
+          roomCtx.setLineDash([4, 3]);
+          roomCtx.strokeStyle = 'rgba(196, 123, 16, 0.72)';
+          roomCtx.lineWidth = 1.4;
+          for (const ep of latestRayTrace.visualPaths.early) {
+            if (ep.walls === 'Floor' || ep.walls === 'Ceiling') continue;
+            const a = toPx(ep.points[0]), b = toPx(ep.points[1]), cPt = toPx(ep.points[2]);
+            roomCtx.beginPath();
+            roomCtx.moveTo(a.x, a.y);
+            roomCtx.lineTo(b.x, b.y);
+            roomCtx.lineTo(cPt.x, cPt.y);
+            roomCtx.stroke();
+          }
+          roomCtx.setLineDash([]);
+        }
+
+        // Direct Person <-> Mic line (solid green)
+        const pPx = toPx(sp);
+        const mPx = toPx(mp);
+        roomCtx.strokeStyle = '#1f6e3d';
+        roomCtx.lineWidth = 2.2;
+        roomCtx.beginPath();
+        roomCtx.moveTo(pPx.x, pPx.y);
+        roomCtx.lineTo(mPx.x, mPx.y);
+        roomCtx.stroke();
+
+        // Draw Person (Standing/Voice) draggable marker
+        roomCtx.fillStyle = '#1f4e79';
+        roomCtx.beginPath();
+        roomCtx.arc(pPx.x, pPx.y, 11, 0, Math.PI * 2);
+        roomCtx.fill();
+        roomCtx.strokeStyle = '#ffffff';
+        roomCtx.lineWidth = 2;
+        roomCtx.stroke();
+        roomCtx.fillStyle = '#ffffff';
+        roomCtx.font = 'bold 11px system-ui, sans-serif';
+        roomCtx.textAlign = 'center';
+        roomCtx.fillText('P', pPx.x, pPx.y + 4);
+
+        // Draw Mic (Recording) draggable marker
+        roomCtx.fillStyle = '#b83227';
+        roomCtx.beginPath();
+        roomCtx.arc(mPx.x, mPx.y, 11, 0, Math.PI * 2);
+        roomCtx.fill();
+        roomCtx.strokeStyle = '#ffffff';
+        roomCtx.lineWidth = 2;
+        roomCtx.stroke();
+        roomCtx.fillStyle = '#ffffff';
+        roomCtx.font = 'bold 11px system-ui, sans-serif';
+        roomCtx.textAlign = 'center';
+        roomCtx.fillText('M', mPx.x, mPx.y + 4);
       }
 
       function renderFurnitureUI() {
@@ -6170,17 +6875,35 @@
       }
 
       function updateRoomPredictionAndDraw() {
+        ensureRoomGeometryHooks(workingRoom);
         const bands = core.store.getState().bandsHz;
         const pred = acoustics.predictRT60(workingRoom, materialTable, bands);
+        latestRayTrace = pred.rayTrace || acoustics.traceRoomRays(workingRoom, materialTable, bands);
         workingRoom.rt60PerBand = pred.rt60TotalPerBand;
 
         roomMetricsEl.textContent =
           'V = ' + pred.V.toFixed(1) + ' m³ | ' +
           'S_room = ' + pred.S_room.toFixed(1) + ' m² | ' +
-          'S_furniture = ' + pred.S_furniture.toFixed(1) + ' m² | ' +
           'S_total = ' + pred.S_total.toFixed(1) + ' m² | ' +
           'mean α(1kHz) = ' + pred.meanAlphaPerBand['1000'].toFixed(3) + ' | ' +
           'c = ' + pred.c.toFixed(1) + ' m/s (' + pred.formula.toUpperCase() + ')';
+
+        if (roomRaySummaryEl && latestRayTrace) {
+          const rt = latestRayTrace;
+          roomRaySummaryEl.innerHTML =
+            '<strong>3D Ray Trace (Mic &rarr; Walls &rarr; Decay):</strong> ' +
+            'Person&ndash;Mic distance <strong>' + rt.directDistM + ' m</strong> (' + rt.directDelayMs + ' ms direct) | ' +
+            'Traced <strong>' + rt.numRays + ' rays</strong> (' + rt.totalBouncesTraced + ' wall bounces, max ' + rt.maxBounceReached + ' bounces) up to <strong>' + rt.maxTraceSec.toFixed(2) + ' s</strong> decay horizon | ' +
+            'Direct <strong>' + rt.directPct + '%</strong> / Early <strong>' + rt.earlyPct + '%</strong> / Late <strong>' + rt.latePct + '%</strong> (DRR ' + rt.drrDb + ' dB) | ' +
+            'Suggested Tl = <strong>' + rt.suggestedTlMs + ' ms</strong>';
+        }
+        if (roomRayReflEl && latestRayTrace) {
+          const reflRows = latestRayTrace.dominantReflections.slice(0, 6).map((r) =>
+            '<tr><td>' + escapeHtml(r.walls) + '</td><td class="mono">' + r.order + '</td><td class="mono">+' + r.delayMs.toFixed(1) + ' ms</td><td class="mono">' + r.pathM.toFixed(2) + ' m</td><td class="mono">' + r.relDb.toFixed(1) + ' dB</td></tr>'
+          ).join('');
+          roomRayReflEl.innerHTML =
+            '<table><thead><tr><th>Wall Bounce Path</th><th>Order</th><th>Delay vs Direct</th><th>Ray Distance</th><th>Level</th></tr></thead><tbody>' + reflRows + '</tbody></table>';
+        }
 
         roomWarningsEl.innerHTML = pred.warnings
           .map((w) => '<div class="notice warn">' + escapeHtml(w) + '</div>')
@@ -6210,7 +6933,7 @@
             '</tr>';
         }).join('');
         roomRt60TableEl.innerHTML =
-          '<table><thead><tr><th>Band</th><th>Mean α</th><th>Surface RT60</th><th>Air m(f) Np/m</th><th>Predicted RT60</th><th>Measured RT60</th><th>Diff %</th></tr></thead><tbody>' +
+          '<table><thead><tr><th>Band</th><th>Mean α</th><th>Surface RT60</th><th>Air m(f) Np/m</th><th>Model RT60 (' + escapeHtml(pred.formula) + ')</th><th>Measured RT60</th><th>Diff %</th></tr></thead><tbody>' +
           rows + '</tbody></table>';
 
         drawRoom2D();
@@ -6286,17 +7009,87 @@
         el.addEventListener('change', syncSelectedFurnFromInputs);
       });
 
-      // 2D Canvas drag interaction for furniture boxes
+      // Person/Mic position input & ray config listeners
+      function syncPositionsFromInputs() {
+        ensureRoomGeometryHooks(workingRoom);
+        workingRoom.geometryHooks.sourcePositionM = {
+          x: Number(posPersonX.value) || 1.8,
+          y: Number(posPersonY.value) || 1.6,
+          z: Number(posPersonZ.value) || 1.6
+        };
+        workingRoom.geometryHooks.micPositionM = {
+          x: Number(posMicX.value) || 3.1,
+          y: Number(posMicY.value) || 2.3,
+          z: Number(posMicZ.value) || 1.35
+        };
+        workingRoom.geometryHooks.rayConfig = Object.assign(
+          { numRays: 360, maxBounces: 260, captureRadiusM: 0.45, maxTraceSec: 0 },
+          workingRoom.geometryHooks.rayConfig || {},
+          { numRays: Number(rayCountSel.value) || 360, maxTraceSec: Math.max(0, Number(rayHorizonInp.value) || 0) }
+        );
+        ensureRoomGeometryHooks(workingRoom);
+        updateRoomPredictionAndDraw();
+      }
+      [posPersonX, posPersonY, posPersonZ, posMicX, posMicY, posMicZ, rayCountSel, rayHorizonInp].forEach((el) => {
+        if (!el) return;
+        el.addEventListener('input', syncPositionsFromInputs);
+        el.addEventListener('change', syncPositionsFromInputs);
+      });
+      if (chkRayShowPaths) chkRayShowPaths.addEventListener('change', drawRoom2D);
+
+      function applyPositionPreset(pFracX, pFracY, pZ, mFracX, mFracY, mZ) {
+        const W = Math.max(1, Number(workingRoom.dimensionsM.width) || 5);
+        const D = Math.max(1, Number(workingRoom.dimensionsM.depth) || 4);
+        const H = Math.max(1.5, Number(workingRoom.dimensionsM.height) || 3);
+        ensureRoomGeometryHooks(workingRoom);
+        workingRoom.geometryHooks.sourcePositionM = { x: Number((W * pFracX).toFixed(2)), y: Number((D * pFracY).toFixed(2)), z: Math.min(H - 0.25, pZ) };
+        workingRoom.geometryHooks.micPositionM = { x: Number((W * mFracX).toFixed(2)), y: Number((D * mFracY).toFixed(2)), z: Math.min(H - 0.25, mZ) };
+        syncPositionInputsFromRoom();
+        updateRoomPredictionAndDraw();
+      }
+      document.getElementById('btn-pos-close').addEventListener('click', () => applyPositionPreset(0.45, 0.50, 1.60, 0.57, 0.50, 1.50));
+      document.getElementById('btn-pos-desk').addEventListener('click', () => applyPositionPreset(0.35, 0.35, 1.20, 0.52, 0.42, 1.05));
+      document.getElementById('btn-pos-room').addEventListener('click', () => applyPositionPreset(0.24, 0.32, 1.60, 0.72, 0.68, 1.35));
+
+      if (btnRayApplyTl) {
+        btnRayApplyTl.addEventListener('click', () => {
+          if (!latestRayTrace) return;
+          const tlMs = latestRayTrace.suggestedTlMs;
+          const nextParams = Object.assign({}, core.store.getState().suppressorParams, { Tl: Number((tlMs / 1000).toFixed(3)) });
+          const nextCal = Object.assign({}, core.store.getState().impulseCal, { reflectionTlMs: tlMs });
+          core.store.setState({ suppressorParams: nextParams, impulseCal: nextCal });
+          renderActiveSuppressorControls();
+          core.logger.info('Applied ray-traced early reflection boundary Tl = ' + tlMs + ' ms to Step 4.');
+          roomRaySummaryEl.innerHTML += ' <strong>(Applied Tl=' + tlMs + ' ms!)</strong>';
+        });
+      }
+
+      // 2D Canvas drag interaction for Person (P), Mic (M), and furniture boxes
       function canvasPointerMeters(ev) {
         const rect = roomCanvas.getBoundingClientRect();
         const cx = (ev.clientX - rect.left) * (roomCanvas.width / rect.width);
         const cy = (ev.clientY - rect.top) * (roomCanvas.height / rect.height);
         const tf = getCanvasTransform();
-        return { mx: (cx - tf.ox) / tf.scale, my: (cy - tf.oy) / tf.scale, tf };
+        return { mx: (cx - tf.ox) / tf.scale, my: (cy - tf.oy) / tf.scale, cx, cy, tf };
       }
 
       roomCanvas.addEventListener('mousedown', (ev) => {
-        const { mx, my } = canvasPointerMeters(ev);
+        ensureRoomGeometryHooks(workingRoom);
+        const { mx, my, cx, cy, tf } = canvasPointerMeters(ev);
+        const sp = workingRoom.geometryHooks.sourcePositionM;
+        const mp = workingRoom.geometryHooks.micPositionM;
+        const pDistPx = Math.hypot(cx - (tf.ox + sp.x * tf.scale), cy - (tf.oy + sp.y * tf.scale));
+        const mDistPx = Math.hypot(cx - (tf.ox + mp.x * tf.scale), cy - (tf.oy + mp.y * tf.scale));
+
+        if (pDistPx <= 16) {
+          dragState = { kind: 'person' };
+          return;
+        }
+        if (mDistPx <= 16) {
+          dragState = { kind: 'mic' };
+          return;
+        }
+
         let hit = null;
         for (let i = workingRoom.furniture.length - 1; i >= 0; i--) {
           const b = workingRoom.furniture[i];
@@ -6307,7 +7100,7 @@
         }
         selectedFurnId = hit ? hit.id : null;
         if (hit) {
-          dragState = { box: hit, offX: mx - hit.x, offY: my - hit.y };
+          dragState = { kind: 'box', box: hit, offX: mx - hit.x, offY: my - hit.y };
         }
         renderFurnitureUI();
         drawRoom2D();
@@ -6316,6 +7109,22 @@
       window.addEventListener('mousemove', (ev) => {
         if (!dragState) return;
         const { mx, my, tf } = canvasPointerMeters(ev);
+        if (dragState.kind === 'person') {
+          const sp = workingRoom.geometryHooks.sourcePositionM;
+          sp.x = Math.max(0.15, Math.min(tf.W - 0.15, Number(mx.toFixed(2))));
+          sp.y = Math.max(0.15, Math.min(tf.D - 0.15, Number(my.toFixed(2))));
+          syncPositionInputsFromRoom();
+          updateRoomPredictionAndDraw();
+          return;
+        }
+        if (dragState.kind === 'mic') {
+          const mp = workingRoom.geometryHooks.micPositionM;
+          mp.x = Math.max(0.15, Math.min(tf.W - 0.15, Number(mx.toFixed(2))));
+          mp.y = Math.max(0.15, Math.min(tf.D - 0.15, Number(my.toFixed(2))));
+          syncPositionInputsFromRoom();
+          updateRoomPredictionAndDraw();
+          return;
+        }
         const b = dragState.box;
         b.x = Math.max(0, Math.min(tf.W - b.w, Number((mx - dragState.offX).toFixed(2))));
         b.y = Math.max(0, Math.min(tf.D - b.d, Number((my - dragState.offY).toFixed(2))));
@@ -6335,7 +7144,7 @@
         const active = getActiveProfile();
         active.roomModel = JSON.parse(JSON.stringify(workingRoom));
         profiles.save(active);
-        core.logger.info('Saved room model to profile "' + active.name + '".');
+        core.logger.info('Saved room model & Person/Mic ray positions to profile "' + active.name + '".');
       });
 
       document.getElementById('btn-room-reset').addEventListener('click', () => {
@@ -6350,6 +7159,7 @@
         roomTempVal.textContent = def.environment.tempC.toFixed(1) + ' °C';
         roomFormulaSel.value = def.formula;
         selectedFurnId = null;
+        syncPositionInputsFromRoom();
         renderSurfaceSelectors();
         renderFurnitureUI();
         updateRoomPredictionAndDraw();
@@ -7882,14 +8692,44 @@
         syncNoiseUI();
       });
 
+      const inpNoisePasses = document.getElementById('noise-passes');
+      const valNoisePasses = document.getElementById('noise-passes-val');
+      const inpProcNoisePasses = document.getElementById('proc-noise-passes');
+      const valProcNoisePasses = document.getElementById('proc-noise-passes-val');
+      const inpProcReverbPasses = document.getElementById('proc-reverb-passes');
+      const valProcReverbPasses = document.getElementById('proc-reverb-passes-val');
+
+      function setNoisePasses(n) {
+        const clamped = Math.max(1, Math.min(5, Math.round(Number(n) || 1)));
+        if (inpNoisePasses) inpNoisePasses.value = String(clamped);
+        if (valNoisePasses) valNoisePasses.textContent = clamped + '×';
+        if (inpProcNoisePasses) inpProcNoisePasses.value = String(clamped);
+        if (valProcNoisePasses) valProcNoisePasses.textContent = clamped + '×';
+        const cur = core.store.getState().denoiseParams || { strength: 1.2, floor: 0.12, smoothing: 0.65, passes: 1 };
+        core.store.setState({ denoiseParams: Object.assign({}, cur, { passes: clamped }) });
+        drawLiveProcessingPreview();
+      }
+      if (inpNoisePasses) inpNoisePasses.addEventListener('input', () => setNoisePasses(inpNoisePasses.value));
+      if (inpProcNoisePasses) inpProcNoisePasses.addEventListener('input', () => setNoisePasses(inpProcNoisePasses.value));
+      if (inpProcReverbPasses) {
+        inpProcReverbPasses.addEventListener('input', () => {
+          const rp = Math.max(1, Math.min(5, Math.round(Number(inpProcReverbPasses.value) || 1)));
+          if (valProcReverbPasses) valProcReverbPasses.textContent = rp + '×';
+          core.store.setState({ reverbPasses: rp });
+          drawLiveProcessingPreview();
+        });
+      }
+
       function updateDenoiseParamSliders() {
         const strength = Number(inpNoiseStrength.value);
         const floor = Number(inpNoiseFloor.value);
         const smoothing = Number(inpNoiseSmooth.value);
+        const passes = Math.max(1, Math.min(5, Math.round(Number((inpNoisePasses && inpNoisePasses.value) || 1))));
         valNoiseStrength.textContent = strength.toFixed(2);
         valNoiseFloor.textContent = floor.toFixed(2);
         valNoiseSmooth.textContent = smoothing.toFixed(2);
-        core.store.setState({ denoiseParams: { strength, floor, smoothing } });
+        if (valNoisePasses) valNoisePasses.textContent = passes + '×';
+        core.store.setState({ denoiseParams: { strength, floor, smoothing, passes } });
         drawLiveProcessingPreview();
       }
       inpNoiseStrength.addEventListener('input', updateDenoiseParamSliders);
@@ -7901,13 +8741,14 @@
         if (!noiseSourceAudio || !st.noiseProfile) return;
         btnNoiseApplyTest.disabled = true;
         noiseProgress.value = 0;
-        noiseStatus.textContent = 'Running noise removal in Web Worker...';
+        const passes = Math.max(1, Math.min(5, Math.round(Number((st.denoiseParams && st.denoiseParams.passes) || 1))));
+        noiseStatus.textContent = 'Running noise removal (' + passes + '× passes) in Web Worker...';
         try {
           const res = await workerBridge.denoiseAudio({
             signal: noiseSourceAudio.channels[0],
             sampleRate: noiseSourceAudio.sampleRate,
             noiseProfile: st.noiseProfile,
-            params: st.denoiseParams
+            params: Object.assign({}, st.denoiseParams, { passes })
           }, (p) => {
             noiseProgress.value = Math.round(p.fraction * 100);
             noiseStatus.textContent = p.message;
@@ -7918,7 +8759,7 @@
           const i1 = Math.min(res.signal.length, Math.ceil(noiseSel.endSec * res.sampleRate));
           const selBeforeDb = dsp.computeRmsDb(noiseSourceAudio.channels[0].subarray(i0, i1));
           const selAfterDb = dsp.computeRmsDb(res.signal.subarray(i0, i1));
-          noiseTestMetrics.textContent = 'Noise slice level: ' + selBeforeDb.toFixed(1) + ' -> ' + selAfterDb.toFixed(1) + ' dBFS (' +
+          noiseTestMetrics.textContent = 'Noise Removal (' + (res.stats.passes || passes) + '×) | Noise slice: ' + selBeforeDb.toFixed(1) + ' -> ' + selAfterDb.toFixed(1) + ' dBFS (' +
             (selAfterDb - selBeforeDb).toFixed(1) + ' dB reduction) | Mean gain=' + res.stats.meanNoiseGain.toFixed(3);
           syncNoiseUI();
         } catch (err) {
@@ -8479,8 +9320,11 @@
         const alpha = Math.max(0, Number(params.alpha || 1.0));
         const beta = Math.max(0.1, Number(params.beta || 0.1));
         const hasDenoise = Boolean(st.applyDenoiseBeforeDereverb && st.noiseProfile);
+        const noisePasses = Math.max(1, Math.min(5, Math.round(Number((st.denoiseParams && st.denoiseParams.passes) || 1))));
+        const reverbPasses = Math.max(1, Math.min(5, Math.round(Number(st.reverbPasses || 1))));
         const noiseFloorDb = hasDenoise ? st.noiseProfile.rmsDb : -60;
-        const denoiseDropDb = hasDenoise ? Math.min(24, Math.max(2, -20 * Math.log10(Math.max(0.05, st.denoiseParams.floor || 0.12)))) : 0;
+        const singleNoiseDropDb = hasDenoise ? Math.min(22, Math.max(2, -20 * Math.log10(Math.max(0.05, st.denoiseParams.floor || 0.12)))) : 0;
+        const denoiseDropDb = hasDenoise ? Math.min(36, singleNoiseDropDb * (1 + 0.35 * (noisePasses - 1))) : 0;
 
         // Mean effective RT60 for the decay envelope preview
         const rtVals = bands.map((f) => Number(effRt60[String(f)] || 0.6));
@@ -8520,10 +9364,14 @@
         ctx1.beginPath(); ctx1.moveTo(xTl, pT); ctx1.lineTo(xTl, pT + ph1); ctx1.stroke();
         ctx1.setLineDash([]);
 
-        // Compute steady-state spectral subtraction gain in the late tail:
-        // During pure exponential decay, P(t-L) = exp(+2*delta*Tl) * |Y(t)|^2 -> lambda / |Y|^2 ≈ 1
-        // So G_tail = max(sqrt(max(1 - alpha, 0)), beta)
-        const gTail = Math.max(Math.sqrt(Math.max(1 - alpha * 0.85, 0)), beta);
+        // Compound multi-pass late-tail attenuation across reverbPasses (1x .. 5x)
+        let compoundGain = 1.0;
+        for (let rp = 0; rp < reverbPasses; rp++) {
+          const passAlpha = rp === 0 ? alpha : Math.max(0.25, alpha * Math.pow(0.78, rp));
+          const passBeta = Math.max(0.06, beta * Math.pow(0.92, rp));
+          compoundGain *= Math.max(Math.sqrt(Math.max(1 - passAlpha * 0.85, 0)), passBeta);
+        }
+        const gTail = Math.max(0.025, compoundGain);
         const tailDropDb = -20 * Math.log10(gTail);
 
         const steps = 160;
@@ -8561,7 +9409,7 @@
         // Legend & time ticks
         ctx1.textAlign = 'left';
         ctx1.fillStyle = '#6b8299'; ctx1.fillText('--- Original decay (RT60≈' + meanRt.toFixed(2) + 's)', pL + 6, pT + 11);
-        ctx1.fillStyle = '#1f6e3d'; ctx1.fillText('— After reduction (-' + tailDropDb.toFixed(1) + ' dB tail)', pL + 6, pT + 23);
+        ctx1.fillStyle = '#1f6e3d'; ctx1.fillText('— After ' + reverbPasses + '× reduction (-' + tailDropDb.toFixed(1) + ' dB tail)', pL + 6, pT + 23);
         ctx1.fillStyle = '#8a5600'; ctx1.fillText('Tl=' + Math.round(tlMs) + 'ms (early protected)', xTl + 4, pT + ph1 - 6);
         ctx1.fillStyle = '#5f6368';
         ctx1.textAlign = 'center';
@@ -8608,7 +9456,7 @@
 
           // Effective shortened tail preview overlay
           if (activeBand) {
-            const reducedRt = Math.max(0.08, rt * Math.max(0.25, 1 - (tailDropDb / 30) * 0.65));
+            const reducedRt = Math.max(0.06, rt * Math.max(0.18, 1 - (tailDropDb / 34) * 0.72));
             const redH = (reducedRt / maxRtAxis) * ph2;
             ctx2.fillStyle = 'rgba(31, 110, 61, 0.72)';
             ctx2.fillRect(cx - barW / 2 + 2, pT + ph2 - redH, barW - 4, redH);
@@ -8623,11 +9471,11 @@
 
         ctx2.textAlign = 'left';
         ctx2.fillStyle = '#2b5797'; ctx2.fillText('□ Room RT60 (calibrated)', pL + 6, pT + 11);
-        ctx2.fillStyle = '#1f6e3d'; ctx2.fillText('■ Target perceived tail after reduction', pL + 165, pT + 11);
+        ctx2.fillStyle = '#1f6e3d'; ctx2.fillText('■ Target perceived tail (' + reverbPasses + '×)', pL + 165, pT + 11);
 
         procPreviewSummary.textContent =
-          (hasDenoise ? ('Step 1 Noise Removal ON (~' + denoiseDropDb.toFixed(0) + ' dB floor cut @ ' + noiseFloorDb.toFixed(0) + ' dBFS) + ') : 'Noise Removal OFF + ') +
-          'Protect 0–' + Math.round(tlMs) + ' ms | Late tail cut ≈ -' + tailDropDb.toFixed(1) + ' dB (β floor ' + beta.toFixed(2) + ')';
+          (hasDenoise ? ('1) Noise Removal ' + noisePasses + '× (~-' + denoiseDropDb.toFixed(0) + ' dB @ ' + noiseFloorDb.toFixed(0) + ' dBFS) → ') : '1) Noise OFF → ') +
+          '2) Reverb ' + reverbPasses + '× (protect 0–' + Math.round(tlMs) + ' ms, tail ≈ -' + tailDropDb.toFixed(1) + ' dB)';
       }
 
       // Keep Live Visual Preview updated whenever store state changes!
