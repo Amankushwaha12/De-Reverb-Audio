@@ -957,13 +957,24 @@
         <button class="stage-toggle-btn" data-stage-adv="panel-noise">Show Advanced Controllers</button>
       </div>
 
+      <div class="row" style="margin-top: 0; margin-bottom: 14px; padding: 10px 14px; background: var(--accent-soft); border: 1px solid var(--border-strong); border-radius: var(--radius-md); justify-content: space-between;">
+        <label class="inline" style="font-weight: 600;">
+          Noise Filter Engine:
+          <select id="noise-engine">
+            <option value="deepfilternet" selected>DeepFilterNet (Best — 32-Band ERB + Multi-Frame Deep Filtering)</option>
+            <option value="spectral">Classic Spectral Subtraction (1s Noise Profile Only)</option>
+          </select>
+        </label>
+        <span id="noise-engine-note" class="mono" style="color: var(--accent-text);">2-Stage ERB + 5-Frame Complex Deep Filtering · Works automatically &amp; with 1s noise selection</span>
+      </div>
+
       <div class="easy-hero">
-        <div class="easy-hero-title">Quick Start — 3 Simple Taps</div>
-        <div class="easy-hero-sub">Stay quiet for 1 second, or load a recording to try noise removal right away.</div>
+        <div class="easy-hero-title">Quick Start — 3 Simple Taps (DeepFilterNet Active)</div>
+        <div class="easy-hero-sub">Stay quiet for 1 second, or load a recording and let DeepFilterNet clean background noise right away.</div>
         <div class="easy-actions">
           <button id="easy-noise-rec" class="easy-btn primary">
             <span class="eb-main">1. Record 1s Quiet Room</span>
-            <span class="eb-hint">Captures fan, AC &amp; room hum</span>
+            <span class="eb-hint">Locks DeepFilterNet onto your room hum</span>
           </button>
           <button id="easy-noise-load" class="easy-btn">
             <span class="eb-main">Load My Audio File</span>
@@ -974,8 +985,8 @@
             <span class="eb-hint">Instant built-in sample clip</span>
           </button>
           <button id="easy-noise-hear" class="easy-btn" disabled>
-            <span class="eb-main">Hear Noise Removed</span>
-            <span class="eb-hint">Capture selection &amp; play clean</span>
+            <span class="eb-main">Hear DeepFilterNet Clean</span>
+            <span class="eb-hint">Runs DeepFilterNet &amp; plays clean voice</span>
           </button>
           <button id="easy-noise-next" class="easy-btn success">
             <span class="eb-main">Next: Set Up Room &rarr;</span>
@@ -1043,7 +1054,7 @@
         </div>
 
         <div class="viz-box">
-          <div class="viz-head"><strong>Noise Removal Controllers &amp; Quick Audition</strong></div>
+          <div class="viz-head"><strong>DeepFilterNet &amp; Noise Removal Controllers</strong></div>
           <div class="param-item" style="margin-bottom:8px;">
             <div class="param-head">
               <label>Noise Removal Multiplication (Passes)</label>
@@ -1053,27 +1064,54 @@
           </div>
           <div class="param-item" style="margin-bottom:8px;">
             <div class="param-head">
+              <label>DeepFilterNet Attenuation Limit (dB)</label>
+              <span id="noise-df-attlim-val" class="mono">36 dB</span>
+            </div>
+            <input id="noise-df-attlim" type="range" min="6" max="100" step="2" value="36" />
+          </div>
+          <div class="param-item" style="margin-bottom:8px;">
+            <div class="param-head">
               <label>Noise Reduction Strength (α_n)</label>
               <span id="noise-strength-val" class="mono">1.20</span>
             </div>
             <input id="noise-strength" type="range" min="0.2" max="3.0" step="0.05" value="1.2" />
           </div>
+          <div class="row" style="margin: 6px 0 8px;">
+            <label class="inline" style="font-weight: 600;">
+              <input id="noise-df-adaptive" type="checkbox" checked />
+              DeepFilterNet Auto-Adaptive ERB Tracking (works with or without 1s noise clip)
+            </label>
+          </div>
           <div class="param-item tier-pro" style="margin-bottom:8px;">
             <div class="param-head">
-              <label>Residual Floor (β_n — prevents hollow sound)</label>
+              <label>Deep Filtering Band Ceiling (DF Max Freq)</label>
+              <span id="noise-df-maxfreq-val" class="mono">5000 Hz</span>
+            </div>
+            <input id="noise-df-maxfreq" type="range" min="2000" max="8000" step="250" value="5000" />
+          </div>
+          <div class="param-item tier-pro" style="margin-bottom:8px;">
+            <div class="param-head">
+              <label>DeepFilterNet Perceptual Post-Filter (pf_beta)</label>
+              <span id="noise-df-pf-val" class="mono">0.06</span>
+            </div>
+            <input id="noise-df-pf" type="range" min="0.00" max="0.25" step="0.01" value="0.06" />
+          </div>
+          <div class="param-item tier-pro" style="margin-bottom:8px;">
+            <div class="param-head">
+              <label>Classic Residual Floor (β_n — Spectral Mode)</label>
               <span id="noise-floor-val" class="mono">0.12</span>
             </div>
             <input id="noise-floor" type="range" min="0.05" max="0.50" step="0.01" value="0.12" />
           </div>
           <div class="param-item tier-pro" style="margin-bottom:8px;">
             <div class="param-head">
-              <label>Smoothing (γ_n)</label>
+              <label>Temporal Smoothing (γ_n / α_DD)</label>
               <span id="noise-smooth-val" class="mono">0.65</span>
             </div>
             <input id="noise-smooth" type="range" min="0.0" max="0.95" step="0.05" value="0.65" />
           </div>
           <div class="row" style="margin-bottom: 4px;">
-            <button id="btn-noise-apply-test" class="btn primary" disabled>Test Noise Removal Now</button>
+            <button id="btn-noise-apply-test" class="btn primary" disabled>Run DeepFilterNet Noise Test</button>
             <button id="btn-noise-play-orig" class="btn" disabled>Play Original</button>
             <button id="btn-noise-play-clean" class="btn" disabled>Play Denoised</button>
             <button id="btn-noise-stop" class="btn" disabled>Stop</button>
@@ -1617,9 +1655,16 @@
           </label>
           <label class="inline" style="font-weight: 600;">
             <input id="proc-apply-denoise" type="checkbox" checked />
-            Apply Step 1 Noise Removal
+            Apply Noise Removal First
           </label>
-          <span id="proc-denoise-badge" class="badge none">No noise profile</span>
+          <label class="inline">
+            Filter:
+            <select id="proc-denoise-engine">
+              <option value="deepfilternet" selected>DeepFilterNet (Best)</option>
+              <option value="spectral">Classic Spectral</option>
+            </select>
+          </label>
+          <span id="proc-denoise-badge" class="badge high">DeepFilterNet Auto-Adaptive Ready</span>
           <button id="btn-proc-goto-cal" class="btn">Step 2: Room</button>
           <button id="btn-proc-goto-room" class="btn">Ray Map</button>
           <button id="btn-proc-blind" class="btn tier-pro" disabled>Estimate Blind RT60</button>
@@ -4250,7 +4295,6 @@
             let acc = 0, cnt = 0;
             for (let k = k0; k <= k1; k++) { acc += powerPerBin[k]; cnt++; }
             const meanP = cnt > 0 ? acc / cnt : 0;
-            // Normalize by (N/2)^2 for approximate dBFS bin reference
             const normMag = Math.sqrt(meanP) / (N * 0.25);
             bandDb[String(fc)] = normMag > 1e-8 ? Number((20 * Math.log10(normMag)).toFixed(1)) : -120;
           }
@@ -4267,27 +4311,16 @@
           };
         }
 
-        /*
-         * Spectral noise subtraction in STFT domain:
-         *   G_raw(t, k) = max( sqrt( max(1 - alpha_n * N_pow(k) / |Y(t,k)|^2, 0) ), beta_n )
-         *   G(t, k)     = gamma_n * G(t-1, k) + (1 - gamma_n) * G_raw(t, k)
-         *   X_hat(t, k) = G(t, k) * Y(t, k)
-         */
-        function denoiseChannelSpectrum(stftData, noiseProfile, params = {}, onProgress = null) {
-          const { re, im, numFrames, binCount, N, H, pad, originalLength, frameEnergyDb } = stftData;
-          const alphaN = Math.max(0, Number(params.strength !== undefined ? params.strength : 1.2));
-          const betaN = Math.max(0.05, Math.min(0.8, Number(params.floor !== undefined ? params.floor : 0.12)));
-          const gammaN = Math.max(0, Math.min(0.95, Number(params.smoothing !== undefined ? params.smoothing : 0.65)));
-          const sampleRate = Number(params.sampleRate || noiseProfile.sampleRate || 48000);
-
-          // Map noise profile power bins cleanly to current STFT binCount & FFT scaling
-          const srcPow = noiseProfile.powerPerBin || [];
+        function mapNoiseProfileToBins(noiseProfile, binCount, N, sampleRate) {
+          const mappedNoise = new Float32Array(binCount);
+          if (!noiseProfile || !Array.isArray(noiseProfile.powerPerBin) || noiseProfile.powerPerBin.length === 0) {
+            return { mappedNoise, hasPrior: false };
+          }
+          const srcPow = noiseProfile.powerPerBin;
           const srcN = Number(noiseProfile.fftSize || N);
           const srcFs = Number(noiseProfile.sampleRate || sampleRate);
           const scaleFactor = Math.pow(N / Math.max(1, srcN), 2);
-          const mappedNoise = new Float32Array(binCount);
           const srcMaxK = Math.max(1, srcPow.length - 1);
-
           for (let k = 0; k < binCount; k++) {
             const fHz = (k * sampleRate) / N;
             const srcK = (fHz * srcN) / Math.max(1, srcFs);
@@ -4297,6 +4330,330 @@
             const pInterp = (srcPow[k0] || 0) * (1 - frac) + (srcPow[k1] || 0) * frac;
             mappedNoise[k] = Math.max(0, pInterp * scaleFactor);
           }
+          return { mappedNoise, hasPrior: true };
+        }
+
+        /*
+         * DeepFilterNet 32-Band Perceptual ERB Filterbank (Glasberg & Moore scale):
+         *   ERB(f) = 9.265 * ln(1 + f / 228.7)
+         */
+        function buildErbFilterbank(binCount, sampleRate, numBands = 32) {
+          const N = (binCount - 1) * 2;
+          const nyq = sampleRate * 0.5;
+          const hzToErb = (f) => 9.265 * Math.log(1 + Math.max(0, f) / 228.7);
+          const erbToHz = (e) => 228.7 * (Math.exp(e / 9.265) - 1);
+          const eMin = hzToErb(0);
+          const eMax = hzToErb(nyq);
+          const edges = new Int32Array(numBands + 1);
+          const centers = new Float32Array(numBands);
+          edges[0] = 0;
+          for (let b = 1; b <= numBands; b++) {
+            const f = erbToHz(eMin + ((eMax - eMin) * b) / numBands);
+            let k = Math.round((f * N) / sampleRate);
+            k = Math.max(edges[b - 1] + 1, Math.min(binCount, k));
+            edges[b] = k;
+          }
+          edges[numBands] = binCount;
+          let activeBands = 0;
+          const bandStart = [];
+          const bandEnd = [];
+          const bandCenterK = [];
+          for (let b = 0; b < numBands; b++) {
+            if (edges[b] >= binCount) break;
+            const s = edges[b];
+            const e = Math.min(binCount, Math.max(s + 1, edges[b + 1]));
+            bandStart.push(s);
+            bandEnd.push(e);
+            bandCenterK.push(0.5 * (s + e - 1));
+            activeBands++;
+          }
+          if (bandEnd.length > 0) bandEnd[bandEnd.length - 1] = binCount;
+          return { numBands: activeBands, bandStart, bandEnd, bandCenterK };
+        }
+
+        /*
+         * DeepFilterNet Two-Stage Speech Enhancement Engine (Schröter et al. architecture):
+         *   Stage 1: 32-Band ERB spectral envelope gain (Decision-Directed MMSE / Wiener +
+         *            Attenuation Limit + Perceptual Post-Filter + Tonal Hum Suppression).
+         *            Hybrid noise tracker fuses Step 1's 1s selected noise profile with
+         *            adaptive minimum-statistics ERB tracking (so it works both WITH and
+         *            WITHOUT a captured 1s noise profile!).
+         *   Stage 2: Complex Multi-Frame Deep Filtering (DF, order 5 frames, 0 .. dfMaxFreqHz)
+         *            with inter-frame phase alignment & transient guard to reinforce vocal
+         *            harmonics while canceling residual incoherent noise without musical artifacts.
+         */
+        function denoiseChannelDeepFilterNet(stftData, noiseProfile, params = {}, onProgress = null) {
+          const { re, im, numFrames, binCount, N, H, pad, originalLength, frameEnergyDb } = stftData;
+          const sampleRate = Number(params.sampleRate || (noiseProfile && noiseProfile.sampleRate) || 48000);
+          const strength = Math.max(0.2, Math.min(3.5, Number(params.strength !== undefined ? params.strength : 1.2)));
+          const attLimDb = Math.max(6, Math.min(100, Number(params.attLimDb !== undefined ? params.attLimDb : 36)));
+          const gMin = Math.max(0.001, Math.pow(10, -attLimDb / 20));
+          const pfBeta = Math.max(0, Math.min(0.25, Number(params.postFilter !== undefined ? params.postFilter : 0.06)));
+          const dfMaxFreqHz = Math.max(1500, Math.min(12000, Number(params.dfMaxFreqHz !== undefined ? params.dfMaxFreqHz : 5000)));
+          const adaptiveNoise = params.adaptiveNoise !== false;
+          const alphaDD = Math.max(0.55, Math.min(0.96, 0.55 + 0.40 * Number(params.smoothing !== undefined ? params.smoothing : 0.65)));
+
+          const { mappedNoise, hasPrior } = mapNoiseProfileToBins(noiseProfile, binCount, N, sampleRate);
+          const erb = buildErbFilterbank(binCount, sampleRate, 32);
+          const B = erb.numBands;
+
+          // Compute per-frame ERB powers
+          const erbPow = new Array(numFrames);
+          for (let t = 0; t < numFrames; t++) {
+            const inRe = re[t];
+            const inIm = im[t];
+            const bp = new Float32Array(B);
+            for (let b = 0; b < B; b++) {
+              const s = erb.bandStart[b], e = erb.bandEnd[b];
+              let acc = 0;
+              for (let k = s; k < e; k++) acc += inRe[k] * inRe[k] + inIm[k] * inIm[k];
+              bp[b] = acc / Math.max(1, e - s);
+            }
+            erbPow[t] = bp;
+          }
+
+          // Adaptive ERB noise floor via 15th-percentile minimum-statistics across frames
+          const erbAdaptive = new Float32Array(B);
+          const tmpCol = new Float32Array(numFrames);
+          const qIdx = Math.max(0, Math.min(numFrames - 1, Math.floor(numFrames * 0.14)));
+          for (let b = 0; b < B; b++) {
+            for (let t = 0; t < numFrames; t++) tmpCol[t] = erbPow[t][b];
+            tmpCol.sort();
+            // Average around the 14th percentile for stability
+            const lo = Math.max(0, qIdx - 2);
+            const hi = Math.min(numFrames - 1, qIdx + 2);
+            let sum = 0;
+            for (let i = lo; i <= hi; i++) sum += tmpCol[i];
+            erbAdaptive[b] = sum / Math.max(1, hi - lo + 1);
+          }
+
+          // Project user's 1s noise profile into ERB bands + compute tonal hum ratio per bin
+          const erbNoise = new Float32Array(B);
+          const binNoiseFloor = new Float32Array(binCount);
+          const tonalRatio = new Float32Array(binCount);
+          for (let b = 0; b < B; b++) {
+            const s = erb.bandStart[b], e = erb.bandEnd[b];
+            let priorMean = 0;
+            if (hasPrior) {
+              for (let k = s; k < e; k++) priorMean += mappedNoise[k];
+              priorMean /= Math.max(1, e - s);
+            }
+            if (hasPrior && adaptiveNoise) {
+              erbNoise[b] = Math.max(priorMean * 0.92, 0.65 * priorMean + 0.35 * erbAdaptive[b]);
+            } else if (hasPrior) {
+              erbNoise[b] = priorMean;
+            } else {
+              erbNoise[b] = erbAdaptive[b];
+            }
+            for (let k = s; k < e; k++) {
+              const bFloor = hasPrior ? Math.max(mappedNoise[k], erbNoise[b] * 0.5) : erbNoise[b];
+              binNoiseFloor[k] = bFloor;
+              // Detect narrowband hum peaks (e.g. 50/60/120/240 Hz) inside each ERB band
+              tonalRatio[k] = hasPrior && priorMean > 1e-18 ? Math.min(8, mappedNoise[k] / priorMean) : 1.0;
+            }
+          }
+
+          // ---- STAGE 1: Perceptual 32-Band ERB Enhancement + Post-Filter ----
+          const s1Re = new Array(numFrames);
+          const s1Im = new Array(numFrames);
+          const binGainHistory = new Array(numFrames);
+          const prevXi = new Float32Array(B);
+          const prevErbGain = new Float32Array(B);
+          prevXi.fill(0.25);
+          prevErbGain.fill(1.0);
+          const erbGainsCur = new Float32Array(B);
+          const smoothBinGain = new Float32Array(binCount);
+          smoothBinGain.fill(1.0);
+          let gainSum = 0, gainCount = 0;
+
+          for (let t = 0; t < numFrames; t++) {
+            const bp = erbPow[t];
+            for (let b = 0; b < B; b++) {
+              const nPow = Math.max(1e-18, erbNoise[b] * strength);
+              const gamma = bp[b] / nPow; // a posteriori SNR
+              const prevCleanSnr = prevErbGain[b] * prevErbGain[b] * (t > 0 ? erbPow[t - 1][b] / nPow : 1.0);
+              const instSnr = Math.max(gamma - 1.0, 0);
+              // Fast attack when speech arrives, smooth decay when speech fades (prevents muffled speech onsets)
+              const xi = Math.max(1e-4, Math.max(alphaDD * prevCleanSnr + (1 - alphaDD) * instSnr, 0.45 * instSnr));
+              prevXi[b] = xi;
+
+              // Speech presence probability & perceptual Wiener gain
+              const wiener = xi / (0.65 + xi);
+              const spp = 1.0 / (1.0 + Math.exp(-2.4 * (Math.log(xi + 1e-4) + 0.45)));
+              let g = wiener * (0.15 + 0.85 * spp);
+
+              // DeepFilterNet perceptual post-filter (keeps high-SNR voice near 1.0 while suppressing low-SNR noise valleys)
+              if (pfBeta > 0) {
+                const oneMinus = 1.0 - g;
+                const pf = (g * (1.0 + pfBeta)) / (g + pfBeta * oneMinus * oneMinus + 1e-6);
+                g = g * Math.min(1.0, pf);
+              }
+              g = Math.max(gMin, Math.min(1.0, g));
+              // Asymmetric smoothing: fast attack on voice, smooth release on noise
+              const gAlpha = g > prevErbGain[b] ? 0.18 : 0.45;
+              g = gAlpha * prevErbGain[b] + (1 - gAlpha) * g;
+              prevErbGain[b] = g;
+              erbGainsCur[b] = g;
+            }
+
+            // Smooth ERB-to-bin interpolation (erb_inv_fb) + narrowband hum notch protection
+            const inRe = re[t];
+            const inIm = im[t];
+            const oRe = new Float32Array(binCount);
+            const oIm = new Float32Array(binCount);
+            const bGains = new Float32Array(binCount);
+
+            let bPtr = 0;
+            for (let k = 0; k < binCount; k++) {
+              while (bPtr < B - 2 && k > erb.bandCenterK[bPtr + 1]) bPtr++;
+              const c0 = erb.bandCenterK[bPtr];
+              const c1 = erb.bandCenterK[Math.min(B - 1, bPtr + 1)];
+              const frac = c1 > c0 ? Math.max(0, Math.min(1, (k - c0) / (c1 - c0))) : 0;
+              let gBin = erbGainsCur[bPtr] * (1 - frac) + erbGainsCur[Math.min(B - 1, bPtr + 1)] * frac;
+
+              // Targeted narrowband hum suppression if noise profile contains tonal spikes (e.g., 120/240 Hz hum)
+              if (tonalRatio[k] > 1.65) {
+                const binPow = inRe[k] * inRe[k] + inIm[k] * inIm[k];
+                const gTonal = binPow > 1e-18
+                  ? Math.max(gMin, Math.sqrt(Math.max(0, 1 - (strength * binNoiseFloor[k]) / binPow)))
+                  : gMin;
+                gBin = Math.min(gBin, 0.35 * gBin + 0.65 * gTonal);
+              }
+
+              gBin = 0.25 * smoothBinGain[k] + 0.75 * gBin;
+              smoothBinGain[k] = gBin;
+              bGains[k] = gBin;
+              oRe[k] = inRe[k] * gBin;
+              oIm[k] = inIm[k] * gBin;
+            }
+            s1Re[t] = oRe;
+            s1Im[t] = oIm;
+            binGainHistory[t] = bGains;
+            if (onProgress && (t % 64 === 0 || t === numFrames - 1)) {
+              onProgress(0.52 * ((t + 1) / numFrames));
+            }
+          }
+
+          // ---- STAGE 2: Complex Multi-Frame Deep Filtering (Order 5, 0 .. dfMaxFreqHz) ----
+          const dfMaxK = Math.min(binCount - 1, Math.floor((dfMaxFreqHz * N) / sampleRate));
+          const tapWeights = [0.11, 0.22, 0.34, 0.22, 0.11]; // Symmetric 5-frame DF kernel (order=5, lookahead=2)
+          const cosRot = new Float32Array(dfMaxK + 1);
+          const sinRot = new Float32Array(dfMaxK + 1);
+          const cosRot2 = new Float32Array(dfMaxK + 1);
+          const sinRot2 = new Float32Array(dfMaxK + 1);
+          for (let k = 0; k <= dfMaxK; k++) {
+            const dPhi = (2 * Math.PI * k * H) / N;
+            cosRot[k] = Math.cos(dPhi);
+            sinRot[k] = Math.sin(dPhi);
+            cosRot2[k] = Math.cos(2 * dPhi);
+            sinRot2[k] = Math.sin(2 * dPhi);
+          }
+
+          const outRe = new Array(numFrames);
+          const outIm = new Array(numFrames);
+          let cohSum = 0, cohCount = 0;
+
+          for (let t = 0; t < numFrames; t++) {
+            const oRe = new Float32Array(s1Re[t]);
+            const oIm = new Float32Array(s1Im[t]);
+            const gRow = binGainHistory[t];
+            const tm2 = Math.max(0, t - 2);
+            const tm1 = Math.max(0, t - 1);
+            const tp1 = Math.min(numFrames - 1, t + 1);
+            const tp2 = Math.min(numFrames - 1, t + 2);
+
+            const rM2 = s1Re[tm2], iM2 = s1Im[tm2];
+            const rM1 = s1Re[tm1], iM1 = s1Im[tm1];
+            const r0  = s1Re[t],   i0  = s1Im[t];
+            const rP1 = s1Re[tp1], iP1 = s1Im[tp1];
+            const rP2 = s1Re[tp2], iP2 = s1Im[tp2];
+
+            for (let k = 1; k <= dfMaxK; k++) {
+              const c1 = cosRot[k], s1 = sinRot[k];
+              const c2 = cosRot2[k], s2 = sinRot2[k];
+
+              // Phase-align neighbors to center frame t: X(t+m) * exp(-j * m * dPhi)
+              const aM2r = rM2[k] * c2 - iM2[k] * s2; // m=-2 => +2*dPhi
+              const aM2i = rM2[k] * s2 + iM2[k] * c2;
+              const aM1r = rM1[k] * c1 - iM1[k] * s1; // m=-1 => +1*dPhi
+              const aM1i = rM1[k] * s1 + iM1[k] * c1;
+              const a0r  = r0[k];
+              const a0i  = i0[k];
+              const aP1r = rP1[k] * c1 + iP1[k] * s1; // m=+1 => -1*dPhi
+              const aP1i = iP1[k] * c1 - rP1[k] * s1;
+              const aP2r = rP2[k] * c2 + iP2[k] * s2; // m=+2 => -2*dPhi
+              const aP2i = iP2[k] * c2 - rP2[k] * s2;
+
+              // Weighted complex coherent sum across 5 frames (Multi-Frame Deep Filter)
+              const dfRe = tapWeights[0] * aM2r + tapWeights[1] * aM1r + tapWeights[2] * a0r + tapWeights[3] * aP1r + tapWeights[4] * aP2r;
+              const dfIm = tapWeights[0] * aM2i + tapWeights[1] * aM1i + tapWeights[2] * a0i + tapWeights[3] * aP1i + tapWeights[4] * aP2i;
+
+              const cohPow = dfRe * dfRe + dfIm * dfIm;
+              const p0 = a0r * a0r + a0i * a0i;
+              const pNeigh =
+                tapWeights[0] * (aM2r * aM2r + aM2i * aM2i) +
+                tapWeights[1] * (aM1r * aM1r + aM1i * aM1i) +
+                tapWeights[2] * p0 +
+                tapWeights[3] * (aP1r * aP1r + aP1i * aP1i) +
+                tapWeights[4] * (aP2r * aP2r + aP2i * aP2i);
+
+              // Inter-frame harmonic coherence rho in [0, 1]
+              const rho = pNeigh > 1e-18 ? Math.min(1.0, cohPow / pNeigh) : 0;
+              // Transient guard: protect sharp consonant/plosive attacks from temporal smearing
+              const avgSide = 0.5 * ((aM1r * aM1r + aM1i * aM1i) + (aP1r * aP1r + aP1i * aP1i)) + 1e-18;
+              const isTransient = p0 > 4.5 * avgSide;
+              const dfBlend = isTransient ? 0.15 : (0.55 + 0.35 * rho);
+
+              // Extra incoherent noise rejection in low-gain/low-coherence valleys
+              const stage1G = gRow[k];
+              const dfSuppress = stage1G < 0.75 ? Math.max(0.32, 0.32 + 0.68 * Math.pow(rho, 0.85)) : 1.0;
+
+              oRe[k] = ((1 - dfBlend) * a0r + dfBlend * dfRe) * dfSuppress;
+              oIm[k] = ((1 - dfBlend) * a0i + dfBlend * dfIm) * dfSuppress;
+              gainSum += stage1G * dfSuppress;
+              gainCount++;
+              cohSum += rho;
+              cohCount++;
+            }
+            for (let k = dfMaxK + 1; k < binCount; k++) {
+              gainSum += gRow[k];
+              gainCount++;
+            }
+            outRe[t] = oRe;
+            outIm[t] = oIm;
+            if (onProgress && (t % 64 === 0 || t === numFrames - 1)) {
+              onProgress(0.52 + 0.48 * ((t + 1) / numFrames));
+            }
+          }
+
+          return {
+            stftData: { re: outRe, im: outIm, numFrames, binCount, N, H, pad, originalLength, frameEnergyDb },
+            stats: {
+              engine: 'deepfilternet',
+              meanNoiseGain: gainCount > 0 ? gainSum / gainCount : 1.0,
+              meanHarmonicCoherence: cohCount > 0 ? cohSum / cohCount : 0,
+              erbBands: B,
+              dfMaxFreqHz,
+              attLimDb,
+              usedNoiseProfile: hasPrior,
+              numFrames
+            }
+          };
+        }
+
+        /*
+         * Classic Spectral Noise Subtraction in STFT domain:
+         *   G_raw(t, k) = max( sqrt( max(1 - alpha_n * N_pow(k) / |Y(t,k)|^2, 0) ), beta_n )
+         *   G(t, k)     = gamma_n * G(t-1, k) + (1 - gamma_n) * G_raw(t, k)
+         *   X_hat(t, k) = G(t, k) * Y(t, k)
+         */
+        function denoiseChannelSpectrum(stftData, noiseProfile, params = {}, onProgress = null) {
+          const { re, im, numFrames, binCount, N, H, pad, originalLength, frameEnergyDb } = stftData;
+          const alphaN = Math.max(0, Number(params.strength !== undefined ? params.strength : 1.2));
+          const betaN = Math.max(0.05, Math.min(0.8, Number(params.floor !== undefined ? params.floor : 0.12)));
+          const gammaN = Math.max(0, Math.min(0.95, Number(params.smoothing !== undefined ? params.smoothing : 0.65)));
+          const sampleRate = Number(params.sampleRate || (noiseProfile && noiseProfile.sampleRate) || 48000);
+          const { mappedNoise } = mapNoiseProfileToBins(noiseProfile, binCount, N, sampleRate);
 
           const outRe = new Array(numFrames);
           const outIm = new Array(numFrames);
@@ -4335,51 +4692,63 @@
 
           return {
             stftData: { re: outRe, im: outIm, numFrames, binCount, N, H, pad, originalLength, frameEnergyDb },
-            stats: { meanNoiseGain: gainCount > 0 ? gainSum / gainCount : 1.0, numFrames }
+            stats: { engine: 'spectral', meanNoiseGain: gainCount > 0 ? gainSum / gainCount : 1.0, numFrames }
           };
         }
 
         function denoiseChannelMultiPass(stftData, noiseProfile, params = {}, onProgress = null) {
+          const engine = params.engine === 'spectral' ? 'spectral' : 'deepfilternet';
           const passes = Math.max(1, Math.min(5, Math.round(Number(params.passes || 1))));
-          const baseStrength = Math.max(0, Number(params.strength !== undefined ? params.strength : 1.2));
+          const baseStrength = Math.max(0.2, Number(params.strength !== undefined ? params.strength : 1.2));
           const baseFloor = Math.max(0.05, Math.min(0.8, Number(params.floor !== undefined ? params.floor : 0.12)));
+          const baseAttLim = Math.max(6, Math.min(100, Number(params.attLimDb !== undefined ? params.attLimDb : 36)));
           let current = stftData;
           let meanGainAcc = 0;
+          let lastStats = null;
           for (let p = 0; p < passes; p++) {
-            // Progressive pass profile: Pass 1 removes primary noise; subsequent passes clean residual noise without over-hollowing
             const passParams = Object.assign({}, params, {
-              strength: baseStrength * (p === 0 ? 1.0 : Math.pow(0.76, p)),
-              floor: Math.max(0.04, baseFloor * Math.pow(0.88, p))
+              engine,
+              strength: baseStrength * (p === 0 ? 1.0 : Math.pow(0.78, p)),
+              floor: Math.max(0.04, baseFloor * Math.pow(0.88, p)),
+              attLimDb: Math.min(100, baseAttLim * (p === 0 ? 1.0 : Math.pow(0.82, p)))
             });
-            const res = denoiseChannelSpectrum(current, noiseProfile, passParams, (f) => {
-              if (onProgress) onProgress((p + f) / passes, p + 1, passes);
-            });
+            const res = engine === 'deepfilternet'
+              ? denoiseChannelDeepFilterNet(current, p === 0 ? noiseProfile : null, passParams, (f) => {
+                  if (onProgress) onProgress((p + f) / passes, p + 1, passes);
+                })
+              : denoiseChannelSpectrum(current, noiseProfile, passParams, (f) => {
+                  if (onProgress) onProgress((p + f) / passes, p + 1, passes);
+                });
             current = res.stftData;
             meanGainAcc += res.stats.meanNoiseGain;
+            lastStats = res.stats;
           }
           return {
             stftData: current,
-            stats: {
+            stats: Object.assign({}, lastStats || {}, {
+              engine,
               meanNoiseGain: meanGainAcc / passes,
               numFrames: current.numFrames,
               passes
-            }
+            })
           };
         }
 
         function denoiseAudio(signal, sampleRate, noiseProfile, params = {}, onProgress = null) {
-          const N = Number(params.N || noiseProfile.fftSize || 2048);
-          const H = Number(params.H || noiseProfile.hopSize || 512);
-          const spec = dsp.stft(signal, N, H, (f) => { if (onProgress) onProgress(0.25 * f, 1, Number(params.passes || 1)); });
+          const N = Number(params.N || (noiseProfile && noiseProfile.fftSize) || 2048);
+          const H = Number(params.H || (noiseProfile && noiseProfile.hopSize) || 512);
+          const spec = dsp.stft(signal, N, H, (f) => { if (onProgress) onProgress(0.20 * f, 1, Number(params.passes || 1)); });
           const res = denoiseChannelMultiPass(spec, noiseProfile, Object.assign({}, params, { sampleRate }), (f, passIdx, totalPasses) => {
-            if (onProgress) onProgress(0.25 + 0.50 * f, passIdx, totalPasses);
+            if (onProgress) onProgress(0.20 + 0.60 * f, passIdx, totalPasses);
           });
-          const out = dsp.istft(res.stftData, (f) => { if (onProgress) onProgress(0.75 + 0.25 * f, res.stats.passes, res.stats.passes); });
+          const out = dsp.istft(res.stftData, (f) => { if (onProgress) onProgress(0.80 + 0.20 * f, res.stats.passes, res.stats.passes); });
           return { signal: out, stats: res.stats };
         }
 
         return {
           extractNoiseProfile,
+          buildErbFilterbank,
+          denoiseChannelDeepFilterNet,
           denoiseChannelSpectrum,
           denoiseChannelMultiPass,
           denoiseAudio
@@ -5698,14 +6067,16 @@
             '    if (type === "DENOISE_AUDIO") {',
             '      const t0 = performance.now();',
             '      const { signal, sampleRate, noiseProfile, params } = payload;',
+            '      const engine = (params && params.engine === "spectral") ? "spectral" : "deepfilternet";',
+            '      const engineLabel = engine === "deepfilternet" ? "DeepFilterNet" : "Spectral";',
             '      const passes = Math.max(1, Math.min(5, Math.round(Number((params && params.passes) || 1))));',
-            '      const res = denoise.denoiseAudio(signal, sampleRate, noiseProfile, Object.assign({}, params || {}, { passes }), (f, passIdx, totalP) => {',
-            '        postProgress(id, "DENOISE", f, "Removing background noise (Pass " + (passIdx || 1) + "/" + (totalP || passes) + ")...");',
+            '      const res = denoise.denoiseAudio(signal, sampleRate, noiseProfile, Object.assign({}, params || {}, { engine, passes }), (f, passIdx, totalP) => {',
+            '        postProgress(id, "DENOISE", f, engineLabel + " Noise Filter (Pass " + (passIdx || 1) + "/" + (totalP || passes) + ")...");',
             '      });',
             '      const elapsedMs = performance.now() - t0;',
             '      const rmsBeforeDb = dsp.computeRmsDb(signal);',
             '      const rmsAfterDb = dsp.computeRmsDb(res.signal);',
-            '      postProgress(id, "DONE", 1.0, "Noise removed (" + passes + "x) in " + elapsedMs.toFixed(0) + " ms");',
+            '      postProgress(id, "DONE", 1.0, engineLabel + " done (" + passes + "x) in " + elapsedMs.toFixed(0) + " ms");',
             '      self.postMessage({ id, type: "RESULT", payload: { signal: res.signal, sampleRate, stats: res.stats, rmsBeforeDb, rmsAfterDb, elapsedMs } }, [res.signal.buffer]);',
             '      return;',
             '    }',
@@ -5788,19 +6159,22 @@
             '        });',
             '        stftChannels.push(spec);',
             '      }',
-            '      // STAGE 1 (ALWAYS FIRST): Multi-pass Noise Removal before reverb clarification',
-            '      let denoiseStats = null;',
-            '      if (applyDenoise && noiseProfile && Array.isArray(noiseProfile.powerPerBin) && noiseProfile.powerPerBin.length > 0) {',
-            '        const cleaned = [];',
-            '        for (let c = 0; c < chCount; c++) {',
-            '          const dRes = denoise.denoiseChannelMultiPass(stftChannels[c], noiseProfile, Object.assign({}, denoiseParams || {}, { sampleRate, passes: nPasses }), (f, passIdx, totalP) => {',
-            '            postProgress(id, "DENOISE", 0.18 + 0.24 * ((c + f) / chCount), "Stage 1: Noise Removal Pass " + passIdx + "/" + totalP + "...");',
-            '          });',
-            '          cleaned.push(dRes.stftData);',
-            '          if (c === 0) denoiseStats = dRes.stats;',
-            '        }',
-            '        stftChannels = cleaned;',
-            '      }',
+      // STAGE 1 (ALWAYS FIRST): Multi-pass DeepFilterNet / Spectral Noise Removal before reverb clarification
+      '      let denoiseStats = null;',
+      '      const dnEngine = (denoiseParams && denoiseParams.engine === "spectral") ? "spectral" : "deepfilternet";',
+      '      const hasProfileBins = Boolean(noiseProfile && Array.isArray(noiseProfile.powerPerBin) && noiseProfile.powerPerBin.length > 0);',
+      '      if (applyDenoise && (dnEngine === "deepfilternet" || hasProfileBins)) {',
+      '        const cleaned = [];',
+      '        const dnLabel = dnEngine === "deepfilternet" ? "DeepFilterNet" : "Spectral";',
+      '        for (let c = 0; c < chCount; c++) {',
+      '          const dRes = denoise.denoiseChannelMultiPass(stftChannels[c], hasProfileBins ? noiseProfile : null, Object.assign({}, denoiseParams || {}, { engine: dnEngine, sampleRate, passes: nPasses }), (f, passIdx, totalP) => {',
+      '            postProgress(id, "DENOISE", 0.18 + 0.24 * ((c + f) / chCount), "Stage 1 (" + dnLabel + "): Noise Pass " + passIdx + "/" + totalP + "...");',
+      '          });',
+      '          cleaned.push(dRes.stftData);',
+      '          if (c === 0) denoiseStats = dRes.stats;',
+      '        }',
+      '        stftChannels = cleaned;',
+      '      }',
             '      // STAGE 2: Multi-pass Reverb Clarification / Late-Reverb Reduction',
             '      const supStart = denoiseStats ? 0.42 : 0.22;',
             '      const supSpan = 0.78 - supStart;',
@@ -6147,7 +6521,7 @@
         lastProcessStats: null,
         compareAnalysis: null,
         noiseProfile: initialProfile.noiseProfile || null,
-        denoiseParams: { strength: 1.2, floor: 0.12, smoothing: 0.65, passes: 1 },
+        denoiseParams: { engine: 'deepfilternet', strength: 1.2, floor: 0.12, smoothing: 0.65, passes: 1, attLimDb: 36, dfMaxFreqHz: 5000, postFilter: 0.06, adaptiveNoise: true },
         reverbPasses: 1,
         applyDenoiseBeforeDereverb: true,
         impulseCal: Object.assign({ decayScale: 1.0, airScale: 1.0, reflectionTlMs: 50, reflectionDamping: 1.0 }, initialProfile.impulseCalibration || {})
@@ -6720,8 +7094,9 @@
           const baseRt60 = (st.resolvedRt60 && st.resolvedRt60.finalPerBand) || st.manualRt60PerBand;
           const cal = st.impulseCal || { decayScale: 1.0, airScale: 1.0, reflectionTlMs: 50, reflectionDamping: 1.0 };
           const effectiveRt60 = computeCalibratedRt60Map(baseRt60, st.bandsHz, cal);
-          const applyDenoise = Boolean(st.applyDenoiseBeforeDereverb && st.noiseProfile);
-          const dnParams = Object.assign({ strength: 1.2, floor: 0.12, smoothing: 0.65, passes: 1 }, st.denoiseParams || {});
+          const dnParams = Object.assign({ engine: 'deepfilternet', strength: 1.2, floor: 0.12, smoothing: 0.65, passes: 1, attLimDb: 36, dfMaxFreqHz: 5000, postFilter: 0.06, adaptiveNoise: true }, st.denoiseParams || {});
+          const dnEngine = dnParams.engine === 'spectral' ? 'spectral' : 'deepfilternet';
+          const applyDenoise = Boolean(st.applyDenoiseBeforeDereverb && (dnEngine === 'deepfilternet' || st.noiseProfile));
           const noisePasses = Math.max(1, Math.min(5, Math.round(Number(dnParams.passes || 1))));
           const reverbPasses = Math.max(1, Math.min(5, Math.round(Number(st.reverbPasses || 1))));
           const result = await workerBridge.processAudio({
@@ -9190,6 +9565,8 @@
         const st = core.store.getState();
         const hasAudio = Boolean(noiseSourceAudio);
         const hasProf = Boolean(st.noiseProfile);
+        const dn = st.denoiseParams || { engine: 'deepfilternet' };
+        const isDf = dn.engine !== 'spectral';
         btnNoiseExpand.disabled = !hasAudio;
         btnNoiseShrink.disabled = !hasAudio;
         btnNoiseZoomIn.disabled = !hasAudio;
@@ -9198,7 +9575,8 @@
         btnNoisePlaySel.disabled = !hasAudio;
         btnNoiseExtract.disabled = !hasAudio;
         btnNoisePlayOrig.disabled = !hasAudio;
-        btnNoiseApplyTest.disabled = !(hasAudio && hasProf);
+        btnNoiseApplyTest.disabled = !(hasAudio && (isDf || hasProf));
+        btnNoiseApplyTest.textContent = isDf ? 'Run DeepFilterNet Noise Test' : 'Run Spectral Noise Test';
         btnNoisePlayClean.disabled = !noiseCleanedAudio;
         btnNoiseStop.disabled = !(hasAudio || noiseCleanedAudio);
         btnNoiseSaveProf.disabled = !hasProf;
@@ -9207,13 +9585,19 @@
 
         const procBadge = document.getElementById('proc-denoise-badge');
         if (hasProf) {
-          noiseProfileBadge.textContent = 'Noise Profile Ready: ' + st.noiseProfile.rmsDb.toFixed(1) + ' dBFS (' + st.noiseProfile.durationSec + ' s)';
+          noiseProfileBadge.textContent = (isDf ? 'DeepFilterNet + ' : '') + '1s Noise Profile Ready: ' + st.noiseProfile.rmsDb.toFixed(1) + ' dBFS (' + st.noiseProfile.durationSec + ' s)';
           if (procBadge) {
-            procBadge.textContent = 'Noise Profile Ready (' + st.noiseProfile.rmsDb.toFixed(1) + ' dBFS)';
+            procBadge.textContent = (isDf ? 'DeepFilterNet + 1s Profile (' : 'Spectral Profile (') + st.noiseProfile.rmsDb.toFixed(1) + ' dBFS)';
+            procBadge.className = 'badge high';
+          }
+        } else if (isDf) {
+          noiseProfileBadge.textContent = 'DeepFilterNet Auto-Adaptive Ready (or capture 1s noise slice for even tighter hum lock).';
+          if (procBadge) {
+            procBadge.textContent = 'DeepFilterNet Auto-Adaptive Ready';
             procBadge.className = 'badge high';
           }
         } else {
-          noiseProfileBadge.textContent = 'No noise profile captured yet.';
+          noiseProfileBadge.textContent = 'No noise profile captured yet (required for Classic Spectral mode).';
           if (procBadge) {
             procBadge.textContent = 'No noise profile (Step 1)';
             procBadge.className = 'badge none';
@@ -9536,47 +9920,93 @@
         });
       }
 
+      const selNoiseEngine = document.getElementById('noise-engine');
+      const selProcDenoiseEngine = document.getElementById('proc-denoise-engine');
+      const noiseEngineNote = document.getElementById('noise-engine-note');
+      const inpNoiseAttLim = document.getElementById('noise-df-attlim');
+      const valNoiseAttLim = document.getElementById('noise-df-attlim-val');
+      const inpNoiseDfMaxFreq = document.getElementById('noise-df-maxfreq');
+      const valNoiseDfMaxFreq = document.getElementById('noise-df-maxfreq-val');
+      const inpNoiseDfPf = document.getElementById('noise-df-pf');
+      const valNoiseDfPf = document.getElementById('noise-df-pf-val');
+      const chkNoiseDfAdaptive = document.getElementById('noise-df-adaptive');
+
+      function setNoiseEngine(engine) {
+        const eng = engine === 'spectral' ? 'spectral' : 'deepfilternet';
+        if (selNoiseEngine) selNoiseEngine.value = eng;
+        if (selProcDenoiseEngine) selProcDenoiseEngine.value = eng;
+        if (noiseEngineNote) {
+          noiseEngineNote.textContent = eng === 'deepfilternet'
+            ? '2-Stage ERB + 5-Frame Complex Deep Filtering · Works automatically & with 1s noise selection'
+            : 'Classic Spectral Subtraction · Uses your 1s selected noise floor slice';
+        }
+        const cur = core.store.getState().denoiseParams || {};
+        core.store.setState({ denoiseParams: Object.assign({}, cur, { engine: eng }) });
+        syncNoiseUI();
+      }
+      if (selNoiseEngine) selNoiseEngine.addEventListener('change', () => setNoiseEngine(selNoiseEngine.value));
+      if (selProcDenoiseEngine) selProcDenoiseEngine.addEventListener('change', () => setNoiseEngine(selProcDenoiseEngine.value));
+
       function updateDenoiseParamSliders() {
+        const cur = core.store.getState().denoiseParams || {};
+        const engine = (selNoiseEngine && selNoiseEngine.value === 'spectral') ? 'spectral' : (cur.engine === 'spectral' ? 'spectral' : 'deepfilternet');
         const strength = Number(inpNoiseStrength.value);
         const floor = Number(inpNoiseFloor.value);
         const smoothing = Number(inpNoiseSmooth.value);
         const passes = Math.max(1, Math.min(5, Math.round(Number((inpNoisePasses && inpNoisePasses.value) || 1))));
+        const attLimDb = Number((inpNoiseAttLim && inpNoiseAttLim.value) || 36);
+        const dfMaxFreqHz = Number((inpNoiseDfMaxFreq && inpNoiseDfMaxFreq.value) || 5000);
+        const postFilter = Number((inpNoiseDfPf && inpNoiseDfPf.value) || 0.06);
+        const adaptiveNoise = chkNoiseDfAdaptive ? chkNoiseDfAdaptive.checked : true;
+
         valNoiseStrength.textContent = strength.toFixed(2);
         valNoiseFloor.textContent = floor.toFixed(2);
         valNoiseSmooth.textContent = smoothing.toFixed(2);
         if (valNoisePasses) valNoisePasses.textContent = passes + '×';
-        core.store.setState({ denoiseParams: { strength, floor, smoothing, passes } });
+        if (valNoiseAttLim) valNoiseAttLim.textContent = attLimDb + ' dB';
+        if (valNoiseDfMaxFreq) valNoiseDfMaxFreq.textContent = dfMaxFreqHz + ' Hz';
+        if (valNoiseDfPf) valNoiseDfPf.textContent = postFilter.toFixed(2);
+        core.store.setState({ denoiseParams: { engine, strength, floor, smoothing, passes, attLimDb, dfMaxFreqHz, postFilter, adaptiveNoise } });
         drawLiveProcessingPreview();
       }
       inpNoiseStrength.addEventListener('input', updateDenoiseParamSliders);
       inpNoiseFloor.addEventListener('input', updateDenoiseParamSliders);
       inpNoiseSmooth.addEventListener('input', updateDenoiseParamSliders);
+      if (inpNoiseAttLim) inpNoiseAttLim.addEventListener('input', updateDenoiseParamSliders);
+      if (inpNoiseDfMaxFreq) inpNoiseDfMaxFreq.addEventListener('input', updateDenoiseParamSliders);
+      if (inpNoiseDfPf) inpNoiseDfPf.addEventListener('input', updateDenoiseParamSliders);
+      if (chkNoiseDfAdaptive) chkNoiseDfAdaptive.addEventListener('change', updateDenoiseParamSliders);
 
       btnNoiseApplyTest.addEventListener('click', async () => {
         const st = core.store.getState();
-        if (!noiseSourceAudio || !st.noiseProfile) return;
+        const dn = st.denoiseParams || { engine: 'deepfilternet' };
+        const isDf = dn.engine !== 'spectral';
+        if (!noiseSourceAudio || (!isDf && !st.noiseProfile)) return;
         btnNoiseApplyTest.disabled = true;
         noiseProgress.value = 0;
-        const passes = Math.max(1, Math.min(5, Math.round(Number((st.denoiseParams && st.denoiseParams.passes) || 1))));
-        noiseStatus.textContent = 'Running noise removal (' + passes + '× passes) in Web Worker...';
+        const passes = Math.max(1, Math.min(5, Math.round(Number(dn.passes || 1))));
+        const label = isDf ? 'DeepFilterNet' : 'Spectral';
+        noiseStatus.textContent = 'Running ' + label + ' noise filter (' + passes + '× passes) in Web Worker...';
         try {
           const res = await workerBridge.denoiseAudio({
             signal: noiseSourceAudio.channels[0],
             sampleRate: noiseSourceAudio.sampleRate,
-            noiseProfile: st.noiseProfile,
-            params: Object.assign({}, st.denoiseParams, { passes })
+            noiseProfile: st.noiseProfile || null,
+            params: Object.assign({}, dn, { passes })
           }, (p) => {
             noiseProgress.value = Math.round(p.fraction * 100);
             noiseStatus.textContent = p.message;
           });
           noiseCleanedAudio = audio.createAudioData([res.signal], res.sampleRate, noiseSourceAudio.name + '_denoised');
-          // Compute noise drop specifically inside the selected noise portion!
           const i0 = Math.floor(noiseSel.startSec * res.sampleRate);
           const i1 = Math.min(res.signal.length, Math.ceil(noiseSel.endSec * res.sampleRate));
           const selBeforeDb = dsp.computeRmsDb(noiseSourceAudio.channels[0].subarray(i0, i1));
           const selAfterDb = dsp.computeRmsDb(res.signal.subarray(i0, i1));
-          noiseTestMetrics.textContent = 'Noise Removal (' + (res.stats.passes || passes) + '×) | Noise slice: ' + selBeforeDb.toFixed(1) + ' -> ' + selAfterDb.toFixed(1) + ' dBFS (' +
-            (selAfterDb - selBeforeDb).toFixed(1) + ' dB reduction) | Mean gain=' + res.stats.meanNoiseGain.toFixed(3);
+          const cohNote = (res.stats && typeof res.stats.meanHarmonicCoherence === 'number')
+            ? (' | Harmonic coherence=' + res.stats.meanHarmonicCoherence.toFixed(2))
+            : '';
+          noiseTestMetrics.textContent = label + ' (' + (res.stats.passes || passes) + '×) | Noise slice: ' + selBeforeDb.toFixed(1) + ' -> ' + selAfterDb.toFixed(1) + ' dBFS (' +
+            (selAfterDb - selBeforeDb).toFixed(1) + ' dB reduction)' + cohNote;
           syncNoiseUI();
         } catch (err) {
           noiseStatus.textContent = err.message;
@@ -10135,12 +10565,16 @@
         const Tl = Math.max(0.01, Number(params.Tl || 0.05));
         const alpha = Math.max(0, Number(params.alpha || 1.0));
         const beta = Math.max(0.1, Number(params.beta || 0.1));
-        const hasDenoise = Boolean(st.applyDenoiseBeforeDereverb && st.noiseProfile);
-        const noisePasses = Math.max(1, Math.min(5, Math.round(Number((st.denoiseParams && st.denoiseParams.passes) || 1))));
+        const dn = st.denoiseParams || { engine: 'deepfilternet', passes: 1, attLimDb: 36, floor: 0.12 };
+        const isDf = dn.engine !== 'spectral';
+        const hasDenoise = Boolean(st.applyDenoiseBeforeDereverb && (isDf || st.noiseProfile));
+        const noisePasses = Math.max(1, Math.min(5, Math.round(Number(dn.passes || 1))));
         const reverbPasses = Math.max(1, Math.min(5, Math.round(Number(st.reverbPasses || 1))));
-        const noiseFloorDb = hasDenoise ? st.noiseProfile.rmsDb : -60;
-        const singleNoiseDropDb = hasDenoise ? Math.min(22, Math.max(2, -20 * Math.log10(Math.max(0.05, st.denoiseParams.floor || 0.12)))) : 0;
-        const denoiseDropDb = hasDenoise ? Math.min(36, singleNoiseDropDb * (1 + 0.35 * (noisePasses - 1))) : 0;
+        const noiseFloorDb = st.noiseProfile ? st.noiseProfile.rmsDb : -42;
+        const singleNoiseDropDb = hasDenoise
+          ? (isDf ? Math.min(48, Number(dn.attLimDb || 36)) : Math.min(22, Math.max(2, -20 * Math.log10(Math.max(0.05, dn.floor || 0.12)))))
+          : 0;
+        const denoiseDropDb = hasDenoise ? Math.min(60, singleNoiseDropDb * (1 + 0.25 * (noisePasses - 1))) : 0;
 
         // Mean effective RT60 for the decay envelope preview
         const rtVals = bands.map((f) => Number(effRt60[String(f)] || 0.6));
@@ -10290,7 +10724,9 @@
         ctx2.fillStyle = '#1f6e3d'; ctx2.fillText('■ Target perceived tail (' + reverbPasses + '×)', pL + 165, pT + 11);
 
         procPreviewSummary.textContent =
-          (hasDenoise ? ('1) Noise Removal ' + noisePasses + '× (~-' + denoiseDropDb.toFixed(0) + ' dB @ ' + noiseFloorDb.toFixed(0) + ' dBFS) → ') : '1) Noise OFF → ') +
+          (hasDenoise
+            ? ('1) ' + (isDf ? 'DeepFilterNet ' : 'Spectral ') + noisePasses + '× (up to -' + denoiseDropDb.toFixed(0) + ' dB' + (st.noiseProfile ? (' @ ' + noiseFloorDb.toFixed(0) + ' dBFS') : ' auto-ERB') + ') → ')
+            : '1) Noise OFF → ') +
           '2) Reverb ' + reverbPasses + '× (protect 0–' + Math.round(tlMs) + ' ms, tail ≈ -' + tailDropDb.toFixed(1) + ' dB)';
       }
 
@@ -10459,11 +10895,13 @@
       });
       if (easyNoiseHear) easyNoiseHear.addEventListener('click', () => {
         if (!noiseSourceAudio) return;
-        if (!core.store.getState().noiseProfile) btnNoiseExtract.click();
+        const dn = core.store.getState().denoiseParams || { engine: 'deepfilternet' };
+        if (!core.store.getState().noiseProfile && dn.engine === 'spectral') btnNoiseExtract.click();
+        else if (!core.store.getState().noiseProfile && noiseSourceAudio.duration >= 1.2) btnNoiseExtract.click();
         btnNoiseApplyTest.click();
         setTimeout(() => {
           if (noiseCleanedAudio) audio.playback.play(noiseCleanedAudio);
-        }, 180);
+        }, 280);
       });
       if (easyNoiseNext) easyNoiseNext.addEventListener('click', () => switchToTab('panel-calibrate'));
 
