@@ -10,131 +10,512 @@
   <meta property="og:type" content="website" />
   <style>
     :root {
-      --bg: #f7f7f5;
+      --bg: #f4f6f9;
       --surface: #ffffff;
-      --border: #d4d4cf;
-      --text: #1c1c1a;
-      --muted: #5a5a55;
-      --accent: #1f4e79;
-      --warn-bg: #fff8e6;
-      --warn-border: #d9a01c;
-      --err-bg: #fdeeee;
-      --err-border: #c93b3b;
-      --ok-bg: #eef7f0;
-      --ok-border: #2f7d44;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      --surface-alt: #f8fafc;
+      --surface-hover: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-text: #1d4ed8;
+      --ok-bg: #ecfdf5;
+      --ok-border: #a7f3d0;
+      --ok-text: #065f46;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --warn-text: #92400e;
+      --err-bg: #fef2f2;
+      --err-border: #fecaca;
+      --err-text: #991b1b;
+      --canvas-bg: #ffffff;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 7px;
+      --mono: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Menlo, Consolas, monospace;
+      --sans: 'Plus Jakarta Sans', 'Outfit', 'Segoe UI', system-ui, -apple-system, sans-serif;
     }
+    html[data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-alt: #162032;
+      --surface-hover: #1e293b;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --subtle: #64748b;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-text: #93c5fd;
+      --ok-bg: rgba(16, 185, 129, 0.12);
+      --ok-border: rgba(16, 185, 129, 0.32);
+      --ok-text: #6ee7b7;
+      --warn-bg: rgba(245, 158, 11, 0.12);
+      --warn-border: rgba(245, 158, 11, 0.32);
+      --warn-text: #fcd34d;
+      --err-bg: rgba(239, 68, 68, 0.12);
+      --err-border: rgba(239, 68, 68, 0.34);
+      --err-text: #fca5a5;
+      --canvas-bg: #0f172a;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: var(--sans);
       font-size: 14px;
-      line-height: 1.45;
+      line-height: 1.55;
       color: var(--text);
       background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 160ms ease, color 160ms ease;
     }
-    header {
+
+    /* 3-Zone Top Bar Contract */
+    header.topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 12px 20px;
+      padding: 0 24px;
+      height: 60px;
       display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 32px;
     }
-    header h1 {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 600;
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      white-space: nowrap;
+      flex-shrink: 0;
     }
-    header .subtitle {
-      color: var(--muted);
-      font-size: 12px;
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
     nav.tabs {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 0 20px;
       display: flex;
+      align-items: center;
       gap: 4px;
-      flex-wrap: wrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      height: 60px;
     }
+    nav.tabs::-webkit-scrollbar { display: none; }
     nav.tabs button {
-      border: 1px solid transparent;
-      border-bottom: none;
+      border: none;
+      border-bottom: 2px solid transparent;
       background: transparent;
-      padding: 8px 14px;
+      padding: 0 12px;
+      height: 60px;
       cursor: pointer;
-      font-size: 13px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
       color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: color 150ms ease, border-color 150ms ease;
+    }
+    nav.tabs button:hover {
+      color: var(--text);
     }
     nav.tabs button.active {
-      background: var(--bg);
-      border-color: var(--border);
-      color: var(--text);
+      color: var(--accent-text);
+      border-bottom-color: var(--accent);
       font-weight: 600;
     }
     nav.tabs button:disabled {
-      opacity: 0.45;
+      opacity: 0.4;
       cursor: not-allowed;
     }
-    main {
-      max-width: 1100px;
-      margin: 16px auto;
-      padding: 0 20px 24px;
+    .topbar-action {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
     }
+
+    main {
+      max-width: 1200px;
+      margin: 20px auto 32px;
+      padding: 0 24px 32px;
+    }
+
+    /* Workspace Control Strip (Skill Mode + Theme + Local Privacy Note) */
+    .workspace-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+    }
+    .mode-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .mode-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+    }
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+    .segmented button:hover { color: var(--text); }
+    .segmented button.active {
+      background: var(--surface);
+      color: var(--accent-text);
+      box-shadow: var(--shadow-sm);
+    }
+    .mode-caption {
+      font-size: 12px;
+      color: var(--subtle);
+    }
+
+    /* Visual 5-Step Journey Rail */
+    .journey-rail {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 820px) {
+      .journey-rail { grid-template-columns: repeat(2, 1fr); }
+    }
+    .journey-step {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      color: var(--muted);
+      transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
+    }
+    .journey-step:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+    .journey-step.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--text);
+    }
+    .journey-step.done .j-num {
+      background: #059669;
+      color: #ffffff;
+      border-color: #059669;
+    }
+    .j-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .journey-step.active .j-num {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+    .j-text { min-width: 0; }
+    .j-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .j-sub {
+      font-size: 11.5px;
+      color: var(--subtle);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Main Panel Container */
     .panel {
       display: none;
       background: var(--surface);
       border: 1px solid var(--border);
-      padding: 16px;
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
     }
     .panel.active { display: block; }
-    h2 { margin: 0 0 10px; font-size: 16px; }
-    h3 { margin: 14px 0 8px; font-size: 14px; }
+
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .panel-head h2 {
+      margin: 0 0 4px;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+    }
+    .panel-head p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      max-width: 68ch;
+    }
+
+    h2 { margin: 0 0 10px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
+    h3 { margin: 20px 0 10px; font-size: 14.5px; font-weight: 600; color: var(--text); letter-spacing: -0.01em; }
+
+    /* Easy Mode Hero Action Strip (Designed so a 5-year-old can follow 1-2-3!) */
+    .easy-hero {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .easy-hero-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0 0 4px;
+    }
+    .easy-hero-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0 0 14px;
+    }
+    .easy-actions {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 10px;
+    }
+    .easy-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), border-color 150ms ease, background-color 150ms ease;
+    }
+    .easy-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .easy-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .easy-btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .easy-btn.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    .easy-btn.success {
+      background: #059669;
+      border-color: #059669;
+      color: #ffffff;
+    }
+    .easy-btn.success:hover:not(:disabled) {
+      background: #047857;
+    }
+    .easy-btn .eb-main { font-size: 14px; font-weight: 700; }
+    .easy-btn .eb-hint { font-size: 12px; opacity: 0.85; }
+    .easy-btn.active-choice {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+
+    /* Progressive Disclosure Rules (Easy -> Standard -> Pro Studio + Per-Stage Override) */
+    .stage-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+    .stage-toggle-btn:hover { border-color: var(--accent); color: var(--accent-text); }
+    .stage-toggle-btn.open {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    body[data-mode="easy"] .panel:not(.show-advanced) .tier-standard,
+    body[data-mode="easy"] .panel:not(.show-advanced) .tier-pro {
+      display: none !important;
+    }
+    body[data-mode="standard"] .panel:not(.show-advanced) .tier-pro {
+      display: none !important;
+    }
+
+    /* Controls, Buttons, Inputs */
     .row {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
       align-items: center;
-      margin: 8px 0;
+      margin: 10px 0;
     }
-    button.btn {
-      padding: 6px 12px;
-      border: 1px solid var(--border);
+    button.btn, label.btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 7px 14px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
       background: var(--surface);
       color: var(--text);
       cursor: pointer;
+      font-family: inherit;
       font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+    }
+    button.btn:hover:not(:disabled), label.btn:hover {
+      background: var(--surface-hover);
+      border-color: var(--accent);
+    }
+    button.btn:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
     }
     button.btn.primary {
       background: var(--accent);
       border-color: var(--accent);
-      color: #fff;
+      color: #ffffff;
+    }
+    button.btn.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    button.btn.lg {
+      min-height: 44px;
+      padding: 10px 20px;
+      font-size: 14px;
     }
     button.btn:disabled {
-      opacity: 0.45;
+      opacity: 0.42;
       cursor: not-allowed;
     }
+
     .notice {
-      padding: 8px 10px;
+      padding: 10px 14px;
       border: 1px solid var(--border);
-      margin: 8px 0;
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      margin: 10px 0;
       font-size: 13px;
+      color: var(--text);
     }
-    .notice.warn { background: var(--warn-bg); border-color: var(--warn-border); }
-    .notice.err  { background: var(--err-bg); border-color: var(--err-border); }
-    .notice.ok   { background: var(--ok-bg); border-color: var(--ok-border); }
+    .notice.warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-text); }
+    .notice.err  { background: var(--err-bg); border-color: var(--err-border); color: var(--err-text); }
+    .notice.ok   { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); }
+    .notice.info { background: var(--accent-soft); border-color: var(--border-strong); color: var(--text); }
+
     .mono {
       font-family: var(--mono);
       font-size: 12px;
+      font-variant-numeric: tabular-nums;
     }
     pre.log {
-      background: #141413;
-      color: #e6e6e0;
-      padding: 10px;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px;
+      border-radius: var(--radius-sm);
       max-height: 220px;
       overflow: auto;
       font-family: var(--mono);
@@ -146,42 +527,68 @@
       border-collapse: collapse;
       width: 100%;
       font-size: 13px;
-      margin: 8px 0;
+      margin: 10px 0;
+      font-variant-numeric: tabular-nums;
     }
     th, td {
-      border: 1px solid var(--border);
-      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
       text-align: left;
     }
-    th { background: var(--bg); font-weight: 600; }
+    th {
+      background: var(--surface-alt);
+      font-weight: 600;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    tr:hover td { background: var(--surface-alt); }
     label.inline {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       font-size: 13px;
+      color: var(--text);
     }
+    input[type="text"], input[type="number"], select {
+      padding: 6px 9px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      min-height: 34px;
+    }
+    input[type="range"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
     .param-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 10px 16px;
-      margin: 10px 0;
+      gap: 12px 16px;
+      margin: 12px 0;
     }
     .param-item {
       display: flex;
       flex-direction: column;
-      gap: 3px;
-      padding: 8px;
+      gap: 6px;
+      padding: 12px 14px;
       border: 1px solid var(--border);
-      background: var(--bg);
+      border-radius: var(--radius-md);
+      background: var(--surface-alt);
     }
     .param-item .param-head {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
       gap: 8px;
-      font-size: 12px;
+      font-size: 12.5px;
+      font-weight: 600;
     }
     .param-item input[type="range"] { width: 100%; }
+
     .band-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
@@ -190,84 +597,83 @@
     }
     .band-cell {
       border: 1px solid var(--border);
-      padding: 6px 8px;
-      background: var(--bg);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      background: var(--surface-alt);
       font-size: 12px;
     }
     .band-cell input[type="range"] { width: 100%; }
+
     .progress-wrap {
       display: flex;
       align-items: center;
-      gap: 10px;
-      margin: 10px 0;
+      gap: 12px;
+      margin: 12px 0;
     }
     progress {
       flex: 1;
-      height: 16px;
+      height: 10px;
+      border-radius: 99px;
+      overflow: hidden;
+      accent-color: var(--accent);
     }
-    .badge {
+
+    /* Clean unboxed metadata text instead of pill clutter */
+    .badge, .src-tag {
       display: inline-block;
-      padding: 1px 6px;
       font-family: var(--mono);
-      font-size: 11px;
-      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
     }
-    .badge.high { background: var(--ok-bg); border-color: var(--ok-border); color: #1e5a2e; }
-    .badge.low  { background: var(--warn-bg); border-color: var(--warn-border); color: #7a5200; }
-    .badge.none { background: var(--bg); color: var(--muted); }
-    input[type="text"], input[type="number"], select {
-      padding: 4px 6px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      font-size: 13px;
-    }
+    .badge.high, .src-tag.measured { color: var(--ok-text); }
+    .badge.low, .src-tag.blind     { color: var(--warn-text); }
+    .badge.none                    { color: var(--subtle); }
+    .src-tag.room                  { color: var(--accent-text); }
+    .src-tag.manual                { color: #7c3aed; }
+
     .split-2 {
       display: grid;
-      grid-template-columns: minmax(300px, 1fr) minmax(300px, 1fr);
-      gap: 16px;
+      grid-template-columns: minmax(320px, 1fr) minmax(320px, 1fr);
+      gap: 20px;
       align-items: start;
     }
-    @media (max-width: 780px) {
+    @media (max-width: 820px) {
       .split-2 { grid-template-columns: 1fr; }
     }
+
     canvas.room-canvas {
       width: 100%;
-      max-width: 480px;
-      height: 320px;
-      border: 1px solid var(--border);
-      background: #fcfcfa;
+      max-width: 520px;
+      height: 330px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      background: #ffffff;
       cursor: grab;
       display: block;
     }
     canvas.room-canvas:active { cursor: grabbing; }
-    .src-tag {
-      font-family: var(--mono);
-      font-size: 11px;
-      padding: 1px 5px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-    }
-    .src-tag.measured { background: var(--ok-bg); border-color: var(--ok-border); }
-    .src-tag.room { background: #eef4fa; border-color: #6b93ba; }
-    .src-tag.blind { background: var(--warn-bg); border-color: var(--warn-border); }
-    .src-tag.manual { background: #f3effa; border-color: #8b72b5; }
+
     .viz-stack {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 10px;
-      margin: 10px 0;
+      gap: 12px;
+      margin: 12px 0;
     }
     .viz-box {
       border: 1px solid var(--border);
-      background: var(--bg);
-      padding: 8px;
+      border-radius: var(--radius-md);
+      background: var(--surface-alt);
+      padding: 12px 14px;
     }
     .viz-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 12px;
-      margin-bottom: 4px;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 12.5px;
+      margin-bottom: 8px;
       color: var(--muted);
     }
     canvas.viz-wave {
@@ -276,6 +682,7 @@
       display: block;
       background: #ffffff;
       border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
     }
     canvas.viz-spec {
       width: 100%;
@@ -283,12 +690,13 @@
       display: block;
       background: #0d1321;
       border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
     }
     .colorbar-row {
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 11px;
+      font-size: 11.5px;
       color: var(--muted);
       margin-top: 6px;
     }
@@ -296,134 +704,302 @@
       width: 180px;
       height: 12px;
       border: 1px solid var(--border);
+      border-radius: 3px;
       display: block;
     }
     .metric-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
       gap: 10px;
-      margin: 10px 0;
+      margin: 12px 0;
     }
     .metric-card {
       border: 1px solid var(--border);
-      background: var(--bg);
-      padding: 8px 10px;
+      border-radius: var(--radius-md);
+      background: var(--surface-alt);
+      padding: 12px 14px;
     }
     .metric-card .m-label {
-      font-size: 11px;
+      font-size: 12px;
+      font-weight: 600;
       color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
     }
     .metric-card .m-val {
       font-family: var(--mono);
-      font-size: 14px;
-      font-weight: 600;
-      margin-top: 2px;
+      font-size: 18px;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--text);
     }
     .metric-card .m-sub {
       font-family: var(--mono);
-      font-size: 11px;
-      color: var(--muted);
+      font-size: 11.5px;
+      color: var(--subtle);
       margin-top: 2px;
     }
+
     .subtabs {
-      display: flex;
+      display: inline-flex;
       flex-wrap: wrap;
-      gap: 6px;
-      margin: 0 0 12px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border);
+      gap: 4px;
+      padding: 4px;
+      margin: 0 0 16px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
     }
     .subtabs button {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      padding: 5px 12px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .subtabs button.active {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent);
+      background: transparent;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 7px 14px;
+      font-family: inherit;
+      font-size: 13px;
       font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+    .subtabs button:hover { color: var(--text); }
+    .subtabs button.active {
+      background: var(--surface);
+      color: var(--accent-text);
+      box-shadow: var(--shadow-sm);
     }
     .subpanel { display: none; }
     .subpanel.active { display: block; }
+
     canvas.noise-canvas {
       width: 100%;
-      height: 148px;
+      height: 152px;
       display: block;
       background: #ffffff;
       border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
       cursor: crosshair;
       user-select: none;
       touch-action: none;
     }
     canvas.preview-canvas {
       width: 100%;
-      height: 190px;
+      height: 192px;
       display: block;
       background: #ffffff;
       border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
     }
     .preview-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 12px;
+      gap: 14px;
       margin: 10px 0;
     }
+
+    /* Acoustic Library Cards & Search */
+    .lib-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .lib-search {
+      min-width: 240px;
+      flex: 1;
+      max-width: 360px;
+    }
+    .lib-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 14px;
+    }
+    .lib-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface-alt);
+      transition: border-color 150ms ease, transform 150ms ease;
+    }
+    .lib-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .lib-card-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0 0 3px;
+    }
+    .lib-card-meta {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    .lib-card-desc {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 4px 0 0;
+    }
+    .lib-card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    details {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      background: var(--surface-alt);
+    }
+    details summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13.5px;
+      color: var(--text);
+    }
+
     footer {
       border-top: 1px solid var(--border);
       background: var(--surface);
-      padding: 10px 20px;
-      font-size: 12px;
+      padding: 16px 24px;
+      font-size: 12.5px;
       color: var(--muted);
       text-align: center;
     }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
   </style>
 </head>
-<body>
-  <header>
-    <div>
-      <h1>Late-Reverb Reduction Studio</h1>
-      <div class="subtitle">Offline desktop tool — reduces late reverb tail (does not remove early reflections or reconstruct dry signal)</div>
+<body data-mode="easy">
+  <header class="topbar">
+    <div class="brand-mark">
+      <span class="brand-icon" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+          <path d="M4 12v0M8 8v8M12 4v16M16 8v8M20 12v0" />
+        </svg>
+      </span>
+      <span>Acoustic Studio</span>
     </div>
-    <div id="build-stage-badge" class="mono">100% Local • No Upload</div>
+
+    <nav class="tabs" role="tablist">
+      <button data-tab="panel-noise" class="active">1. Noise</button>
+      <button data-tab="panel-calibrate">2. Room</button>
+      <button data-tab="panel-impulse">3. Echo Test</button>
+      <button data-tab="panel-process">4. Clean Audio</button>
+      <button data-tab="panel-compare">5. Compare</button>
+      <button data-tab="panel-library">Library</button>
+    </nav>
+
+    <div class="topbar-action">
+      <button id="btn-nav-settings" class="btn" data-tab-jump="panel-settings">Settings</button>
+    </div>
   </header>
 
-  <nav class="tabs" role="tablist">
-    <button data-tab="panel-noise" class="active">1. Noise Removal</button>
-    <button data-tab="panel-calibrate">2. Calibrate Room</button>
-    <button data-tab="panel-impulse">3. Impulse &amp; Decay</button>
-    <button data-tab="panel-process">4. Process &amp; Preview</button>
-    <button data-tab="panel-compare">5. Compare &amp; Export</button>
-    <button data-tab="panel-settings">Settings</button>
-  </nav>
-
   <main>
+    <div class="workspace-bar">
+      <div class="mode-group">
+        <span class="mode-label">Control Level:</span>
+        <div class="segmented" id="mode-switcher" role="group" aria-label="Control complexity level">
+          <button data-set-mode="easy" class="active">Easy</button>
+          <button data-set-mode="standard">Standard</button>
+          <button data-set-mode="pro">Pro Studio</button>
+        </div>
+        <span id="mode-caption" class="mode-caption">Simple 1-2-3 steps — zero jargon. Use "Advanced Controls" on any step anytime.</span>
+      </div>
+      <div class="mode-group">
+        <span id="build-stage-badge" class="mono" style="color: var(--subtle);">100% Local · No Uploads</span>
+        <button id="btn-theme-toggle" class="btn">Dark Studio</button>
+      </div>
+    </div>
+
+    <div class="journey-rail" id="journey-rail">
+      <button class="journey-step active" data-journey="panel-noise">
+        <span class="j-num">1</span>
+        <span class="j-text"><div class="j-title">Remove Noise</div><div class="j-sub">1 sec quiet sound</div></span>
+      </button>
+      <button class="journey-step" data-journey="panel-calibrate">
+        <span class="j-num">2</span>
+        <span class="j-text"><div class="j-title">Your Room</div><div class="j-sub">Map &amp; ray trace</div></span>
+      </button>
+      <button class="journey-step" data-journey="panel-impulse">
+        <span class="j-num">3</span>
+        <span class="j-text"><div class="j-title">Echo Check</div><div class="j-sub">Decay &amp; reflections</div></span>
+      </button>
+      <button class="journey-step" data-journey="panel-process">
+        <span class="j-num">4</span>
+        <span class="j-text"><div class="j-title">Clean Voice</div><div class="j-sub">Preview &amp; multiply</div></span>
+      </button>
+      <button class="journey-step" data-journey="panel-compare">
+        <span class="j-num">5</span>
+        <span class="j-text"><div class="j-title">Listen &amp; Save</div><div class="j-sub">Before / After WAV</div></span>
+      </button>
+    </div>
+
     <div id="env-warnings"></div>
 
     <!-- STEP 1: Noise Removal (1s noise floor capture + expandable/shrinkable selection) -->
     <section id="panel-noise" class="panel active">
-      <h2>1. Noise Removal (Background Noise Floor — First Step)</h2>
-      <p style="margin: 0 0 10px; color: var(--muted);">
-        Capture <strong>1 second</strong> of pure room background sound (nothing else) — or load your recording and drag/expand/shrink the shaded box to select ONLY the noise portion to remove before dereverberation.
-      </p>
-
-      <h3>Capture or Load Noise Audio</h3>
-      <div class="row">
-        <label class="inline">Duration (s):
-          <input id="noise-rec-dur" type="number" min="0.5" max="5" step="0.5" value="1.0" style="width:64px;" />
-        </label>
-        <button id="btn-noise-record" class="btn primary">Record 1s Room Noise (Mic)</button>
-        <label class="btn" style="cursor:pointer;">
-          Load Audio File
-          <input id="noise-file-input" type="file" accept="audio/*" style="display:none;" />
-        </label>
-        <button id="btn-noise-demo" class="btn">Load Demo Noisy Recording</button>
-        <button id="btn-noise-use-proc" class="btn" disabled>Use Loaded Recording</button>
+      <div class="panel-head">
+        <div>
+          <h2>1. Remove Background Noise First</h2>
+          <p>Let the studio hear 1 second of quiet room sound (fan, AC, or hum) — or load your audio and drag the highlighted box over just the noise to remove it before echo cleaning.</p>
+        </div>
+        <button class="stage-toggle-btn" data-stage-adv="panel-noise">Show Advanced Controllers</button>
       </div>
+
+      <div class="easy-hero">
+        <div class="easy-hero-title">Quick Start — 3 Simple Taps</div>
+        <div class="easy-hero-sub">Stay quiet for 1 second, or load a recording to try noise removal right away.</div>
+        <div class="easy-actions">
+          <button id="easy-noise-rec" class="easy-btn primary">
+            <span class="eb-main">1. Record 1s Quiet Room</span>
+            <span class="eb-hint">Captures fan, AC &amp; room hum</span>
+          </button>
+          <button id="easy-noise-load" class="easy-btn">
+            <span class="eb-main">Load My Audio File</span>
+            <span class="eb-hint">Pick a voice recording (WAV/MP3)</span>
+          </button>
+          <button id="easy-noise-demo" class="easy-btn">
+            <span class="eb-main">Try Demo Noisy Voice</span>
+            <span class="eb-hint">Instant built-in sample clip</span>
+          </button>
+          <button id="easy-noise-hear" class="easy-btn" disabled>
+            <span class="eb-main">Hear Noise Removed</span>
+            <span class="eb-hint">Capture selection &amp; play clean</span>
+          </button>
+          <button id="easy-noise-next" class="easy-btn success">
+            <span class="eb-main">Next: Set Up Room &rarr;</span>
+            <span class="eb-hint">Go to Step 2 (Room &amp; Rays)</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="tier-standard">
+        <h3>Capture or Load Noise Audio</h3>
+        <div class="row">
+          <label class="inline">Duration (s):
+            <input id="noise-rec-dur" type="number" min="0.5" max="5" step="0.5" value="1.0" style="width:64px;" />
+          </label>
+          <button id="btn-noise-record" class="btn primary">Record 1s Room Noise (Mic)</button>
+          <label class="btn" style="cursor:pointer;">
+            Load Audio File
+            <input id="noise-file-input" type="file" accept="audio/*" style="display:none;" />
+          </label>
+          <button id="btn-noise-demo" class="btn">Load Demo Noisy Recording</button>
+          <button id="btn-noise-use-proc" class="btn" disabled>Use Loaded Recording</button>
+        </div>
+      </div>
+
       <div class="progress-wrap">
         <progress id="noise-progress" value="0" max="100"></progress>
         <span id="noise-status" class="mono">Record 1s noise or load an audio file to select the noise portion.</span>
@@ -437,26 +1013,28 @@
         </div>
         <canvas id="canvas-noise-wave" class="noise-canvas" width="920" height="148"></canvas>
         <div class="row" style="margin-top: 8px; margin-bottom: 0;">
-          <label class="inline">Start (s): <input id="noise-sel-start" type="number" min="0" step="0.05" value="0.00" style="width:74px;" /></label>
-          <label class="inline">End (s): <input id="noise-sel-end" type="number" min="0.05" step="0.05" value="1.00" style="width:74px;" /></label>
           <button id="btn-noise-expand" class="btn" disabled>Expand (+0.20 s)</button>
           <button id="btn-noise-shrink" class="btn" disabled>Shrink (-0.20 s)</button>
-          <button id="btn-noise-zoom-in" class="btn" disabled>Zoom In</button>
-          <button id="btn-noise-zoom-out" class="btn" disabled>Zoom Out</button>
-          <button id="btn-noise-zoom-reset" class="btn" disabled>Full View</button>
           <button id="btn-noise-play-sel" class="btn" disabled>Play Selected Noise</button>
+          <span class="tier-standard" style="display:inline-flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <label class="inline">Start (s): <input id="noise-sel-start" type="number" min="0" step="0.05" value="0.00" style="width:74px;" /></label>
+            <label class="inline">End (s): <input id="noise-sel-end" type="number" min="0.05" step="0.05" value="1.00" style="width:74px;" /></label>
+            <button id="btn-noise-zoom-in" class="btn" disabled>Zoom In</button>
+            <button id="btn-noise-zoom-out" class="btn" disabled>Zoom Out</button>
+            <button id="btn-noise-zoom-reset" class="btn" disabled>Full View</button>
+          </span>
         </div>
       </div>
 
       <div class="row" style="margin-top: 10px;">
         <button id="btn-noise-extract" class="btn primary" disabled>Capture Noise Profile from Selection</button>
-        <button id="btn-noise-save-prof" class="btn" disabled>Save Noise Profile to Active Room</button>
-        <button id="btn-noise-clear-prof" class="btn" disabled>Clear Noise Profile</button>
+        <button id="btn-noise-save-prof" class="btn tier-standard" disabled>Save Noise Profile to Active Room</button>
+        <button id="btn-noise-clear-prof" class="btn tier-standard" disabled>Clear Noise Profile</button>
         <span id="noise-profile-badge" class="mono" style="color: var(--muted);">No noise profile captured yet.</span>
       </div>
 
-      <div class="split-2" style="margin-top: 8px;">
-        <div class="viz-box">
+      <div class="split-2 tier-standard" style="margin-top: 12px;">
+        <div class="viz-box tier-pro">
           <div class="viz-head">
             <strong>Captured Noise Spectrum (Frequency Profile to Remove)</strong>
             <span id="noise-spec-meta" class="mono">—</span>
@@ -465,28 +1043,7 @@
         </div>
 
         <div class="viz-box">
-          <div class="viz-head"><strong>Noise Removal Settings &amp; Quick Audition</strong></div>
-          <div class="param-item" style="margin-bottom:8px;">
-            <div class="param-head">
-              <label>Noise Reduction Strength (α_n)</label>
-              <span id="noise-strength-val" class="mono">1.20</span>
-            </div>
-            <input id="noise-strength" type="range" min="0.2" max="3.0" step="0.05" value="1.2" />
-          </div>
-          <div class="param-item" style="margin-bottom:8px;">
-            <div class="param-head">
-              <label>Residual Floor (β_n — prevents hollow sound)</label>
-              <span id="noise-floor-val" class="mono">0.12</span>
-            </div>
-            <input id="noise-floor" type="range" min="0.05" max="0.50" step="0.01" value="0.12" />
-          </div>
-          <div class="param-item" style="margin-bottom:8px;">
-            <div class="param-head">
-              <label>Smoothing (γ_n)</label>
-              <span id="noise-smooth-val" class="mono">0.65</span>
-            </div>
-            <input id="noise-smooth" type="range" min="0.0" max="0.95" step="0.05" value="0.65" />
-          </div>
+          <div class="viz-head"><strong>Noise Removal Controllers &amp; Quick Audition</strong></div>
           <div class="param-item" style="margin-bottom:8px;">
             <div class="param-head">
               <label>Noise Removal Multiplication (Passes)</label>
@@ -494,75 +1051,139 @@
             </div>
             <input id="noise-passes" type="range" min="1" max="5" step="1" value="1" />
           </div>
+          <div class="param-item" style="margin-bottom:8px;">
+            <div class="param-head">
+              <label>Noise Reduction Strength (α_n)</label>
+              <span id="noise-strength-val" class="mono">1.20</span>
+            </div>
+            <input id="noise-strength" type="range" min="0.2" max="3.0" step="0.05" value="1.2" />
+          </div>
+          <div class="param-item tier-pro" style="margin-bottom:8px;">
+            <div class="param-head">
+              <label>Residual Floor (β_n — prevents hollow sound)</label>
+              <span id="noise-floor-val" class="mono">0.12</span>
+            </div>
+            <input id="noise-floor" type="range" min="0.05" max="0.50" step="0.01" value="0.12" />
+          </div>
+          <div class="param-item tier-pro" style="margin-bottom:8px;">
+            <div class="param-head">
+              <label>Smoothing (γ_n)</label>
+              <span id="noise-smooth-val" class="mono">0.65</span>
+            </div>
+            <input id="noise-smooth" type="range" min="0.0" max="0.95" step="0.05" value="0.65" />
+          </div>
           <div class="row" style="margin-bottom: 4px;">
             <button id="btn-noise-apply-test" class="btn primary" disabled>Test Noise Removal Now</button>
             <button id="btn-noise-play-orig" class="btn" disabled>Play Original</button>
             <button id="btn-noise-play-clean" class="btn" disabled>Play Denoised</button>
             <button id="btn-noise-stop" class="btn" disabled>Stop</button>
           </div>
-          <div id="noise-test-metrics" class="mono" style="font-size:11px; color: var(--muted);"></div>
+          <div id="noise-test-metrics" class="mono" style="font-size:11.5px; color: var(--muted);"></div>
         </div>
       </div>
 
-      <div class="row" style="margin-top: 12px; justify-content: flex-end;">
-        <button id="btn-noise-next" class="btn primary">Continue to Step 2: Calibrate Room →</button>
+      <div class="row" style="margin-top: 14px; justify-content: flex-end;">
+        <button id="btn-noise-next" class="btn primary lg">Continue to Step 2: Your Room &rarr;</button>
       </div>
     </section>
 
     <section id="panel-calibrate" class="panel">
-      <div class="subtabs">
-        <button class="active" data-step2="panel-calibrate">A) Room Sweep Calibration</button>
-        <button data-step2="panel-room">B) Room Geometry &amp; Materials (Model)</button>
-      </div>
-      <h2>2. Calibrate Room (Sweep Measurement)</h2>
-      <p style="margin: 0 0 10px; color: var(--muted);">
-        Measure your room once by playing a test sweep through your speaker and recording it with your microphone. Measured RT60 already includes air absorption.
-      </p>
-
-      <h3>Room Profile</h3>
-      <div class="row">
-        <label class="inline">Profile:
-          <select id="cal-profile-select"></select>
-        </label>
-        <input id="cal-profile-name" type="text" placeholder="Room profile name" style="width: 180px;" />
-        <button id="btn-prof-new" class="btn">New</button>
-        <button id="btn-prof-rename" class="btn">Rename</button>
-        <button id="btn-prof-delete" class="btn">Delete</button>
-        <button id="btn-prof-export" class="btn">Export JSON</button>
-        <label class="btn" style="cursor:pointer;">
-          Import JSON
-          <input id="inp-prof-import" type="file" accept=".json,application/json" style="display:none;" />
-        </label>
-      </div>
-      <div id="cal-profile-meta" class="mono" style="color: var(--muted);"></div>
-
-      <h3>Measure Room (Live Speaker + Microphone)</h3>
-      <div class="row">
-        <label class="inline">Mic: <select id="cal-input-dev"><option value="">Default Microphone</option></select></label>
-        <label class="inline">Speaker: <select id="cal-output-dev"><option value="">Default Speaker</option></select></label>
-        <button id="btn-cal-refresh-dev" class="btn">Refresh Devices</button>
-        <button id="btn-cal-live" class="btn primary">Play &amp; Record Sweep</button>
-      </div>
-
-      <h3>Or Import Recorded Sweep WAV (Offline / file:// Fallback)</h3>
-      <div class="row">
-        <button id="btn-cal-dl-sweep" class="btn">1. Download Test Sweep WAV</button>
-        <label class="inline">2. Load Recorded Sweep:
-          <input id="cal-wav-input" type="file" accept="audio/*" />
-        </label>
-        <button id="btn-cal-analyze-wav" class="btn primary" disabled>3. Analyze Sweep</button>
-      </div>
-
-      <details style="margin: 8px 0;">
-        <summary style="cursor:pointer; font-size:12px; color: var(--muted);">Sweep Settings (Default: 20 Hz – 20 kHz, 5 s)</summary>
-        <div class="row" style="margin-top: 8px;">
-          <label class="inline">Start (Hz): <input id="cal-fstart" type="number" value="20" min="10" max="500" step="10" style="width:72px;" /></label>
-          <label class="inline">End (Hz): <input id="cal-fend" type="number" value="20000" min="2000" max="24000" step="500" style="width:82px;" /></label>
-          <label class="inline">Sweep (s): <input id="cal-dur" type="number" value="5" min="1" max="15" step="0.5" style="width:62px;" /></label>
-          <label class="inline">Lead-in (s): <input id="cal-leadin" type="number" value="0.5" min="0.1" max="3" step="0.1" style="width:62px;" /></label>
-          <label class="inline">Tail (s): <input id="cal-tail" type="number" value="2.0" min="0.5" max="6" step="0.5" style="width:62px;" /></label>
+      <div class="panel-head">
+        <div>
+          <h2>2. Your Room &amp; Acoustic Calibration</h2>
+          <p>Pick a ready-made room that matches yours, place where you stand on the 3D ray-tracing map, or measure your room live with a speaker sweep.</p>
         </div>
-      </details>
+        <button class="stage-toggle-btn" data-stage-adv="panel-calibrate">Show Advanced Controllers</button>
+      </div>
+
+      <div class="subtabs">
+        <button class="active" data-step2="panel-calibrate">A) Quick Room &amp; Live Sweep</button>
+        <button data-step2="panel-room">B) 3D Ray Map, Person &amp; Mic Position</button>
+      </div>
+
+      <div class="easy-hero">
+        <div class="easy-hero-title">Pick a Room Like Yours — Or Measure Live</div>
+        <div class="easy-hero-sub">Tap a room preset to instantly set dimensions, wall materials, and acoustic rays, or jump into the Room Map to place yourself and your mic.</div>
+        <div class="easy-actions">
+          <button class="easy-btn" data-quick-room="bedroom">
+            <span class="eb-main">Small Bedroom</span>
+            <span class="eb-hint">3.6 × 3.2 m · Carpet &amp; curtains</span>
+          </button>
+          <button class="easy-btn" data-quick-room="office">
+            <span class="eb-main">Home Office</span>
+            <span class="eb-hint">4.5 × 3.8 m · Desk &amp; drywall</span>
+          </button>
+          <button class="easy-btn" data-quick-room="living">
+            <span class="eb-main">Living Room</span>
+            <span class="eb-hint">6.0 × 4.8 m · Wood floor &amp; sofa</span>
+          </button>
+          <button class="easy-btn" data-quick-room="bathroom">
+            <span class="eb-main">Tile / Echoey Room</span>
+            <span class="eb-hint">3.0 × 2.5 m · Hard reflective walls</span>
+          </button>
+          <button id="easy-cal-map" class="easy-btn primary">
+            <span class="eb-main">Place Person &amp; Mic on Map</span>
+            <span class="eb-hint">Drag P &amp; M and watch rays bounce</span>
+          </button>
+          <button id="easy-cal-live" class="easy-btn">
+            <span class="eb-main">Measure Live (Speaker Sweep)</span>
+            <span class="eb-hint">Play 5s sweep to measure real room</span>
+          </button>
+          <button class="easy-btn" data-tab-jump="panel-library">
+            <span class="eb-main">Browse Full Room Library</span>
+            <span class="eb-hint">10 rooms, materials &amp; demo sounds</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="tier-standard">
+        <h3>Room Profile</h3>
+        <div class="row">
+          <label class="inline">Profile:
+            <select id="cal-profile-select"></select>
+          </label>
+          <input id="cal-profile-name" type="text" placeholder="Room profile name" style="width: 180px;" />
+          <button id="btn-prof-new" class="btn">New</button>
+          <button id="btn-prof-rename" class="btn">Rename</button>
+          <button id="btn-prof-delete" class="btn">Delete</button>
+          <button id="btn-prof-export" class="btn tier-pro">Export JSON</button>
+          <label class="btn tier-pro" style="cursor:pointer;">
+            Import JSON
+            <input id="inp-prof-import" type="file" accept=".json,application/json" style="display:none;" />
+          </label>
+        </div>
+        <div id="cal-profile-meta" class="mono" style="color: var(--muted);"></div>
+
+        <h3>Measure Room (Live Speaker + Microphone)</h3>
+        <div class="row">
+          <label class="inline">Mic: <select id="cal-input-dev"><option value="">Default Microphone</option></select></label>
+          <label class="inline">Speaker: <select id="cal-output-dev"><option value="">Default Speaker</option></select></label>
+          <button id="btn-cal-refresh-dev" class="btn">Refresh Devices</button>
+          <button id="btn-cal-live" class="btn primary">Play &amp; Record Sweep</button>
+        </div>
+      </div>
+
+      <div class="tier-pro">
+        <h3>Or Import Recorded Sweep WAV (Offline / file:// Fallback)</h3>
+        <div class="row">
+          <button id="btn-cal-dl-sweep" class="btn">1. Download Test Sweep WAV</button>
+          <label class="inline">2. Load Recorded Sweep:
+            <input id="cal-wav-input" type="file" accept="audio/*" />
+          </label>
+          <button id="btn-cal-analyze-wav" class="btn primary" disabled>3. Analyze Sweep</button>
+        </div>
+
+        <details style="margin: 8px 0;">
+          <summary>Sweep Settings (Default: 20 Hz – 20 kHz, 5 s)</summary>
+          <div class="row" style="margin-top: 8px;">
+            <label class="inline">Start (Hz): <input id="cal-fstart" type="number" value="20" min="10" max="500" step="10" style="width:72px;" /></label>
+            <label class="inline">End (Hz): <input id="cal-fend" type="number" value="20000" min="2000" max="24000" step="500" style="width:82px;" /></label>
+            <label class="inline">Sweep (s): <input id="cal-dur" type="number" value="5" min="1" max="15" step="0.5" style="width:62px;" /></label>
+            <label class="inline">Lead-in (s): <input id="cal-leadin" type="number" value="0.5" min="0.1" max="3" step="0.1" style="width:62px;" /></label>
+            <label class="inline">Tail (s): <input id="cal-tail" type="number" value="2.0" min="0.5" max="6" step="0.5" style="width:62px;" /></label>
+          </div>
+        </details>
+      </div>
 
       <div class="progress-wrap">
         <progress id="cal-progress" value="0" max="100"></progress>
@@ -570,39 +1191,106 @@
       </div>
       <div id="cal-warnings"></div>
 
-      <h3>Measured RT60 per Octave Band</h3>
-      <div id="cal-results-wrap" class="mono" style="color: var(--muted);">No measurement in active profile yet.</div>
-      <div class="row" style="margin-top: 10px;">
-        <button id="btn-cal-save-profile" class="btn primary" disabled>Save Measurement to Active Profile</button>
-        <button id="btn-cal-next" class="btn">Continue to Step 3: Impulse &amp; Decay &rarr;</button>
-      </div>
-    </section>
-    <section id="panel-room" class="panel">
-      <div class="subtabs">
-        <button data-step2="panel-calibrate">A) Room Sweep Calibration</button>
-        <button class="active" data-step2="panel-room">B) Room Geometry &amp; Materials (Model)</button>
-      </div>
-      <h2>2B. Room Designer (Cross-Check &amp; Fallback RT60 Model)</h2>
-      <div class="notice">
-        Computes room volume <strong>V</strong> and surface area <strong>S</strong> strictly from box dimensions (default 5 × 4 × 3 m → V = 60 m³, S = 94 m²).
-        Air absorption (<span class="mono">m(f)</span>) is applied <strong>only</strong> to room-model RT60, never to measured RT60. Flagged empirical constants are noted in code for verification.
+      <div class="tier-standard">
+        <h3>Measured RT60 per Octave Band</h3>
+        <div id="cal-results-wrap" class="mono" style="color: var(--muted);">No measurement in active profile yet.</div>
       </div>
 
-      <div class="row">
+      <div class="row" style="margin-top: 14px; justify-content: space-between;">
+        <button id="btn-cal-save-profile" class="btn primary tier-standard" disabled>Save Measurement to Active Profile</button>
+        <button id="btn-cal-next" class="btn primary lg">Continue to Step 3: Echo Check &rarr;</button>
+      </div>
+    </section>
+
+    <section id="panel-room" class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>2B. Room Map &amp; 3D Ray Tracing (Person &amp; Mic)</h2>
+          <p>Drag the blue <strong>P</strong> (where you stand) and red <strong>M</strong> (your mic) inside the room to see sound rays bounce off walls until the echo fades out.</p>
+        </div>
+        <button class="stage-toggle-btn" data-stage-adv="panel-room">Show Advanced Controllers</button>
+      </div>
+
+      <div class="subtabs">
+        <button data-step2="panel-calibrate">A) Quick Room &amp; Live Sweep</button>
+        <button class="active" data-step2="panel-room">B) 3D Ray Map, Person &amp; Mic Position</button>
+      </div>
+
+      <div class="easy-hero">
+        <div class="easy-hero-title">Where Are You Standing &amp; Recording?</div>
+        <div class="easy-hero-sub">Pick how close you are to your mic, or drag <strong>P</strong> (Person) and <strong>M</strong> (Mic) right on the room map below.</div>
+        <div class="easy-actions">
+          <button id="easy-pos-close" class="easy-btn">
+            <span class="eb-main">Close Mic (0.6 m)</span>
+            <span class="eb-hint">Podcast or singing near mic</span>
+          </button>
+          <button id="easy-pos-desk" class="easy-btn">
+            <span class="eb-main">At a Desk (1.0 m)</span>
+            <span class="eb-hint">Laptop or call setup</span>
+          </button>
+          <button id="easy-pos-room" class="easy-btn">
+            <span class="eb-main">Across the Room (2.2 m)</span>
+            <span class="eb-hint">Phone or camera far away</span>
+          </button>
+          <button id="easy-room-save-next" class="easy-btn primary">
+            <span class="eb-main">Save Room &amp; Continue &rarr;</span>
+            <span class="eb-hint">Applies ray trace to Step 3</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="row tier-standard">
         <span id="room-active-profile-label" class="mono"></span>
         <button id="btn-room-save" class="btn primary">Save Room Model to Active Profile</button>
         <button id="btn-room-reset" class="btn">Reset Room Defaults</button>
+        <button class="btn" data-tab-jump="panel-library">Choose From Room Library</button>
       </div>
 
       <div class="split-2" style="margin-top: 10px;">
         <div>
+          <h3>Top-Down 2D Room &amp; Acoustic Ray Paths (Drag P = Person, M = Mic)</h3>
+          <canvas id="room-canvas" class="room-canvas" width="480" height="320"></canvas>
+          <div class="mono" style="color: var(--muted); margin-top: 6px;">
+            Blue <strong>P</strong> = Person standing · Red <strong>M</strong> = Mic recording · Green = Direct voice · Amber = Wall bounces · Cyan = Multi-bounce rays traced to decay time.
+          </div>
+
+          <div id="room-ray-summary" class="notice" style="margin-top:10px;"></div>
+          <div class="row tier-standard" style="margin-top:8px;">
+            <button id="btn-ray-apply-tl" class="btn">Apply Ray-Traced Early/Late Boundary to Step 4</button>
+          </div>
+          <div id="room-ray-reflections" class="tier-pro" style="margin-top:6px;"></div>
+
+          <div class="tier-pro">
+            <h3>Furniture Boxes (Adds Exposed Area &times; Absorption)</h3>
+            <div class="row">
+              <button id="btn-furn-add" class="btn">+ Add Furniture Box</button>
+              <button id="btn-furn-del" class="btn" disabled>Delete Selected Box</button>
+            </div>
+            <div id="furn-editor" class="notice" style="display:none;">
+              <div class="row">
+                <label class="inline">Label: <input id="furn-label" type="text" style="width:120px;" /></label>
+                <label class="inline">Material: <select id="furn-mat"></select></label>
+              </div>
+              <div class="row">
+                <label class="inline">x (m): <input id="furn-x" type="number" step="0.1" style="width:62px;" /></label>
+                <label class="inline">y (m): <input id="furn-y" type="number" step="0.1" style="width:62px;" /></label>
+                <label class="inline">w (m): <input id="furn-w" type="number" min="0.1" step="0.1" style="width:62px;" /></label>
+                <label class="inline">d (m): <input id="furn-d" type="number" min="0.1" step="0.1" style="width:62px;" /></label>
+                <label class="inline">h (m): <input id="furn-h" type="number" min="0.1" step="0.1" style="width:62px;" /></label>
+              </div>
+            </div>
+            <div id="furn-list" class="mono" style="color: var(--muted);">No furniture boxes added.</div>
+          </div>
+        </div>
+
+        <div class="tier-standard">
           <h3>Box Dimensions &amp; Environment</h3>
           <div class="row">
             <label class="inline">Width W (m): <input id="room-w" type="number" min="1" max="50" step="0.1" value="5" style="width:72px;" /></label>
             <label class="inline">Depth D (m): <input id="room-d" type="number" min="1" max="50" step="0.1" value="4" style="width:72px;" /></label>
             <label class="inline">Height H (m): <input id="room-h" type="number" min="1.5" max="20" step="0.1" value="3" style="width:72px;" /></label>
           </div>
-          <div class="row">
+          <div class="row tier-pro">
             <label class="inline">Humidity h (%):
               <input id="room-hum" type="range" min="10" max="95" step="1" value="50" />
               <span id="room-hum-val" class="mono">50%</span>
@@ -612,7 +1300,7 @@
               <span id="room-temp-val" class="mono">20.0 °C</span>
             </label>
           </div>
-          <div class="row">
+          <div class="row tier-pro">
             <label class="inline">Acoustic Model:
               <select id="room-formula">
                 <option value="raytrace" selected>3D Ray Tracing (Mic → Walls → Decay)</option>
@@ -626,10 +1314,7 @@
           </div>
           <div id="room-computed-metrics" class="mono notice"></div>
 
-          <h3>Where Are You Standing &amp; Recording? (Person &amp; Mic 3D Positions)</h3>
-          <div class="notice" style="margin-top:4px;">
-            State where the <strong>Person (Voice)</strong> is standing and where the <strong>Mic</strong> is recording (or drag the <strong>P</strong> and <strong>M</strong> markers directly on the room map). Rays are cast from the mic to each wall and traced bounce-by-bounce until the reverb decay time.
-          </div>
+          <h3>Person &amp; Mic 3D Coordinates</h3>
           <div class="row">
             <button id="btn-pos-close" class="btn">Close Mic (0.6 m)</button>
             <button id="btn-pos-desk" class="btn">Desk Setup (1.0 m)</button>
@@ -647,7 +1332,7 @@
             <label class="inline">Y (m): <input id="pos-mic-y" type="number" min="0.1" step="0.1" value="2.3" style="width:62px;" /></label>
             <label class="inline">Height Z (m): <input id="pos-mic-z" type="number" min="0.3" step="0.05" value="1.35" style="width:66px;" /></label>
           </div>
-          <div class="row">
+          <div class="row tier-pro">
             <label class="inline">Rays cast:
               <select id="ray-count">
                 <option value="180">180 rays (Fast)</option>
@@ -664,70 +1349,61 @@
           <h3>Surfaces (Floor, Ceiling, 4 Walls)</h3>
           <div id="room-surfaces-grid" class="param-grid"></div>
         </div>
-
-        <div>
-          <h3>Top-Down 2D Room &amp; Acoustic Ray Paths (Drag P = Person, M = Mic, or Boxes)</h3>
-          <canvas id="room-canvas" class="room-canvas" width="480" height="320"></canvas>
-          <div class="mono" style="color: var(--muted); margin-top: 4px;">
-            Blue <strong>P</strong> = Person standing • Red <strong>M</strong> = Mic recording • Green = Direct sound • Amber = 1st-order wall bounces • Fading cyan = Multi-bounce rays traced to decay time.
-          </div>
-
-          <div id="room-ray-summary" class="notice" style="margin-top:8px;"></div>
-          <div class="row" style="margin-top:6px;">
-            <button id="btn-ray-apply-tl" class="btn">Apply Ray-Traced Tl Boundary to Step 4</button>
-          </div>
-          <div id="room-ray-reflections" style="margin-top:6px;"></div>
-
-          <h3>Furniture Boxes (Adds Exposed Area × Absorption)</h3>
-          <div class="row">
-            <button id="btn-furn-add" class="btn">+ Add Furniture Box</button>
-            <button id="btn-furn-del" class="btn" disabled>Delete Selected Box</button>
-          </div>
-          <div id="furn-editor" class="notice" style="display:none;">
-            <div class="row">
-              <label class="inline">Label: <input id="furn-label" type="text" style="width:120px;" /></label>
-              <label class="inline">Material: <select id="furn-mat"></select></label>
-            </div>
-            <div class="row">
-              <label class="inline">x (m): <input id="furn-x" type="number" step="0.1" style="width:62px;" /></label>
-              <label class="inline">y (m): <input id="furn-y" type="number" step="0.1" style="width:62px;" /></label>
-              <label class="inline">w (m): <input id="furn-w" type="number" min="0.1" step="0.1" style="width:62px;" /></label>
-              <label class="inline">d (m): <input id="furn-d" type="number" min="0.1" step="0.1" style="width:62px;" /></label>
-              <label class="inline">h (m): <input id="furn-h" type="number" min="0.1" step="0.1" style="width:62px;" /></label>
-            </div>
-          </div>
-          <div id="furn-list" class="mono" style="color: var(--muted);">No furniture boxes added.</div>
-        </div>
       </div>
 
-      <h3>Predicted (Ray-Traced / Statistical) vs. Measured RT60 (Live Cross-Check)</h3>
-      <div id="room-warnings"></div>
-      <div id="room-agreement-banner"></div>
-      <div id="room-rt60-table"></div>
+      <div class="tier-pro">
+        <h3>Predicted (Ray-Traced / Statistical) vs. Measured RT60 (Live Cross-Check)</h3>
+        <div id="room-warnings"></div>
+        <div id="room-agreement-banner"></div>
+        <div id="room-rt60-table"></div>
 
-      <details style="margin-top: 14px;">
-        <summary style="cursor:pointer; font-weight:600;">Editable Material Absorption Table (Data-Only, α per Octave Band)</summary>
-        <div class="row" style="margin-top: 8px;">
-          <input id="mat-new-name" type="text" placeholder="New material name" style="width:180px;" />
-          <input id="mat-new-alpha" type="number" min="0.01" max="0.99" step="0.01" value="0.25" style="width:72px;" />
-          <button id="btn-mat-add" class="btn">Add Material (Uniform α)</button>
-          <button id="btn-mat-reset" class="btn">Reset Default Table</button>
-        </div>
-        <div id="mat-table-wrap"></div>
-      </details>
-      <div class="row" style="margin-top: 12px; justify-content: flex-end;">
-        <button id="btn-room-next" class="btn primary">Continue to Step 3: Impulse &amp; Decay Calibration →</button>
+        <details style="margin-top: 14px;">
+          <summary>Editable Material Absorption Table (Data-Only, α per Octave Band)</summary>
+          <div class="row" style="margin-top: 8px;">
+            <input id="mat-new-name" type="text" placeholder="New material name" style="width:180px;" />
+            <input id="mat-new-alpha" type="number" min="0.01" max="0.99" step="0.01" value="0.25" style="width:72px;" />
+            <button id="btn-mat-add" class="btn">Add Material (Uniform α)</button>
+            <button id="btn-mat-reset" class="btn">Reset Default Table</button>
+          </div>
+          <div id="mat-table-wrap"></div>
+        </details>
+      </div>
+
+      <div class="row" style="margin-top: 14px; justify-content: flex-end;">
+        <button id="btn-room-next" class="btn primary lg">Continue to Step 3: Echo Check &rarr;</button>
       </div>
     </section>
 
     <!-- STEP 3: Specific Sound Calibration (Single Impulse, Decay Proportion, Air Absorption, Reflections) -->
     <section id="panel-impulse" class="panel">
-      <h2>3. Specific Calibration — Impulse, Decay Proportion, Air Absorption &amp; Reflections</h2>
-      <p style="margin: 0 0 10px; color: var(--muted);">
-        Use targeted test sounds in separate sub-tabs to calibrate direct-to-late decay proportion, high-frequency air absorption, and early reflection boundaries.
-      </p>
+      <div class="panel-head">
+        <div>
+          <h2>3. Room Echo Check (Single Pop, Air &amp; Reflections)</h2>
+          <p>Play one short "pop" sound to measure how fast your room's echo fades — or use the demo check and tune decay proportion, air absorption, and early wall bounces.</p>
+        </div>
+        <button class="stage-toggle-btn" data-stage-adv="panel-impulse">Show Advanced Controllers</button>
+      </div>
 
-      <div class="subtabs" id="imp-subtabs">
+      <div class="easy-hero">
+        <div class="easy-hero-title">Check How Your Room Echoes (Optional)</div>
+        <div class="easy-hero-sub">Tap once to test with a short pop, try the instant demo test, or skip straight to cleaning your voice.</div>
+        <div class="easy-actions">
+          <button id="easy-imp-rec" class="easy-btn primary">
+            <span class="eb-main">1. Play &amp; Record Echo Pop</span>
+            <span class="eb-hint">Plays one quick pop through speaker</span>
+          </button>
+          <button id="easy-imp-demo" class="easy-btn">
+            <span class="eb-main">2. Try Demo Echo Check</span>
+            <span class="eb-hint">See direct, early &amp; late tail curve</span>
+          </button>
+          <button id="easy-imp-skip" class="easy-btn success">
+            <span class="eb-main">Skip to Step 4: Clean Audio &rarr;</span>
+            <span class="eb-hint">Uses your Step 2 room settings</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="subtabs tier-standard" id="imp-subtabs">
         <button class="active" data-imp-sub="imp-sub-decay">A) Single Impulse &amp; Decay Proportion</button>
         <button data-imp-sub="imp-sub-air">B) Air Absorption (HF Burst)</button>
         <button data-imp-sub="imp-sub-refl">C) Early Reflections &amp; Boundary</button>
@@ -735,15 +1411,17 @@
 
       <!-- Sub-tab A: Single Impulsive Sound & Decay Proportion -->
       <div id="imp-sub-decay" class="subpanel active">
-        <h3>Single Impulsive Sound Probe (2 ms Band-Limited Pop)</h3>
-        <div class="row">
-          <button id="btn-imp-play-rec" class="btn primary">Play &amp; Record Single Impulse</button>
-          <button id="btn-imp-dl" class="btn">Download Impulse WAV</button>
-          <label class="btn" style="cursor:pointer;">
-            Import Recorded Impulse / Clap WAV
-            <input id="imp-wav-input" type="file" accept="audio/*" style="display:none;" />
-          </label>
-          <button id="btn-imp-demo" class="btn">Test with Synthetic Room Impulse</button>
+        <div class="tier-standard">
+          <h3>Single Impulsive Sound Probe (2 ms Band-Limited Pop)</h3>
+          <div class="row">
+            <button id="btn-imp-play-rec" class="btn primary">Play &amp; Record Single Impulse</button>
+            <button id="btn-imp-dl" class="btn tier-pro">Download Impulse WAV</button>
+            <label class="btn" style="cursor:pointer;">
+              Import Recorded Impulse / Clap WAV
+              <input id="imp-wav-input" type="file" accept="audio/*" style="display:none;" />
+            </label>
+            <button id="btn-imp-demo" class="btn">Test with Synthetic Room Impulse</button>
+          </div>
         </div>
         <div class="progress-wrap">
           <progress id="imp-progress" value="0" max="100"></progress>
@@ -752,34 +1430,36 @@
 
         <div class="viz-box">
           <div class="viz-head">
-            <strong>Impulse Energy Decay Curve — Direct (Blue) | Early Reflections (Amber) | Late Tail (Red)</strong>
+            <strong>Echo Energy Decay — Direct Voice (Blue) | Early Bounces (Amber) | Late Echo Tail (Red)</strong>
             <span id="imp-decay-meta" class="mono">Run impulse probe to visualize</span>
           </div>
           <canvas id="canvas-imp-decay" class="preview-canvas" width="900" height="185"></canvas>
         </div>
 
-        <div id="imp-metrics-cards" class="metric-grid"></div>
+        <div id="imp-metrics-cards" class="metric-grid tier-standard"></div>
 
-        <h3>Calibrate Decay Proportion &amp; Early/Late Split</h3>
-        <div class="param-grid">
-          <div class="param-item">
-            <div class="param-head">
-              <label>Decay Proportion Scale (RT60 Multiplier)</label>
-              <span id="imp-decay-scale-val" class="mono">1.00×</span>
+        <div class="tier-standard">
+          <h3>Calibrate Decay Proportion &amp; Early/Late Split</h3>
+          <div class="param-grid">
+            <div class="param-item">
+              <div class="param-head">
+                <label>Decay Proportion Scale (RT60 Multiplier)</label>
+                <span id="imp-decay-scale-val" class="mono">1.00×</span>
+              </div>
+              <input id="imp-decay-scale" type="range" min="0.50" max="2.00" step="0.05" value="1.00" />
             </div>
-            <input id="imp-decay-scale" type="range" min="0.50" max="2.00" step="0.05" value="1.00" />
-          </div>
-          <div class="param-item">
-            <div class="param-head">
-              <label>Early / Late Boundary Tl (ms)</label>
-              <span id="imp-tl-ms-val" class="mono">50 ms</span>
+            <div class="param-item">
+              <div class="param-head">
+                <label>Early / Late Boundary Tl (ms)</label>
+                <span id="imp-tl-ms-val" class="mono">50 ms</span>
+              </div>
+              <input id="imp-tl-ms" type="range" min="15" max="150" step="5" value="50" />
             </div>
-            <input id="imp-tl-ms" type="range" min="15" max="150" step="5" value="50" />
           </div>
-        </div>
-        <div class="row">
-          <button id="btn-imp-apply-suggested" class="btn" disabled>Apply Measured Suggested Boundary</button>
-          <button id="btn-imp-save" class="btn primary">Save Impulse Calibration to Room Profile</button>
+          <div class="row">
+            <button id="btn-imp-apply-suggested" class="btn" disabled>Apply Measured Suggested Boundary</button>
+            <button id="btn-imp-save" class="btn primary">Save Impulse Calibration to Room Profile</button>
+          </div>
         </div>
       </div>
 
@@ -867,104 +1547,150 @@
         </div>
       </div>
 
-      <div class="row" style="margin-top: 12px; justify-content: flex-end;">
-        <button id="btn-imp-next" class="btn primary">Continue to Step 4: Process &amp; Visual Preview →</button>
+      <div class="row" style="margin-top: 14px; justify-content: flex-end;">
+        <button id="btn-imp-next" class="btn primary lg">Continue to Step 4: Clean Audio &rarr;</button>
       </div>
     </section>
 
     <section id="panel-process" class="panel">
-      <h2>4. Process Audio &amp; Visual Preview</h2>
-      <p style="margin: 0 0 10px; color: var(--muted);">
-        Load a recording, fine-tune your calibration and processing settings while watching the live visual preview of what will happen, then process locally in the Web Worker.
-      </p>
-
-      <h3>Step A — Load Recording</h3>
-      <div class="row">
-        <input id="proc-file-input" type="file" accept="audio/*" />
-        <button id="btn-proc-demo" class="btn">Load Demo Reverberant Clip</button>
-        <span id="proc-file-info" class="mono" style="color: var(--muted);">No file loaded.</span>
-      </div>
-
-      <h3>Step B — Calibration &amp; Processing Settings (Live Visual Preview Below)</h3>
-      <div class="row">
-        <label class="inline"><strong>Room Profile:</strong>
-          <select id="proc-profile-select"></select>
-        </label>
-        <label class="inline" style="font-weight: 600;">
-          <input id="proc-apply-denoise" type="checkbox" checked />
-          Apply Step 1 Noise Removal
-        </label>
-        <span id="proc-denoise-badge" class="badge none">No noise profile</span>
-        <button id="btn-proc-goto-cal" class="btn">Step 2: Calibrate</button>
-        <button id="btn-proc-goto-room" class="btn">Room Model</button>
-        <button id="btn-proc-blind" class="btn" disabled>Estimate Blind RT60</button>
-      </div>
-
-      <div class="row">
-        <span style="font-size: 13px; color: var(--muted);">Strength Preset:</span>
-        <button id="btn-preset-gentle" class="btn">Gentle</button>
-        <button id="btn-preset-balanced" class="btn">Balanced</button>
-        <button id="btn-preset-strong" class="btn">Strong</button>
-        <button id="btn-proc-reset" class="btn">Reset Defaults</button>
-      </div>
-
-      <div class="notice ok" style="margin: 6px 0 10px;">
-        <strong>Processing Order:</strong> 1) <strong>Noise Removal</strong> runs first over the recording (repeated by your Noise Multiplication count) &rarr; 2) <strong>Reverb Clarification / Late-Tail Reduction</strong> runs next (repeated by your Reverb Multiplication count).
-      </div>
-
-      <div class="param-grid">
-        <div class="param-item" title="Runs Step 1 noise removal multiple times before reverb reduction">
-          <div class="param-head">
-            <label>Stage 1: Noise Removal Multiplication (Passes)</label>
-            <span id="proc-noise-passes-val" class="mono">1×</span>
-          </div>
-          <input id="proc-noise-passes" type="range" min="1" max="5" step="1" value="1" />
+      <div class="panel-head">
+        <div>
+          <h2>4. Clean Your Voice &amp; Live Visual Preview</h2>
+          <p>Noise removal runs first, then room echo reduction runs next. Watch the live chart below to see how your audio will look before you press clean.</p>
         </div>
-        <div class="param-item" title="Runs late-reverb reduction multiple times after noise removal">
-          <div class="param-head">
-            <label>Stage 2: Reverb Reduction Multiplication (Passes)</label>
-            <span id="proc-reverb-passes-val" class="mono">1×</span>
-          </div>
-          <input id="proc-reverb-passes" type="range" min="1" max="5" step="1" value="1" />
+        <button class="stage-toggle-btn" data-stage-adv="panel-process">Show Advanced Controllers</button>
+      </div>
+
+      <div class="easy-hero">
+        <div class="easy-hero-title">Clean Your Audio in 3 Simple Steps</div>
+        <div class="easy-hero-sub">Load your voice, pick how strong you want the cleaning, and click <strong>Make My Voice Clear!</strong></div>
+        <div class="easy-actions" style="margin-bottom: 10px;">
+          <button id="easy-proc-load" class="easy-btn">
+            <span class="eb-main">1. Pick Audio File</span>
+            <span class="eb-hint">WAV, MP3, M4A, OGG</span>
+          </button>
+          <button id="easy-proc-demo" class="easy-btn">
+            <span class="eb-main">Try Echoey Demo Voice</span>
+            <span class="eb-hint">Instant test recording</span>
+          </button>
+          <button id="easy-proc-soft" class="easy-btn" data-easy-strength="soft">
+            <span class="eb-main">Soft Clean (1×)</span>
+            <span class="eb-hint">Natural, light touch</span>
+          </button>
+          <button id="easy-proc-balanced" class="easy-btn active-choice" data-easy-strength="balanced">
+            <span class="eb-main">Balanced Clean (1×)</span>
+            <span class="eb-hint">Recommended for most rooms</span>
+          </button>
+          <button id="easy-proc-deep" class="easy-btn" data-easy-strength="deep">
+            <span class="eb-main">Deep Clean (2× Passes)</span>
+            <span class="eb-hint">Double noise + echo passes</span>
+          </button>
         </div>
-        <div class="param-item" title="Scales the room RT60 decay model from Step 3 calibration">
-          <div class="param-head">
-            <label>Calibrated Decay Scale</label>
-            <span id="proc-cal-decay-val" class="mono">1.00×</span>
-          </div>
-          <input id="proc-cal-decay" type="range" min="0.50" max="2.00" step="0.05" value="1.00" />
-        </div>
-        <div class="param-item" title="Adjusts high-frequency air-absorption pull-down (4–8 kHz)">
-          <div class="param-head">
-            <label>Calibrated Air Absorption Scale</label>
-            <span id="proc-cal-air-val" class="mono">1.00×</span>
-          </div>
-          <input id="proc-cal-air" type="range" min="0.50" max="2.00" step="0.05" value="1.00" />
+        <div class="easy-actions">
+          <button id="easy-proc-run" class="easy-btn primary" disabled>
+            <span class="eb-main">Make My Voice Clear!</span>
+            <span class="eb-hint">Runs Noise Removal &rarr; Echo Reduction</span>
+          </button>
+          <button id="easy-proc-play" class="easy-btn" disabled>
+            <span class="eb-main">Play Clean Voice</span>
+            <span class="eb-hint">Listen right here</span>
+          </button>
+          <button id="easy-proc-compare" class="easy-btn success" disabled>
+            <span class="eb-main">Step 5: Compare &amp; Save &rarr;</span>
+            <span class="eb-hint">Listen Before/After &amp; Download WAV</span>
+          </button>
         </div>
       </div>
 
-      <div id="proc-primary-controls" class="param-grid"></div>
+      <div class="tier-standard">
+        <h3>Step A — Load Recording</h3>
+        <div class="row">
+          <input id="proc-file-input" type="file" accept="audio/*" />
+          <button id="btn-proc-demo" class="btn">Load Demo Reverberant Clip</button>
+          <span id="proc-file-info" class="mono" style="color: var(--muted);">No file loaded.</span>
+        </div>
 
-      <!-- LIVE VISUAL PREVIEW: Shows exactly what is going to happen as user changes settings -->
-      <div class="viz-box" style="margin: 10px 0;">
+        <h3>Step B — Room Profile, Multiplication &amp; Calibration Controllers</h3>
+        <div class="row">
+          <label class="inline"><strong>Room Profile:</strong>
+            <select id="proc-profile-select"></select>
+          </label>
+          <label class="inline" style="font-weight: 600;">
+            <input id="proc-apply-denoise" type="checkbox" checked />
+            Apply Step 1 Noise Removal
+          </label>
+          <span id="proc-denoise-badge" class="badge none">No noise profile</span>
+          <button id="btn-proc-goto-cal" class="btn">Step 2: Room</button>
+          <button id="btn-proc-goto-room" class="btn">Ray Map</button>
+          <button id="btn-proc-blind" class="btn tier-pro" disabled>Estimate Blind RT60</button>
+        </div>
+
+        <div class="row">
+          <span style="font-size: 13px; color: var(--muted);">Strength Preset:</span>
+          <button id="btn-preset-gentle" class="btn">Gentle</button>
+          <button id="btn-preset-balanced" class="btn">Balanced</button>
+          <button id="btn-preset-strong" class="btn">Strong</button>
+          <button id="btn-proc-reset" class="btn">Reset Defaults</button>
+        </div>
+
+        <div class="notice ok" style="margin: 6px 0 10px;">
+          <strong>Processing Order:</strong> 1) <strong>Noise Removal</strong> runs first over the recording (repeated by your Noise Multiplication count) &rarr; 2) <strong>Reverb Clarification / Late-Tail Reduction</strong> runs next (repeated by your Reverb Multiplication count).
+        </div>
+
+        <div class="param-grid">
+          <div class="param-item" title="Runs Step 1 noise removal multiple times before reverb reduction">
+            <div class="param-head">
+              <label>Stage 1: Noise Removal Multiplication (Passes)</label>
+              <span id="proc-noise-passes-val" class="mono">1×</span>
+            </div>
+            <input id="proc-noise-passes" type="range" min="1" max="5" step="1" value="1" />
+          </div>
+          <div class="param-item" title="Runs late-reverb reduction multiple times after noise removal">
+            <div class="param-head">
+              <label>Stage 2: Reverb Reduction Multiplication (Passes)</label>
+              <span id="proc-reverb-passes-val" class="mono">1×</span>
+            </div>
+            <input id="proc-reverb-passes" type="range" min="1" max="5" step="1" value="1" />
+          </div>
+          <div class="param-item tier-pro" title="Scales the room RT60 decay model from Step 3 calibration">
+            <div class="param-head">
+              <label>Calibrated Decay Scale</label>
+              <span id="proc-cal-decay-val" class="mono">1.00×</span>
+            </div>
+            <input id="proc-cal-decay" type="range" min="0.50" max="2.00" step="0.05" value="1.00" />
+          </div>
+          <div class="param-item tier-pro" title="Adjusts high-frequency air-absorption pull-down (4–8 kHz)">
+            <div class="param-head">
+              <label>Calibrated Air Absorption Scale</label>
+              <span id="proc-cal-air-val" class="mono">1.00×</span>
+            </div>
+            <input id="proc-cal-air" type="range" min="0.50" max="2.00" step="0.05" value="1.00" />
+          </div>
+        </div>
+
+        <div id="proc-primary-controls" class="param-grid"></div>
+      </div>
+
+      <!-- LIVE VISUAL PREVIEW: Always visible so every user sees what will happen -->
+      <div class="viz-box" style="margin: 12px 0;">
         <div class="viz-head">
           <strong>Live Visual Preview — What Will Happen to Your Audio</strong>
-          <span id="proc-preview-summary" class="mono">Adjust any slider to preview decay &amp; band attenuation</span>
+          <span id="proc-preview-summary" class="mono">Adjust any preset or controller to preview echo reduction</span>
         </div>
         <div class="preview-grid">
           <div>
-            <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">Predicted Decay Envelope (Before Dashed vs. After Solid Green)</div>
+            <div style="font-size:12px; color:var(--muted); margin-bottom:4px;">Predicted Echo Decay (Before Dashed vs. After Solid Green)</div>
             <canvas id="canvas-prev-decay" class="preview-canvas" width="440" height="190"></canvas>
           </div>
           <div>
-            <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">Octave-Band Effective RT60 &amp; Expected Tail Reduction (dB)</div>
+            <div style="font-size:12px; color:var(--muted); margin-bottom:4px;">Expected Echo Reduction Across Low to High Frequencies (dB)</div>
             <canvas id="canvas-prev-bands" class="preview-canvas" width="440" height="190"></canvas>
           </div>
         </div>
       </div>
 
-      <details style="margin: 10px 0;">
-        <summary style="cursor:pointer; font-weight:600; font-size: 13px;">Advanced Algorithm &amp; Plugin Controls</summary>
+      <details class="tier-pro" style="margin: 10px 0;">
+        <summary>Advanced Algorithm &amp; Plugin Controllers</summary>
         <div class="row" style="margin-top: 8px;">
           <label class="inline">Suppressor plugin:
             <select id="proc-suppressor-select"></select>
@@ -973,18 +1699,21 @@
         <div id="proc-schema-controls" class="param-grid"></div>
       </details>
 
-      <h3>Step C — Run Processing &amp; Audition</h3>
-      <div class="row">
-        <button id="btn-proc-run" class="btn primary" disabled>Run Noise Removal + Late-Reverb Reduction</button>
-        <button id="btn-proc-cancel" class="btn" disabled>Cancel</button>
+      <div class="tier-standard">
+        <h3>Step C — Run Processing &amp; Audition</h3>
+        <div class="row">
+          <button id="btn-proc-run" class="btn primary lg" disabled>Run Noise Removal + Late-Reverb Reduction</button>
+          <button id="btn-proc-cancel" class="btn" disabled>Cancel</button>
+        </div>
       </div>
+
       <div class="progress-wrap">
         <progress id="proc-progress" value="0" max="100"></progress>
         <span id="proc-status" class="mono">Load an audio file or demo clip to begin.</span>
       </div>
       <div id="proc-warnings"></div>
 
-      <div class="row">
+      <div class="row tier-standard">
         <button id="btn-proc-play-orig" class="btn" disabled>Play Original</button>
         <button id="btn-proc-play-out" class="btn" disabled>Play Processed</button>
         <button id="btn-proc-ab" class="btn" disabled>Start A/B (Original)</button>
@@ -994,69 +1723,103 @@
         </label>
         <button id="btn-proc-stop" class="btn" disabled>Stop</button>
       </div>
-      <div class="row">
+      <div class="row tier-standard">
         <button id="btn-proc-wav16" class="btn" disabled>Download WAV (16-bit)</button>
-        <button id="btn-proc-wav32" class="btn" disabled>Download WAV (32-bit float)</button>
-        <button id="btn-proc-open-compare" class="btn primary" disabled>Continue to Step 5: Compare &amp; Export →</button>
+        <button id="btn-proc-wav32" class="btn tier-pro" disabled>Download WAV (32-bit float)</button>
+        <button id="btn-proc-open-compare" class="btn primary" disabled>Continue to Step 5: Compare &amp; Export &rarr;</button>
       </div>
       <div id="proc-metrics" class="mono" style="margin-top: 8px; color: var(--muted);"></div>
 
-      <h3>RT60 Used per Octave Band (Source Priority)</h3>
-      <div class="row">
-        <label class="inline">Priority:
-          <select id="proc-priority-select">
-            <option value="measured,room-model,blind" selected>1. Measured → 2. Room Model → 3. Blind</option>
-            <option value="measured,blind,room-model">1. Measured → 2. Blind → 3. Room Model</option>
-            <option value="room-model,measured,blind">1. Room Model → 2. Measured → 3. Blind</option>
-          </select>
-        </label>
-        <label class="inline" style="font-weight:600;">
-          <input id="proc-manual-override" type="checkbox" />
-          Manual Override
-        </label>
-      </div>
-      <div id="proc-priority-warnings"></div>
-      <div id="proc-priority-table"></div>
-
-      <details id="proc-manual-details" style="margin: 8px 0;">
-        <summary style="cursor:pointer; font-size: 13px; color: var(--muted);">Manual RT60 Sliders per Band (Default 0.60 s)</summary>
-        <div class="row" style="margin-top:8px;">
-          <label class="inline">Set all bands (s):
-            <input id="proc-rt60-all" type="range" min="0.1" max="3.0" step="0.05" value="0.6" />
-            <span id="proc-rt60-all-val" class="mono">0.60 s</span>
+      <div class="tier-pro">
+        <h3>RT60 Used per Octave Band (Source Priority)</h3>
+        <div class="row">
+          <label class="inline">Priority:
+            <select id="proc-priority-select">
+              <option value="measured,room-model,blind" selected>1. Measured → 2. Room Model → 3. Blind</option>
+              <option value="measured,blind,room-model">1. Measured → 2. Blind → 3. Room Model</option>
+              <option value="room-model,measured,blind">1. Room Model → 2. Measured → 3. Blind</option>
+            </select>
           </label>
-          <button id="btn-rt60-reset" class="btn">Reset Bands (0.60 s)</button>
+          <label class="inline" style="font-weight:600;">
+            <input id="proc-manual-override" type="checkbox" />
+            Manual Override
+          </label>
         </div>
-        <div id="proc-rt60-bands" class="band-grid"></div>
-      </details>
+        <div id="proc-priority-warnings"></div>
+        <div id="proc-priority-table"></div>
+
+        <details id="proc-manual-details" style="margin: 8px 0;">
+          <summary>Manual RT60 Sliders per Band (Default 0.60 s)</summary>
+          <div class="row" style="margin-top:8px;">
+            <label class="inline">Set all bands (s):
+              <input id="proc-rt60-all" type="range" min="0.1" max="3.0" step="0.05" value="0.6" />
+              <span id="proc-rt60-all-val" class="mono">0.60 s</span>
+            </label>
+            <button id="btn-rt60-reset" class="btn">Reset Bands (0.60 s)</button>
+          </div>
+          <div id="proc-rt60-bands" class="band-grid"></div>
+        </details>
+      </div>
     </section>
 
     <!-- Stage 5: Compare & Export -->
     <section id="panel-compare" class="panel">
-      <h2>5. Compare Before / After &amp; Export WAV</h2>
-      <p style="margin: 0 0 10px; color: var(--muted);">
-        Inspect before/after waveforms and spectrograms, audition with RMS level-matched A/B switching, review diagnostic indicators, and export a normalized WAV locally.
-      </p>
+      <div class="panel-head">
+        <div>
+          <h2>5. Listen Before / After &amp; Save Audio</h2>
+          <p>Switch back and forth between the original and cleaned voice at matched loudness, inspect waveforms &amp; spectrograms, and save your clean WAV file.</p>
+        </div>
+        <button class="stage-toggle-btn" data-stage-adv="panel-compare">Show Advanced Controllers</button>
+      </div>
 
       <div id="cmp-empty-notice" class="notice info">
-        No processed recording loaded yet. Load an audio file or demo clip and run processing in <strong>4. Process &amp; Preview</strong> first.
-        <div class="row" style="margin-top: 6px; margin-bottom: 0;">
-          <button id="btn-cmp-go-process" class="btn primary">Go to 4. Process &amp; Preview</button>
+        No cleaned recording yet. Load an audio file or demo clip and click <strong>Make My Voice Clear!</strong> in Step 4 first.
+        <div class="row" style="margin-top: 8px; margin-bottom: 0;">
+          <button id="btn-cmp-go-process" class="btn primary">Go to Step 4: Clean Audio</button>
         </div>
       </div>
 
       <div id="cmp-content" style="display: none;">
-        <h3>A/B Listening (Level-Matched)</h3>
-        <div class="row">
-          <button id="btn-cmp-play-orig" class="btn">Play Original (Mono)</button>
-          <button id="btn-cmp-play-proc" class="btn">Play Processed</button>
-          <button id="btn-cmp-ab" class="btn primary">Start A/B (Original)</button>
-          <label class="inline">
-            <input id="cmp-level-match" type="checkbox" checked />
-            RMS Level-Match A/B
-          </label>
-          <button id="btn-cmp-stop" class="btn">Stop</button>
-          <span id="cmp-ab-gain-note" class="mono" style="color: var(--muted);"></span>
+        <div class="easy-hero">
+          <div class="easy-hero-title">Compare Your Voice &amp; Download</div>
+          <div class="easy-hero-sub">Listen to Before and After, flip between them seamlessly, and download your clean WAV file.</div>
+          <div class="easy-actions">
+            <button id="easy-cmp-orig" class="easy-btn">
+              <span class="eb-main">Play Before (Original)</span>
+              <span class="eb-hint">Hear noisy / echoey audio</span>
+            </button>
+            <button id="easy-cmp-clean" class="easy-btn primary">
+              <span class="eb-main">Play After (Cleaned)</span>
+              <span class="eb-hint">Hear your cleared voice</span>
+            </button>
+            <button id="easy-cmp-ab" class="easy-btn">
+              <span class="eb-main">Flip Before / After</span>
+              <span class="eb-hint">Instant loudness-matched switch</span>
+            </button>
+            <button id="easy-cmp-stop" class="easy-btn">
+              <span class="eb-main">Stop Playback</span>
+              <span class="eb-hint">Silence audio</span>
+            </button>
+            <button id="easy-cmp-save" class="easy-btn success">
+              <span class="eb-main">Download Clean WAV</span>
+              <span class="eb-hint">16-bit normalized studio WAV</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="tier-standard">
+          <h3>A/B Listening (Level-Matched)</h3>
+          <div class="row">
+            <button id="btn-cmp-play-orig" class="btn">Play Original (Mono)</button>
+            <button id="btn-cmp-play-proc" class="btn">Play Processed</button>
+            <button id="btn-cmp-ab" class="btn primary">Start A/B (Original)</button>
+            <label class="inline">
+              <input id="cmp-level-match" type="checkbox" checked />
+              RMS Level-Match A/B
+            </label>
+            <button id="btn-cmp-stop" class="btn">Stop</button>
+            <span id="cmp-ab-gain-note" class="mono" style="color: var(--muted);"></span>
+          </div>
         </div>
 
         <h3>Waveforms (Before vs. After — Shared Amplitude Scale)</h3>
@@ -1070,97 +1833,127 @@
           </div>
           <div class="viz-box">
             <div class="viz-head">
-              <strong>Processed (After Late-Reverb Reduction)</strong>
+              <strong>Processed (After Noise &amp; Late-Reverb Reduction)</strong>
               <span id="cmp-wave-after-meta" class="mono"></span>
             </div>
             <canvas id="canvas-wave-after" class="viz-wave" width="900" height="120"></canvas>
           </div>
         </div>
 
-        <h3>Spectrograms (Before vs. After — Computed in Web Worker)</h3>
-        <div class="row">
-          <label class="inline">
-            Freq Scale:
-            <select id="cmp-spec-scale">
-              <option value="log" selected>Logarithmic (60 Hz – 12 kHz)</option>
-              <option value="linear">Linear (0 Hz – Nyquist)</option>
-            </select>
-          </label>
-          <label class="inline">
-            Dynamic Range:
-            <select id="cmp-spec-range">
-              <option value="70">70 dB (-70 to 0 dBFS)</option>
-              <option value="90" selected>90 dB (-90 to 0 dBFS)</option>
-              <option value="110">110 dB (-110 to 0 dBFS)</option>
-            </select>
-          </label>
-          <button id="btn-cmp-recompute" class="btn">Recompute Spectrograms</button>
-        </div>
-        <div class="progress-wrap">
-          <progress id="cmp-progress" value="0" max="100"></progress>
-          <span id="cmp-status" class="mono">Idle</span>
-        </div>
-        <div class="viz-stack">
-          <div class="viz-box">
-            <div class="viz-head">
-              <strong>Original Spectrogram (Before)</strong>
-              <span id="cmp-spec-before-meta" class="mono"></span>
-            </div>
-            <canvas id="canvas-spec-before" class="viz-spec" width="900" height="175"></canvas>
+        <div class="tier-standard">
+          <h3>Spectrograms (Before vs. After — Computed in Web Worker)</h3>
+          <div class="row">
+            <label class="inline">
+              Freq Scale:
+              <select id="cmp-spec-scale">
+                <option value="log" selected>Logarithmic (60 Hz – 12 kHz)</option>
+                <option value="linear">Linear (0 Hz – Nyquist)</option>
+              </select>
+            </label>
+            <label class="inline">
+              Dynamic Range:
+              <select id="cmp-spec-range">
+                <option value="70">70 dB (-70 to 0 dBFS)</option>
+                <option value="90" selected>90 dB (-90 to 0 dBFS)</option>
+                <option value="110">110 dB (-110 to 0 dBFS)</option>
+              </select>
+            </label>
+            <button id="btn-cmp-recompute" class="btn">Recompute Spectrograms</button>
           </div>
-          <div class="viz-box">
-            <div class="viz-head">
-              <strong>Processed Spectrogram (After Late-Reverb Reduction)</strong>
-              <span id="cmp-spec-after-meta" class="mono"></span>
+          <div class="progress-wrap">
+            <progress id="cmp-progress" value="0" max="100"></progress>
+            <span id="cmp-status" class="mono">Idle</span>
+          </div>
+          <div class="viz-stack">
+            <div class="viz-box">
+              <div class="viz-head">
+                <strong>Original Spectrogram (Before)</strong>
+                <span id="cmp-spec-before-meta" class="mono"></span>
+              </div>
+              <canvas id="canvas-spec-before" class="viz-spec" width="900" height="175"></canvas>
             </div>
-            <canvas id="canvas-spec-after" class="viz-spec" width="900" height="175"></canvas>
+            <div class="viz-box">
+              <div class="viz-head">
+                <strong>Processed Spectrogram (After Late-Reverb Reduction)</strong>
+                <span id="cmp-spec-after-meta" class="mono"></span>
+              </div>
+              <canvas id="canvas-spec-after" class="viz-spec" width="900" height="175"></canvas>
+            </div>
+          </div>
+          <div class="colorbar-row">
+            <span id="cmp-cb-min" class="mono">-90 dB</span>
+            <canvas id="canvas-cmp-colorbar" class="viz-colorbar" width="180" height="12"></canvas>
+            <span id="cmp-cb-max" class="mono">0 dB</span>
+            <span>Magnitude scale (Hann coherent-gain normalized)</span>
           </div>
         </div>
-        <div class="colorbar-row">
-          <span id="cmp-cb-min" class="mono">-90 dB</span>
-          <canvas id="canvas-cmp-colorbar" class="viz-colorbar" width="180" height="12"></canvas>
-          <span id="cmp-cb-max" class="mono">0 dB</span>
-          <span>Magnitude scale (Hann coherent-gain normalized)</span>
+
+        <div class="tier-pro">
+          <h3>Quality Readout (Indicators Only — Not Proof)</h3>
+          <div class="notice warn">
+            <strong>Honest diagnostic note:</strong> Kurtosis and blind RT60 changes are rough mathematical indicators only, not proof of perceptual quality or artifact-free audio. Always judge final quality by listening with level-matched A/B above.
+          </div>
+          <div id="cmp-metric-cards" class="metric-grid"></div>
+
+          <div class="row">
+            <button id="btn-cmp-blind" class="btn">Compute Before / After Blind RT60 (Worker)</button>
+            <span id="cmp-blind-status" class="mono" style="color: var(--muted);">Optional per-band decay check (clamped 0.1–3.0 s)</span>
+          </div>
+          <div id="cmp-blind-table-wrap"></div>
         </div>
 
-        <h3>Quality Readout (Indicators Only — Not Proof)</h3>
-        <div class="notice warn">
-          <strong>Honest diagnostic note:</strong> Kurtosis and blind RT60 changes are rough mathematical indicators only, not proof of perceptual quality or artifact-free audio. Always judge final quality by listening with level-matched A/B above.
+        <div class="tier-standard">
+          <h3>Normalized WAV Export (100% Local)</h3>
+          <div class="row">
+            <label class="inline">
+              <input id="cmp-export-norm" type="checkbox" checked />
+              Peak-normalize before export
+            </label>
+            <label class="inline">
+              Target Peak:
+              <select id="cmp-export-peak">
+                <option value="0.98" selected>-0.18 dBFS (0.98)</option>
+                <option value="0.8913">-1.0 dBFS (0.891)</option>
+                <option value="0.7079">-3.0 dBFS (0.708)</option>
+              </select>
+            </label>
+            <label class="inline">
+              Base Filename:
+              <input id="cmp-export-name" type="text" style="width: 220px;" value="output_dereverb" />
+            </label>
+          </div>
+          <div class="row">
+            <button id="btn-cmp-wav16" class="btn primary">Download Processed WAV (16-bit PCM)</button>
+            <button id="btn-cmp-wav32" class="btn tier-pro">Download Processed WAV (32-bit Float)</button>
+            <button id="btn-cmp-orig-wav16" class="btn tier-pro">Download Original Mono WAV (16-bit)</button>
+          </div>
         </div>
-        <div id="cmp-metric-cards" class="metric-grid"></div>
-
-        <div class="row">
-          <button id="btn-cmp-blind" class="btn">Compute Before / After Blind RT60 (Worker)</button>
-          <span id="cmp-blind-status" class="mono" style="color: var(--muted);">Optional per-band decay check (clamped 0.1–3.0 s)</span>
-        </div>
-        <div id="cmp-blind-table-wrap"></div>
-
-        <h3>Normalized WAV Export (100% Local)</h3>
-        <div class="row">
-          <label class="inline">
-            <input id="cmp-export-norm" type="checkbox" checked />
-            Peak-normalize before export
-          </label>
-          <label class="inline">
-            Target Peak:
-            <select id="cmp-export-peak">
-              <option value="0.98" selected>-0.18 dBFS (0.98)</option>
-              <option value="0.8913">-1.0 dBFS (0.891)</option>
-              <option value="0.7079">-3.0 dBFS (0.708)</option>
-            </select>
-          </label>
-          <label class="inline">
-            Base Filename:
-            <input id="cmp-export-name" type="text" style="width: 220px;" value="output_dereverb" />
-          </label>
-        </div>
-        <div class="row">
-          <button id="btn-cmp-wav16" class="btn primary">Download Processed WAV (16-bit PCM)</button>
-          <button id="btn-cmp-wav32" class="btn">Download Processed WAV (32-bit Float)</button>
-          <button id="btn-cmp-orig-wav16" class="btn">Download Original Mono WAV (16-bit)</button>
-        </div>
-        <div id="cmp-export-status" class="mono" style="margin-top: 6px; color: var(--muted);">Ready to export.</div>
+        <div id="cmp-export-status" class="mono" style="margin-top: 8px; color: var(--muted);">Ready to export.</div>
       </div>
+    </section>
+
+    <!-- Acoustic Library Panel (Rooms, Saved Profiles, Built-in Demo & Test Sounds, Materials) -->
+    <section id="panel-library" class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Acoustic Studio Library</h2>
+          <p>Browse ready-made room presets, your saved room profiles, built-in demo &amp; calibration test sounds, and surface absorption materials — everything runs 100% locally.</p>
+        </div>
+        <button class="btn primary" data-tab-jump="panel-room">Open 3D Room Map &rarr;</button>
+      </div>
+
+      <div class="lib-toolbar">
+        <div class="subtabs" id="lib-subtabs" style="margin: 0;">
+          <button class="active" data-lib-tab="rooms">Room Presets (10)</button>
+          <button data-lib-tab="profiles">Saved Profiles</button>
+          <button data-lib-tab="sounds">Demo &amp; Test Sounds (6)</button>
+          <button data-lib-tab="materials">Surface Materials</button>
+        </div>
+        <input id="lib-search" class="lib-search" type="text" placeholder="Search rooms, sounds, or materials..." />
+      </div>
+
+      <div id="lib-status" class="notice ok" style="display:none;"></div>
+      <div id="lib-content"></div>
     </section>
 
     <section id="panel-settings" class="panel">
@@ -5389,14 +6182,46 @@
         return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       }
 
-      // Tabs
+      // Unified panel navigation (Top Nav, Settings button, Journey Rail, Step 2 sub-tabs, Library jumps)
+      function activatePanel(targetId) {
+        const panel = document.getElementById(targetId);
+        if (!panel || !panel.classList.contains('panel')) return;
+        document.querySelectorAll('main > section.panel').forEach((p) => p.classList.toggle('active', p.id === targetId));
+        const navMatch = targetId === 'panel-room' ? 'panel-calibrate' : targetId;
+        document.querySelectorAll('nav.tabs button').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-tab') === navMatch);
+        });
+        const settingsBtn = document.getElementById('btn-nav-settings');
+        if (settingsBtn) settingsBtn.classList.toggle('primary', targetId === 'panel-settings');
+        document.querySelectorAll('#journey-rail .journey-step').forEach((jb) => {
+          jb.classList.toggle('active', jb.getAttribute('data-journey') === navMatch);
+        });
+        core.store.setState({ activeTab: targetId });
+        if (targetId === 'panel-room' && typeof updateRoomPredictionAndDraw === 'function') {
+          updateRoomPredictionAndDraw();
+        }
+        if (targetId === 'panel-library' && typeof renderLibraryView === 'function') {
+          renderLibraryView();
+        }
+      }
+
       document.querySelectorAll('nav.tabs button').forEach((btn) => {
         btn.addEventListener('click', () => {
           if (btn.disabled) return;
-          const targetId = btn.getAttribute('data-tab');
-          document.querySelectorAll('nav.tabs button').forEach((b) => b.classList.toggle('active', b === btn));
-          document.querySelectorAll('main > section.panel').forEach((p) => p.classList.toggle('active', p.id === targetId));
-          core.store.setState({ activeTab: targetId });
+          activatePanel(btn.getAttribute('data-tab'));
+        });
+      });
+
+      document.querySelectorAll('[data-tab-jump]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (btn.disabled) return;
+          activatePanel(btn.getAttribute('data-tab-jump'));
+        });
+      });
+
+      document.querySelectorAll('#journey-rail .journey-step').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activatePanel(btn.getAttribute('data-journey'));
         });
       });
 
@@ -7494,10 +8319,7 @@
       let cmpComputeSeq = 0;
 
       function switchToTab(panelId) {
-        const targetBtn =
-          document.querySelector('nav.tabs button[data-tab="' + panelId + '"]') ||
-          document.querySelector('[data-step2="' + panelId + '"]');
-        if (targetBtn && !targetBtn.disabled) targetBtn.click();
+        activatePanel(panelId);
       }
 
       btnCmpGoProcess.addEventListener('click', () => switchToTab('panel-process'));
@@ -8148,13 +8970,7 @@
       /* ---- Step 2 Sub-Tab Switcher (Sweep Calibration <-> Room Model) ---- */
       document.querySelectorAll('[data-step2]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const targetId = btn.getAttribute('data-step2');
-          document.querySelectorAll('main > section.panel').forEach((p) => p.classList.toggle('active', p.id === targetId));
-          document.querySelectorAll('nav.tabs button').forEach((b) => {
-            b.classList.toggle('active', b.getAttribute('data-tab') === 'panel-calibrate');
-          });
-          core.store.setState({ activeTab: targetId });
-          if (targetId === 'panel-room') updateRoomPredictionAndDraw();
+          activatePanel(btn.getAttribute('data-step2'));
         });
       });
 
@@ -9497,7 +10313,799 @@
         }
       });
 
-      // Initialize Step 1, Step 3, and Step 4 visual previews on startup
+      /* =========================================================================
+       * STUDIO VISUAL UX: Control Level (Easy / Standard / Pro), Per-Stage
+       * Advanced Controllers Toggles, Dark Studio Theme, Easy Hero Quick Actions,
+       * Journey Rail Sync, and 4-Category Interactive Acoustic Library
+       * ========================================================================= */
+      const MODE_CAPTIONS = {
+        easy: 'Simple 1-2-3 steps — zero jargon. Use "Show Advanced Controllers" on any step anytime.',
+        standard: 'Everyday studio controls: presets, room map, multiplication passes & waveforms.',
+        pro: 'Pro Studio: every acoustic, ray-tracing, impulse, air-absorption & DSP controller unlocked.'
+      };
+
+      const modeSwitcher = document.getElementById('mode-switcher');
+      const modeCaption = document.getElementById('mode-caption');
+      const btnThemeToggle = document.getElementById('btn-theme-toggle');
+
+      function updateStageToggleButtons() {
+        const mode = document.body.getAttribute('data-mode') || 'easy';
+        document.querySelectorAll('[data-stage-adv]').forEach((btn) => {
+          const pid = btn.getAttribute('data-stage-adv');
+          const panel = document.getElementById(pid);
+          if (!panel) return;
+          if (mode === 'pro') {
+            btn.classList.add('open');
+            btn.textContent = 'All Controllers Open (Pro)';
+          } else {
+            const isOpen = panel.classList.contains('show-advanced');
+            btn.classList.toggle('open', isOpen);
+            btn.textContent = isOpen ? 'Hide Advanced Controllers' : 'Show Advanced Controllers';
+          }
+        });
+      }
+
+      function setControlMode(mode) {
+        const valid = (mode === 'standard' || mode === 'pro') ? mode : 'easy';
+        document.body.setAttribute('data-mode', valid);
+        if (modeSwitcher) {
+          modeSwitcher.querySelectorAll('button[data-set-mode]').forEach((b) => {
+            b.classList.toggle('active', b.getAttribute('data-set-mode') === valid);
+          });
+        }
+        if (modeCaption) modeCaption.textContent = MODE_CAPTIONS[valid];
+        try { localStorage.setItem('acoustic_studio_ui_mode', valid); } catch (_) {}
+        updateStageToggleButtons();
+        // Redraw canvases cleanly when newly revealed
+        drawNoiseSelectionCanvas();
+        if (document.getElementById('panel-room').classList.contains('active')) updateRoomPredictionAndDraw();
+        drawLiveProcessingPreview();
+      }
+
+      if (modeSwitcher) {
+        modeSwitcher.querySelectorAll('button[data-set-mode]').forEach((btn) => {
+          btn.addEventListener('click', () => setControlMode(btn.getAttribute('data-set-mode')));
+        });
+      }
+
+      // Per-stage "Show / Hide Advanced Controllers" toggles on every single step
+      document.querySelectorAll('[data-stage-adv]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const pid = btn.getAttribute('data-stage-adv');
+          const panel = document.getElementById(pid);
+          if (!panel) return;
+          if ((document.body.getAttribute('data-mode') || 'easy') === 'pro') {
+            setControlMode('easy');
+            panel.classList.remove('show-advanced');
+          } else {
+            panel.classList.toggle('show-advanced');
+          }
+          updateStageToggleButtons();
+          if (pid === 'panel-room') updateRoomPredictionAndDraw();
+          if (pid === 'panel-process') drawLiveProcessingPreview();
+          if (pid === 'panel-noise') drawNoiseSelectionCanvas();
+          if (pid === 'panel-impulse') {
+            drawImpulseDecayCanvas();
+            drawAirAbsorptionCurveCanvas();
+            drawReflectionEchogramCanvas();
+          }
+        });
+      });
+
+      // Dark / Light Studio Theme toggle
+      function setStudioTheme(theme) {
+        const dark = theme === 'dark';
+        if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+        else document.documentElement.removeAttribute('data-theme');
+        if (btnThemeToggle) btnThemeToggle.textContent = dark ? 'Light Studio' : 'Dark Studio';
+        try { localStorage.setItem('acoustic_studio_theme', dark ? 'dark' : 'light'); } catch (_) {}
+      }
+      if (btnThemeToggle) {
+        btnThemeToggle.addEventListener('click', () => {
+          const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+          setStudioTheme(isDark ? 'light' : 'dark');
+        });
+      }
+      try {
+        setStudioTheme(localStorage.getItem('acoustic_studio_theme') || 'light');
+        setControlMode(localStorage.getItem('acoustic_studio_ui_mode') || 'easy');
+      } catch (_) {
+        setControlMode('easy');
+      }
+
+      // Journey Rail progress checkmarks & Easy Hero button state sync
+      const easyNoiseHear = document.getElementById('easy-noise-hear');
+      const easyProcRun = document.getElementById('easy-proc-run');
+      const easyProcPlay = document.getElementById('easy-proc-play');
+      const easyProcCompare = document.getElementById('easy-proc-compare');
+
+      function syncJourneyAndEasyStates() {
+        const st = core.store.getState();
+        const activeProf = profiles.load(st.activeProfileId);
+        const hasNoise = Boolean(st.noiseProfile);
+        const hasRoom = Boolean(activeProf && activeProf.roomModel);
+        const hasImp = Boolean(activeProf && activeProf.impulseCalibration && (activeProf.impulseCalibration.decayScale !== 1.0 || activeProf.impulseCalibration.reflectionTlMs !== 50 || activeProf.impulseCalibration.airScale !== 1.0));
+        const hasProcessed = Boolean(st.processedAudio);
+
+        const doneMap = {
+          'panel-noise': hasNoise,
+          'panel-calibrate': hasRoom,
+          'panel-impulse': hasImp,
+          'panel-process': hasProcessed,
+          'panel-compare': hasProcessed
+        };
+        document.querySelectorAll('#journey-rail .journey-step').forEach((jb) => {
+          const id = jb.getAttribute('data-journey');
+          jb.classList.toggle('done', Boolean(doneMap[id]));
+        });
+
+        if (easyNoiseHear) easyNoiseHear.disabled = !noiseSourceAudio;
+        if (easyProcRun) easyProcRun.disabled = !st.inputAudio;
+        if (easyProcPlay) easyProcPlay.disabled = !st.processedAudio;
+        if (easyProcCompare) easyProcCompare.disabled = !(st.inputAudio && st.processedAudio);
+      }
+      core.store.subscribe(syncJourneyAndEasyStates);
+
+      // ---- Easy Hero Quick Actions (Steps 1-5) ----
+      const easyNoiseRec = document.getElementById('easy-noise-rec');
+      const easyNoiseLoad = document.getElementById('easy-noise-load');
+      const easyNoiseDemo = document.getElementById('easy-noise-demo');
+      const easyNoiseNext = document.getElementById('easy-noise-next');
+      if (easyNoiseRec) easyNoiseRec.addEventListener('click', () => btnNoiseRecord.click());
+      if (easyNoiseLoad) easyNoiseLoad.addEventListener('click', () => noiseFileInput.click());
+      if (easyNoiseDemo) easyNoiseDemo.addEventListener('click', () => {
+        btnNoiseDemo.click();
+        setTimeout(syncJourneyAndEasyStates, 60);
+      });
+      if (easyNoiseHear) easyNoiseHear.addEventListener('click', () => {
+        if (!noiseSourceAudio) return;
+        if (!core.store.getState().noiseProfile) btnNoiseExtract.click();
+        btnNoiseApplyTest.click();
+        setTimeout(() => {
+          if (noiseCleanedAudio) audio.playback.play(noiseCleanedAudio);
+        }, 180);
+      });
+      if (easyNoiseNext) easyNoiseNext.addEventListener('click', () => switchToTab('panel-calibrate'));
+
+      // Also sync Easy Noise Hear button whenever noise audio loads
+      const origLoadAudioIntoNoiseEditor = loadAudioIntoNoiseEditor;
+      const noiseFileObserver = () => setTimeout(syncJourneyAndEasyStates, 80);
+      noiseFileInput.addEventListener('change', noiseFileObserver);
+      btnNoiseRecord.addEventListener('click', () => setTimeout(syncJourneyAndEasyStates, 1400));
+
+      // Step 2 Easy buttons
+      const easyCalMap = document.getElementById('easy-cal-map');
+      const easyCalLive = document.getElementById('easy-cal-live');
+      if (easyCalMap) easyCalMap.addEventListener('click', () => switchToTab('panel-room'));
+      if (easyCalLive) easyCalLive.addEventListener('click', () => document.getElementById('btn-cal-live').click());
+
+      const easyPosClose = document.getElementById('easy-pos-close');
+      const easyPosDesk = document.getElementById('easy-pos-desk');
+      const easyPosRoom = document.getElementById('easy-pos-room');
+      const easyRoomSaveNext = document.getElementById('easy-room-save-next');
+      if (easyPosClose) easyPosClose.addEventListener('click', () => document.getElementById('btn-pos-close').click());
+      if (easyPosDesk) easyPosDesk.addEventListener('click', () => document.getElementById('btn-pos-desk').click());
+      if (easyPosRoom) easyPosRoom.addEventListener('click', () => document.getElementById('btn-pos-room').click());
+      if (easyRoomSaveNext) easyRoomSaveNext.addEventListener('click', () => {
+        document.getElementById('btn-room-save').click();
+        switchToTab('panel-impulse');
+      });
+
+      // Step 3 Easy buttons
+      const easyImpRec = document.getElementById('easy-imp-rec');
+      const easyImpDemo = document.getElementById('easy-imp-demo');
+      const easyImpSkip = document.getElementById('easy-imp-skip');
+      if (easyImpRec) easyImpRec.addEventListener('click', () => document.getElementById('btn-imp-play-rec').click());
+      if (easyImpDemo) easyImpDemo.addEventListener('click', () => document.getElementById('btn-imp-demo').click());
+      if (easyImpSkip) easyImpSkip.addEventListener('click', () => switchToTab('panel-process'));
+
+      // Step 4 Easy buttons
+      const easyProcLoad = document.getElementById('easy-proc-load');
+      const easyProcDemo = document.getElementById('easy-proc-demo');
+      if (easyProcLoad) easyProcLoad.addEventListener('click', () => procFileInput.click());
+      if (easyProcDemo) easyProcDemo.addEventListener('click', () => document.getElementById('btn-proc-demo').click());
+      if (easyProcRun) easyProcRun.addEventListener('click', () => btnProcRun.click());
+      if (easyProcPlay) easyProcPlay.addEventListener('click', () => btnProcPlayOut.click());
+      if (easyProcCompare) easyProcCompare.addEventListener('click', () => switchToTab('panel-compare'));
+
+      document.querySelectorAll('[data-easy-strength]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const lvl = btn.getAttribute('data-easy-strength');
+          document.querySelectorAll('[data-easy-strength]').forEach((b) => b.classList.toggle('active-choice', b === btn));
+          if (lvl === 'soft') {
+            document.getElementById('btn-preset-gentle').click();
+            setNoisePasses(1);
+            core.store.setState({ reverbPasses: 1 });
+          } else if (lvl === 'balanced') {
+            document.getElementById('btn-preset-balanced').click();
+            setNoisePasses(1);
+            core.store.setState({ reverbPasses: 1 });
+          } else if (lvl === 'deep') {
+            document.getElementById('btn-preset-strong').click();
+            setNoisePasses(2);
+            core.store.setState({ reverbPasses: 2 });
+          }
+          const rpEl = document.getElementById('proc-reverb-passes');
+          const rpVal = document.getElementById('proc-reverb-passes-val');
+          if (rpEl && rpVal) {
+            const p = core.store.getState().reverbPasses || 1;
+            rpEl.value = String(p);
+            rpVal.textContent = p + '×';
+          }
+          drawLiveProcessingPreview();
+        });
+      });
+
+      // Step 5 Easy buttons
+      const easyCmpOrig = document.getElementById('easy-cmp-orig');
+      const easyCmpClean = document.getElementById('easy-cmp-clean');
+      const easyCmpAb = document.getElementById('easy-cmp-ab');
+      const easyCmpStop = document.getElementById('easy-cmp-stop');
+      const easyCmpSave = document.getElementById('easy-cmp-save');
+      if (easyCmpOrig) easyCmpOrig.addEventListener('click', () => document.getElementById('btn-cmp-play-orig').click());
+      if (easyCmpClean) easyCmpClean.addEventListener('click', () => document.getElementById('btn-cmp-play-proc').click());
+      if (easyCmpAb) easyCmpAb.addEventListener('click', () => document.getElementById('btn-cmp-ab').click());
+      if (easyCmpStop) easyCmpStop.addEventListener('click', () => document.getElementById('btn-cmp-stop').click());
+      if (easyCmpSave) easyCmpSave.addEventListener('click', () => btnCmpWav16.click());
+
+      /* =========================================================================
+       * ACOUSTIC LIBRARY (10 Room Presets, Saved Profiles, 6 Test/Demo Sounds,
+       * Surface Materials Catalog — 100% Local & Searchable)
+       * ========================================================================= */
+      const ROOM_PRESET_LIBRARY = [
+        {
+          id: 'vocal_closet',
+          name: 'Vocal Closet / Booth',
+          category: 'Small & Dry',
+          desc: 'Tight walk-in closet lined with clothes and carpet — very dry vocals.',
+          dims: { width: 2.0, depth: 1.8, height: 2.4 },
+          surfaces: { floor: 'carpet', ceiling: 'acoustic_panel', north: 'curtain', south: 'curtain', east: 'curtain', west: 'drywall' },
+          person: { x: 0.7, y: 0.9, z: 1.60 },
+          mic: { x: 1.25, y: 0.9, z: 1.50 },
+          furniture: []
+        },
+        {
+          id: 'bedroom',
+          name: 'Small Bedroom',
+          category: 'Home',
+          desc: 'Cozy furnished bedroom with carpet, curtains, and bed absorption.',
+          dims: { width: 3.6, depth: 3.2, height: 2.7 },
+          surfaces: { floor: 'carpet', ceiling: 'drywall', north: 'curtain', south: 'drywall', east: 'drywall', west: 'drywall' },
+          person: { x: 1.2, y: 1.5, z: 1.60 },
+          mic: { x: 2.1, y: 1.7, z: 1.35 },
+          furniture: [{ id: 'bed', label: 'Bed', x: 0.2, y: 0.2, w: 1.8, d: 2.0, h: 0.65, materialId: 'upholstery' }]
+        },
+        {
+          id: 'office',
+          name: 'Home Office',
+          category: 'Home',
+          desc: 'Typical work-from-home desk setup with drywall, window, and bookshelf.',
+          dims: { width: 4.5, depth: 3.8, height: 2.8 },
+          surfaces: { floor: 'wood', ceiling: 'drywall', north: 'glass', south: 'drywall', east: 'bookshelf', west: 'drywall' },
+          person: { x: 1.7, y: 1.8, z: 1.35 },
+          mic: { x: 2.5, y: 2.0, z: 1.25 },
+          furniture: [{ id: 'desk', label: 'Desk', x: 1.8, y: 2.1, w: 1.5, d: 0.75, h: 0.75, materialId: 'wood' }]
+        },
+        {
+          id: 'podcast',
+          name: 'Treated Podcast Studio',
+          category: 'Studio',
+          desc: 'Acoustic panels on walls and ceiling for crisp, controlled voice.',
+          dims: { width: 4.2, depth: 3.4, height: 2.8 },
+          surfaces: { floor: 'carpet', ceiling: 'acoustic_panel', north: 'acoustic_panel', south: 'acoustic_panel', east: 'drywall', west: 'acoustic_panel' },
+          person: { x: 1.7, y: 1.7, z: 1.30 },
+          mic: { x: 2.25, y: 1.7, z: 1.25 },
+          furniture: [{ id: 'table', label: 'Studio Desk', x: 1.6, y: 1.2, w: 1.4, d: 0.9, h: 0.75, materialId: 'wood' }]
+        },
+        {
+          id: 'living',
+          name: 'Living Room',
+          category: 'Home',
+          desc: 'Open hardwood living room with window wall and upholstered sofa.',
+          dims: { width: 6.0, depth: 4.8, height: 3.0 },
+          surfaces: { floor: 'wood', ceiling: 'drywall', north: 'glass', south: 'drywall', east: 'curtain', west: 'drywall' },
+          person: { x: 2.1, y: 2.2, z: 1.60 },
+          mic: { x: 3.5, y: 2.6, z: 1.35 },
+          furniture: [{ id: 'sofa', label: 'Sofa', x: 0.6, y: 0.5, w: 2.4, d: 1.0, h: 0.85, materialId: 'upholstery' }]
+        },
+        {
+          id: 'bathroom',
+          name: 'Tile Bathroom / Echoey Box',
+          category: 'Reflective',
+          desc: 'Hard plaster/tile surfaces and mirror glass — strong bright room echo.',
+          dims: { width: 3.0, depth: 2.5, height: 2.6 },
+          surfaces: { floor: 'plaster', ceiling: 'plaster', north: 'glass', south: 'plaster', east: 'plaster', west: 'plaster' },
+          person: { x: 1.0, y: 1.1, z: 1.65 },
+          mic: { x: 2.0, y: 1.5, z: 1.40 },
+          furniture: []
+        },
+        {
+          id: 'conference',
+          name: 'Glass Conference Room',
+          category: 'Workplace',
+          desc: 'Office meeting room with glass wall, carpet floor, and long conference table.',
+          dims: { width: 7.5, depth: 5.2, height: 3.0 },
+          surfaces: { floor: 'carpet', ceiling: 'drywall', north: 'glass', south: 'drywall', east: 'glass', west: 'drywall' },
+          person: { x: 2.2, y: 2.5, z: 1.30 },
+          mic: { x: 4.4, y: 2.6, z: 0.85 },
+          furniture: [{ id: 'conf_tbl', label: 'Meeting Table', x: 1.8, y: 1.9, w: 3.8, d: 1.4, h: 0.75, materialId: 'wood' }]
+        },
+        {
+          id: 'classroom',
+          name: 'School Classroom',
+          category: 'Large',
+          desc: 'Medium-large teaching room with hard floors and wide reflection decay.',
+          dims: { width: 9.0, depth: 7.0, height: 3.4 },
+          surfaces: { floor: 'wood', ceiling: 'drywall', north: 'glass', south: 'drywall', east: 'drywall', west: 'drywall' },
+          person: { x: 2.0, y: 3.5, z: 1.65 },
+          mic: { x: 5.2, y: 3.5, z: 1.30 },
+          furniture: []
+        },
+        {
+          id: 'garage',
+          name: 'Empty Garage / Concrete Hall',
+          category: 'Reflective',
+          desc: 'Bare concrete walls and floor — long booming reverberation tail.',
+          dims: { width: 8.0, depth: 5.5, height: 3.6 },
+          surfaces: { floor: 'plaster', ceiling: 'plaster', north: 'plaster', south: 'plaster', east: 'plaster', west: 'plaster' },
+          person: { x: 2.5, y: 2.6, z: 1.65 },
+          mic: { x: 5.2, y: 2.9, z: 1.40 },
+          furniture: []
+        },
+        {
+          id: 'concert',
+          name: 'Recital / Medium Hall',
+          category: 'Large',
+          desc: 'Large wood-and-plaster auditorium with rich 1.5–2.2 s acoustic tail.',
+          dims: { width: 14.0, depth: 10.0, height: 6.5 },
+          surfaces: { floor: 'wood', ceiling: 'plaster', north: 'acoustic_panel', south: 'plaster', east: 'wood', west: 'wood' },
+          person: { x: 3.5, y: 5.0, z: 1.65 },
+          mic: { x: 7.8, y: 5.0, z: 1.75 },
+          furniture: []
+        }
+      ];
+
+      function buildRoomModelFromPreset(preset) {
+        return {
+          dimensionsM: Object.assign({}, preset.dims),
+          surfaces: Object.assign({}, preset.surfaces),
+          environment: { humidityPct: 50, tempC: 20 },
+          formula: 'raytrace',
+          furniture: JSON.parse(JSON.stringify(preset.furniture || [])),
+          geometryHooks: {
+            sourcePositionM: Object.assign({}, preset.person),
+            micPositionM: Object.assign({}, preset.mic),
+            rayConfig: { numRays: 360, maxBounces: 260, captureRadiusM: 0.45, maxTraceSec: 0 }
+          }
+        };
+      }
+
+      function applyRoomPresetById(presetId, jumpToMap) {
+        const preset = ROOM_PRESET_LIBRARY.find((r) => r.id === presetId);
+        if (!preset) return;
+        const active = profiles.load(core.store.getState().activeProfileId) || profiles.ensureInitialProfile();
+        workingRoom = buildRoomModelFromPreset(preset);
+        active.roomModel = JSON.parse(JSON.stringify(workingRoom));
+        profiles.save(active);
+        syncDimInputs();
+        syncPositionInputsFromRoom();
+        renderSurfaceSelectors();
+        renderFurnitureUI();
+        updateRoomPredictionAndDraw();
+        recomputeAndRenderPriorityTable();
+        drawLiveProcessingPreview();
+        syncJourneyAndEasyStates();
+
+        document.querySelectorAll('[data-quick-room]').forEach((b) => {
+          b.classList.toggle('active-choice', b.getAttribute('data-quick-room') === presetId);
+        });
+        const calStat = document.getElementById('cal-status');
+        if (calStat) calStat.textContent = 'Applied room preset: ' + preset.name + ' (' + preset.dims.width + '×' + preset.dims.depth + '×' + preset.dims.height + ' m)';
+        showLibStatus('Applied "' + preset.name + '" to active profile "' + active.name + '" and traced 3D acoustic rays.');
+        core.logger.info('Applied library room preset: ' + preset.name);
+        if (jumpToMap) switchToTab('panel-room');
+      }
+
+      document.querySelectorAll('[data-quick-room]').forEach((btn) => {
+        btn.addEventListener('click', () => applyRoomPresetById(btn.getAttribute('data-quick-room'), false));
+      });
+
+      // Built-in 100% local synthesized Demo & Test Sounds Library
+      const SOUND_LIBRARY = [
+        {
+          id: 'demo_noisy_voice',
+          name: 'Noisy Room + Voice Sample',
+          category: 'Demo Recording',
+          desc: '4.5 s clip starting with 1.3 s of steady room fan/AC hum followed by reverberant voice.',
+          filename: 'demo_noisy_voice.wav',
+          build() {
+            const fs = 16000;
+            const dur = 4.5;
+            const n = Math.floor(fs * dur);
+            const sig = new Float32Array(n);
+            let seed = 1337;
+            const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return (seed / 0xffffffff) * 2 - 1; };
+            for (let i = 0; i < n; i++) {
+              const t = i / fs;
+              const hum = 0.045 * Math.sin(2 * Math.PI * 120 * t) + 0.025 * Math.sin(2 * Math.PI * 240 * t) + 0.032 * rand();
+              sig[i] = hum;
+              if (t >= 1.45 && t < 3.6) {
+                const env = Math.sin(Math.PI * ((t - 1.45) / 0.45)) > 0 ? Math.pow(Math.sin(Math.PI * ((t - 1.45) / 0.45)), 2) : 0;
+                const voice = env * (0.38 * Math.sin(2 * Math.PI * 195 * t) + 0.24 * Math.sin(2 * Math.PI * 580 * t) + 0.14 * Math.sin(2 * Math.PI * 1450 * t));
+                sig[i] += voice;
+              }
+            }
+            // Add realistic simple exponential room tail to voice section
+            const delaySamp = Math.floor(0.038 * fs);
+            for (let i = delaySamp; i < n; i++) sig[i] += 0.48 * sig[i - delaySamp];
+            return audio.createAudioData([dsp.normalizeSignal(sig, 0.85).signal], fs, 'Noisy Room + Voice (Library)');
+          }
+        },
+        {
+          id: 'demo_echo_voice',
+          name: 'Echoey Room Voice Clip',
+          category: 'Demo Recording',
+          desc: '3.8 s voice-like harmonic bursts in a reflective 0.9 s RT60 room — great for testing Step 4.',
+          filename: 'demo_echoey_voice.wav',
+          build() {
+            const fs = 16000;
+            const n = Math.floor(fs * 3.8);
+            const dry = new Float32Array(n);
+            const words = [
+              { s: 0.20, d: 0.32, f0: 175 },
+              { s: 0.72, d: 0.36, f0: 210 },
+              { s: 1.35, d: 0.28, f0: 185 },
+              { s: 1.90, d: 0.40, f0: 165 }
+            ];
+            for (const w of words) {
+              const i0 = Math.floor(w.s * fs);
+              const len = Math.floor(w.d * fs);
+              for (let k = 0; k < len && i0 + k < n; k++) {
+                const u = k / len;
+                const env = Math.sin(Math.PI * u);
+                const t = (i0 + k) / fs;
+                dry[i0 + k] += env * (0.45 * Math.sin(2 * Math.PI * w.f0 * t) + 0.30 * Math.sin(2 * Math.PI * w.f0 * 2.5 * t) + 0.18 * Math.sin(2 * Math.PI * w.f0 * 5.2 * t));
+              }
+            }
+            const wet = new Float32Array(n);
+            let seed = 4242;
+            const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return (seed / 0xffffffff) * 2 - 1; };
+            const irLen = Math.floor(0.95 * fs);
+            const ir = new Float32Array(irLen);
+            ir[0] = 1.0;
+            for (let i = 1; i < irLen; i++) ir[i] = 0.22 * rand() * Math.exp(-6.908 * (i / fs) / 0.85);
+            for (let i = 0; i < n; i++) {
+              let acc = dry[i];
+              for (let d = 180; d < Math.min(i, irLen); d += 47) acc += dry[i - d] * ir[d] * 3.2;
+              wet[i] = acc;
+            }
+            return audio.createAudioData([dsp.normalizeSignal(wet, 0.88).signal], fs, 'Echoey Voice Clip (Library)');
+          }
+        },
+        {
+          id: 'probe_sweep',
+          name: 'Room Calibration Log Sweep',
+          category: 'Calibration Probe',
+          desc: '5 s logarithmic frequency sweep (20 Hz – 20 kHz) for measuring full-band room RT60.',
+          filename: 'room_log_sweep_20_20k.wav',
+          build() {
+            const fs = 48000;
+            const sw = calibration.generateLogSweep({ fs, fStart: 20, fEnd: 20000, durationSec: 5.0, leadInSec: 0.3, tailSec: 0.5 });
+            return audio.createAudioData([sw.sweep], fs, 'Log Sweep 20Hz-20kHz');
+          }
+        },
+        {
+          id: 'probe_impulse',
+          name: 'Single Impulsive Pop (2 ms)',
+          category: 'Calibration Probe',
+          desc: 'Short band-limited pop for Step 3A single-impulse decay proportion checks.',
+          filename: 'single_impulse_2ms.wav',
+          build() {
+            const fs = 48000;
+            const p = calibration.generateImpulseProbe({ fs, pulseMs: 2.0 });
+            return audio.createAudioData([p.signal], fs, 'Single Impulse Pop 2ms');
+          }
+        },
+        {
+          id: 'probe_air',
+          name: 'Air Absorption Tone Bursts',
+          category: 'Calibration Probe',
+          desc: '500 Hz, 4 kHz, and 8 kHz burst sequence to calibrate high-frequency air attenuation.',
+          filename: 'air_absorption_bursts.wav',
+          build() {
+            const fs = 48000;
+            const p = calibration.generateAirBurstProbe({ fs });
+            return audio.createAudioData([p.signal], fs, 'Air Absorption Bursts');
+          }
+        },
+        {
+          id: 'probe_refl',
+          name: 'Early Reflection Sharp Probe (1 ms)',
+          category: 'Calibration Probe',
+          desc: 'Crisp 1 ms click to pinpoint early wall, floor, and ceiling reflections in Step 3C.',
+          filename: 'early_reflection_probe_1ms.wav',
+          build() {
+            const fs = 48000;
+            const p = calibration.generateImpulseProbe({ fs, pulseMs: 1.0, tailSec: 1.2 });
+            return audio.createAudioData([p.signal], fs, 'Early Reflection Probe 1ms');
+          }
+        }
+      ];
+
+      let activeLibTab = 'rooms';
+      const libSubtabs = document.getElementById('lib-subtabs');
+      const libSearch = document.getElementById('lib-search');
+      const libContent = document.getElementById('lib-content');
+      const libStatus = document.getElementById('lib-status');
+
+      function showLibStatus(msg) {
+        if (!libStatus) return;
+        libStatus.textContent = msg;
+        libStatus.style.display = 'block';
+      }
+
+      function renderLibraryView() {
+        if (!libContent) return;
+        const q = (libSearch && libSearch.value ? libSearch.value : '').trim().toLowerCase();
+        libContent.innerHTML = '';
+
+        if (activeLibTab === 'rooms') {
+          const filtered = ROOM_PRESET_LIBRARY.filter((r) =>
+            !q || r.name.toLowerCase().includes(q) || r.category.toLowerCase().includes(q) || r.desc.toLowerCase().includes(q)
+          );
+          if (!filtered.length) {
+            libContent.innerHTML = '<div class="notice">No room presets match "' + escapeHtml(q) + '".</div>';
+            return;
+          }
+          const grid = document.createElement('div');
+          grid.className = 'lib-grid';
+          filtered.forEach((r) => {
+            const rm = Object.assign(buildRoomModelFromPreset(r), { formula: 'eyring' });
+            const pred = acoustics.predictRT60(rm, materialTable, [500, 1000, 2000]);
+            const rt1k = (pred.rt60TotalPerBand && pred.rt60TotalPerBand['1000']) || 0.6;
+            const vol = (r.dims.width * r.dims.depth * r.dims.height).toFixed(0);
+            const card = document.createElement('div');
+            card.className = 'lib-card';
+            card.innerHTML =
+              '<div>' +
+                '<div class="lib-card-title">' + escapeHtml(r.name) + '</div>' +
+                '<div class="lib-card-meta">' + escapeHtml(r.category) + ' · ' + r.dims.width + '×' + r.dims.depth + '×' + r.dims.height + ' m (' + vol + ' m³) · RT60 ≈ ' + rt1k.toFixed(2) + ' s</div>' +
+                '<div class="lib-card-desc">' + escapeHtml(r.desc) + '</div>' +
+              '</div>' +
+              '<div class="lib-card-actions">' +
+                '<button class="btn primary" data-lib-apply-room="' + escapeHtml(r.id) + '">Use This Room</button>' +
+                '<button class="btn" data-lib-map-room="' + escapeHtml(r.id) + '">View 3D Rays</button>' +
+              '</div>';
+            grid.appendChild(card);
+          });
+          libContent.appendChild(grid);
+          grid.querySelectorAll('[data-lib-apply-room]').forEach((b) => {
+            b.addEventListener('click', () => applyRoomPresetById(b.getAttribute('data-lib-apply-room'), false));
+          });
+          grid.querySelectorAll('[data-lib-map-room]').forEach((b) => {
+            b.addEventListener('click', () => applyRoomPresetById(b.getAttribute('data-lib-map-room'), true));
+          });
+        } else if (activeLibTab === 'profiles') {
+          const all = profiles.list().filter((p) => !q || p.name.toLowerCase().includes(q));
+          const activeId = core.store.getState().activeProfileId;
+          const topBar = document.createElement('div');
+          topBar.className = 'row';
+          topBar.style.marginTop = '0';
+          topBar.innerHTML = '<button id="btn-lib-new-prof" class="btn primary">+ Create New Saved Room Profile</button>';
+          libContent.appendChild(topBar);
+          topBar.querySelector('#btn-lib-new-prof').addEventListener('click', () => {
+            const created = profiles.save(profiles.createDefaultProfile('Studio Room ' + (profiles.list().length + 1)));
+            core.store.setState({ activeProfileId: created.id });
+            renderProfilesUI();
+            loadRoomFromActiveProfile();
+            renderLibraryView();
+            showLibStatus('Created and activated profile "' + created.name + '".');
+          });
+
+          const grid = document.createElement('div');
+          grid.className = 'lib-grid';
+          all.forEach((p) => {
+            const d = (p.roomModel && p.roomModel.dimensionsM) || { width: 5, depth: 4, height: 3 };
+            const highCount = Object.values((p.measurement && p.measurement.confidencePerBand) || {}).filter((c) => c === 'high').length;
+            const isAct = p.id === activeId;
+            const card = document.createElement('div');
+            card.className = 'lib-card';
+            if (isAct) card.style.borderColor = 'var(--accent)';
+            card.innerHTML =
+              '<div>' +
+                '<div class="lib-card-title">' + escapeHtml(p.name) + (isAct ? ' (Active)' : '') + '</div>' +
+                '<div class="lib-card-meta">' + d.width + '×' + d.depth + '×' + d.height + ' m · Measured: ' + highCount + '/7 bands · Noise: ' + (p.noiseProfile ? 'Saved' : 'None') + '</div>' +
+                '<div class="lib-card-desc">Updated ' + escapeHtml(p.updatedAt.slice(0, 16).replace('T', ' ')) + '</div>' +
+              '</div>' +
+              '<div class="lib-card-actions">' +
+                '<button class="btn primary" data-lib-load-prof="' + escapeHtml(p.id) + '">' + (isAct ? 'Active' : 'Load') + '</button>' +
+                '<button class="btn" data-lib-dup-prof="' + escapeHtml(p.id) + '">Duplicate</button>' +
+                '<button class="btn" data-lib-exp-prof="' + escapeHtml(p.id) + '">Export JSON</button>' +
+                (profiles.list().length > 1 ? '<button class="btn" data-lib-del-prof="' + escapeHtml(p.id) + '">Delete</button>' : '') +
+              '</div>';
+            grid.appendChild(card);
+          });
+          libContent.appendChild(grid);
+
+          grid.querySelectorAll('[data-lib-load-prof]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const id = b.getAttribute('data-lib-load-prof');
+              core.store.setState({ activeProfileId: id });
+              renderProfilesUI();
+              loadRoomFromActiveProfile();
+              renderLibraryView();
+              const loaded = profiles.load(id);
+              showLibStatus('Loaded room profile "' + (loaded ? loaded.name : id) + '".');
+            });
+          });
+          grid.querySelectorAll('[data-lib-dup-prof]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const orig = profiles.load(b.getAttribute('data-lib-dup-prof'));
+              if (!orig) return;
+              const dup = JSON.parse(JSON.stringify(orig));
+              dup.id = 'prof_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+              dup.name = orig.name + ' (Copy)';
+              profiles.save(dup);
+              renderProfilesUI();
+              renderLibraryView();
+              showLibStatus('Duplicated profile as "' + dup.name + '".');
+            });
+          });
+          grid.querySelectorAll('[data-lib-exp-prof]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const p = profiles.load(b.getAttribute('data-lib-exp-prof'));
+              if (p) profiles.triggerJsonDownload(p);
+            });
+          });
+          grid.querySelectorAll('[data-lib-del-prof]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const id = b.getAttribute('data-lib-del-prof');
+              if (profiles.list().length <= 1) return;
+              const rem = profiles.remove(id);
+              if (core.store.getState().activeProfileId === id) {
+                core.store.setState({ activeProfileId: rem[0].id });
+              }
+              renderProfilesUI();
+              loadRoomFromActiveProfile();
+              renderLibraryView();
+              showLibStatus('Deleted saved profile.');
+            });
+          });
+        } else if (activeLibTab === 'sounds') {
+          const filtered = SOUND_LIBRARY.filter((s) =>
+            !q || s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q)
+          );
+          if (!filtered.length) {
+            libContent.innerHTML = '<div class="notice">No sounds match "' + escapeHtml(q) + '".</div>';
+            return;
+          }
+          const grid = document.createElement('div');
+          grid.className = 'lib-grid';
+          filtered.forEach((s) => {
+            const card = document.createElement('div');
+            card.className = 'lib-card';
+            card.innerHTML =
+              '<div>' +
+                '<div class="lib-card-title">' + escapeHtml(s.name) + '</div>' +
+                '<div class="lib-card-meta">' + escapeHtml(s.category) + ' · 100% Local Synth WAV</div>' +
+                '<div class="lib-card-desc">' + escapeHtml(s.desc) + '</div>' +
+              '</div>' +
+              '<div class="lib-card-actions">' +
+                '<button class="btn primary" data-lib-play-snd="' + escapeHtml(s.id) + '">Play</button>' +
+                '<button class="btn" data-lib-stop-snd="' + escapeHtml(s.id) + '">Stop</button>' +
+                '<button class="btn" data-lib-load-snd="' + escapeHtml(s.id) + '">Load into Studio</button>' +
+                '<button class="btn" data-lib-dl-snd="' + escapeHtml(s.id) + '">WAV</button>' +
+              '</div>';
+            grid.appendChild(card);
+          });
+          libContent.appendChild(grid);
+
+          grid.querySelectorAll('[data-lib-play-snd]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const item = SOUND_LIBRARY.find((x) => x.id === b.getAttribute('data-lib-play-snd'));
+              if (!item) return;
+              audio.playback.play(item.build());
+              showLibStatus('Playing "' + item.name + '" locally.');
+            });
+          });
+          grid.querySelectorAll('[data-lib-stop-snd]').forEach((b) => {
+            b.addEventListener('click', () => audio.playback.stop());
+          });
+          grid.querySelectorAll('[data-lib-load-snd]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const item = SOUND_LIBRARY.find((x) => x.id === b.getAttribute('data-lib-load-snd'));
+              if (!item) return;
+              const ad = item.build();
+              core.store.setState({ inputAudio: ad, processedAudio: null, blindEstimate: null });
+              loadAudioIntoNoiseEditor(ad, Math.min(1.0, ad.duration * 0.3));
+              recomputeAndRenderPriorityTable();
+              syncJourneyAndEasyStates();
+              showLibStatus('Loaded "' + item.name + '" into Step 1 (Noise) and Step 4 (Clean Audio).');
+              switchToTab(item.id === 'demo_noisy_voice' ? 'panel-noise' : 'panel-process');
+            });
+          });
+          grid.querySelectorAll('[data-lib-dl-snd]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const item = SOUND_LIBRARY.find((x) => x.id === b.getAttribute('data-lib-dl-snd'));
+              if (!item) return;
+              const blob = audio.encodeWav(item.build(), { bitDepth: 16 });
+              audio.triggerWavDownload(blob, item.filename);
+              showLibStatus('Downloaded ' + item.filename);
+            });
+          });
+        } else if (activeLibTab === 'materials') {
+          const mats = materialTable.list().filter((m) =>
+            !q || m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q)
+          );
+          if (!mats.length) {
+            libContent.innerHTML = '<div class="notice">No materials match "' + escapeHtml(q) + '".</div>';
+            return;
+          }
+          const grid = document.createElement('div');
+          grid.className = 'lib-grid';
+          mats.forEach((m) => {
+            const avg = ([125, 250, 500, 1000, 2000, 4000, 8000].reduce((acc, f) => acc + Number(m.alpha[String(f)] || 0.2), 0) / 7);
+            const feel = avg >= 0.55 ? 'High Absorption (Dry)' : avg >= 0.25 ? 'Medium Absorption' : 'Reflective (Echoey)';
+            const card = document.createElement('div');
+            card.className = 'lib-card';
+            card.innerHTML =
+              '<div>' +
+                '<div class="lib-card-title">' + escapeHtml(m.name) + '</div>' +
+                '<div class="lib-card-meta">' + feel + ' · Avg α = ' + avg.toFixed(2) + '</div>' +
+                '<div class="lib-card-desc mono">125:' + Number(m.alpha['125']).toFixed(2) + ' · 500:' + Number(m.alpha['500']).toFixed(2) + ' · 1k:' + Number(m.alpha['1000']).toFixed(2) + ' · 4k:' + Number(m.alpha['4000']).toFixed(2) + ' · 8k:' + Number(m.alpha['8000']).toFixed(2) + '</div>' +
+              '</div>' +
+              '<div class="lib-card-actions">' +
+                '<button class="btn primary" data-lib-mat-walls="' + escapeHtml(m.id) + '">Apply to Walls</button>' +
+                '<button class="btn" data-lib-mat-floor="' + escapeHtml(m.id) + '">Floor</button>' +
+                '<button class="btn" data-lib-mat-ceil="' + escapeHtml(m.id) + '">Ceiling</button>' +
+              '</div>';
+            grid.appendChild(card);
+          });
+          libContent.appendChild(grid);
+
+          const applyMatSurface = (matId, target) => {
+            if (!workingRoom) loadRoomFromActiveProfile();
+            if (target === 'walls') {
+              workingRoom.surfaces.north = matId;
+              workingRoom.surfaces.south = matId;
+              workingRoom.surfaces.east = matId;
+              workingRoom.surfaces.west = matId;
+            } else {
+              workingRoom.surfaces[target] = matId;
+            }
+            const active = profiles.load(core.store.getState().activeProfileId);
+            if (active) {
+              active.roomModel = JSON.parse(JSON.stringify(workingRoom));
+              profiles.save(active);
+            }
+            renderSurfaceSelectors();
+            updateRoomPredictionAndDraw();
+            recomputeAndRenderPriorityTable();
+            drawLiveProcessingPreview();
+            const mat = materialTable.get(matId);
+            showLibStatus('Applied "' + (mat ? mat.name : matId) + '" to ' + target + ' and updated 3D ray tracing.');
+          };
+          grid.querySelectorAll('[data-lib-mat-walls]').forEach((b) => b.addEventListener('click', () => applyMatSurface(b.getAttribute('data-lib-mat-walls'), 'walls')));
+          grid.querySelectorAll('[data-lib-mat-floor]').forEach((b) => b.addEventListener('click', () => applyMatSurface(b.getAttribute('data-lib-mat-floor'), 'floor')));
+          grid.querySelectorAll('[data-lib-mat-ceil]').forEach((b) => b.addEventListener('click', () => applyMatSurface(b.getAttribute('data-lib-mat-ceil'), 'ceiling')));
+        }
+      }
+
+      if (libSubtabs) {
+        libSubtabs.querySelectorAll('button[data-lib-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeLibTab = btn.getAttribute('data-lib-tab');
+            libSubtabs.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === btn));
+            renderLibraryView();
+          });
+        });
+      }
+      if (libSearch) libSearch.addEventListener('input', renderLibraryView);
+
+      window.__ReverbApp.roomPresets = ROOM_PRESET_LIBRARY;
+      window.__ReverbApp.soundLibrary = SOUND_LIBRARY;
+
+      // Initialize Step 1, Step 3, Step 4, Journey Rail, and Library on startup
       syncCalibrationSliders();
       drawNoiseSelectionCanvas();
       syncNoiseUI();
@@ -9505,6 +11113,8 @@
       drawAirAbsorptionCurveCanvas();
       drawReflectionEchogramCanvas();
       drawLiveProcessingPreview();
+      syncJourneyAndEasyStates();
+      renderLibraryView();
 
       const btnRunAllTests = document.getElementById('btn-run-all-tests');
       if (btnRunAllTests) {
@@ -9517,7 +11127,7 @@
       }
 
       refreshCompareVisuals();
-      core.logger.info('Late-Reverb Reduction Studio ready: Step 1 Noise Removal -> Step 2 Calibrate -> Step 3 Impulse/Decay -> Step 4 Process & Preview -> Step 5 Compare & Export.');
+      core.logger.info('Acoustic Studio ready: Easy / Standard / Pro Studio + Acoustic Library + 5-step Noise Removal & 3D Ray-Traced Reverb Reduction.');
     })();
   </script>
 </body>
