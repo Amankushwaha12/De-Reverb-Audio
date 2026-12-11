@@ -79,6 +79,8 @@
       transition: background-color 160ms ease, color 160ms ease;
     }
 
+    html { scroll-behavior: smooth; }
+
     /* 3-Zone Top Bar Contract */
     header.topbar {
       position: sticky;
@@ -91,7 +93,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 32px;
+      gap: 24px;
     }
     .brand-mark {
       display: inline-flex;
@@ -159,20 +161,22 @@
     }
 
     main {
-      max-width: 1200px;
-      margin: 20px auto 32px;
+      max-width: 1120px;
+      margin: 22px auto 48px;
       padding: 0 24px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
     }
 
-    /* Workspace Control Strip (Skill Mode + Theme + Local Privacy Note) */
+    /* Compact Studio Utility Strip */
     .workspace-bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      margin-bottom: 16px;
-      padding: 12px 16px;
+      gap: 12px;
+      padding: 10px 16px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
@@ -206,7 +210,7 @@
       font-family: inherit;
       font-size: 12.5px;
       font-weight: 600;
-      padding: 6px 12px;
+      padding: 5px 11px;
       border-radius: 6px;
       cursor: pointer;
       white-space: nowrap;
@@ -223,12 +227,83 @@
       color: var(--subtle);
     }
 
-    /* Visual 5-Step Journey Rail */
+    /* Live Audio File Slots Bar (Slot 1 Original -> Slot 2 Denoised -> Slot 3 Final) */
+    .slots-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 820px) {
+      .slots-bar { grid-template-columns: 1fr; }
+    }
+    .slot-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      transition: border-color 150ms ease;
+    }
+    .slot-card.ready {
+      border-color: var(--ok-border);
+    }
+    .slot-card.active-ref {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .slot-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .slot-kicker {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .slot-state {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--subtle);
+    }
+    .slot-card.ready .slot-state { color: var(--ok-text); }
+    .slot-card.active-ref .slot-state { color: var(--accent-text); }
+    .slot-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .slot-meta {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--subtle);
+    }
+    .slot-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .slot-actions button {
+      min-height: 30px;
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+
+    /* Visual 5-Step Journey Rail (Smooth-Scroll Single Page Navigator) */
     .journey-rail {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       gap: 8px;
-      margin-bottom: 18px;
     }
     @media (max-width: 820px) {
       .journey-rail { grid-template-columns: repeat(2, 1fr); }
@@ -262,8 +337,8 @@
       border-color: #059669;
     }
     .j-num {
-      width: 26px;
-      height: 26px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
       border: 1px solid var(--border-strong);
       background: var(--surface-alt);
@@ -298,16 +373,54 @@
       text-overflow: ellipsis;
     }
 
-    /* Main Panel Container */
+    /* Single-Page Studio Sections (All 5 Workflow Stages Visible Vertically!) */
     .panel {
-      display: none;
+      display: block;
+      scroll-margin-top: 76px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
       padding: 24px;
       box-shadow: var(--shadow-sm);
     }
-    .panel.active { display: block; }
+    /* Secondary 3D Room Map panel toggles cleanly inline below Stage 2 */
+    #panel-room {
+      display: none;
+      margin-top: -10px;
+      border-top-style: dashed;
+    }
+    #panel-room.inline-open,
+    #panel-room.active {
+      display: block;
+    }
+
+    /* Library & Settings open as crisp Overlay Drawers so the single page stays uncluttered */
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(2px);
+    }
+    .drawer-backdrop.open { display: block; }
+    #panel-library,
+    #panel-settings {
+      display: none;
+      position: fixed;
+      top: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(1040px, calc(100vw - 32px));
+      max-height: calc(100vh - 48px);
+      overflow-y: auto;
+      z-index: 70;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+    }
+    #panel-library.drawer-open,
+    #panel-settings.drawer-open {
+      display: block;
+    }
 
     .panel-head {
       display: flex;
@@ -315,13 +428,21 @@
       align-items: flex-start;
       justify-content: space-between;
       gap: 14px;
-      padding-bottom: 16px;
+      padding-bottom: 14px;
       margin-bottom: 18px;
       border-bottom: 1px solid var(--border);
     }
+    .stage-kicker {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-text);
+      margin-bottom: 2px;
+    }
     .panel-head h2 {
       margin: 0 0 4px;
-      font-size: 21px;
+      font-size: 20px;
       font-weight: 700;
       letter-spacing: -0.02em;
       text-wrap: balance;
@@ -329,35 +450,143 @@
     .panel-head p {
       margin: 0;
       color: var(--muted);
-      font-size: 14px;
+      font-size: 13.5px;
       max-width: 68ch;
     }
 
     h2 { margin: 0 0 10px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
-    h3 { margin: 20px 0 10px; font-size: 14.5px; font-weight: 600; color: var(--text); letter-spacing: -0.01em; }
+    h3 { margin: 18px 0 10px; font-size: 14px; font-weight: 600; color: var(--text); letter-spacing: -0.01em; }
 
-    /* Easy Mode Hero Action Strip (Designed so a 5-year-old can follow 1-2-3!) */
+    /* Multiple Noise-Removal Option Cards */
+    .engine-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .engine-card {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 12px 14px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
+    }
+    .engine-card:hover {
+      border-color: var(--accent);
+      background: var(--surface-hover);
+      transform: translateY(-1px);
+    }
+    .engine-card.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+    .engine-card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .engine-card-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+    .engine-card-desc {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    /* Denoised Reference File Output Box (Stage 1 -> Stage 4 & 5) */
+    .ref-file-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      margin-top: 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--ok-border);
+      background: var(--ok-bg);
+    }
+    .ref-file-box.empty {
+      border-color: var(--border);
+      background: var(--surface-alt);
+    }
+    .ref-file-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .ref-file-sub {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Stage 4 Source Reference Picker */
+    .source-slot-picker {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .source-slot-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      transition: border-color 150ms ease, background-color 150ms ease;
+    }
+    .source-slot-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--surface-hover); }
+    .source-slot-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .source-slot-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+
+    /* Simple Action Strip */
     .easy-hero {
       background: var(--surface-alt);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 18px;
-      margin-bottom: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
     }
     .easy-hero-title {
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 700;
       color: var(--text);
-      margin: 0 0 4px;
+      margin: 0 0 3px;
     }
     .easy-hero-sub {
       font-size: 13px;
       color: var(--muted);
-      margin: 0 0 14px;
+      margin: 0 0 12px;
     }
     .easy-actions {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
       gap: 10px;
     }
     .easy-btn {
@@ -365,7 +594,7 @@
       flex-direction: column;
       align-items: flex-start;
       gap: 3px;
-      padding: 14px 16px;
+      padding: 13px 15px;
       border-radius: var(--radius-md);
       border: 1px solid var(--border-strong);
       background: var(--surface);
@@ -398,7 +627,7 @@
     .easy-btn.success:hover:not(:disabled) {
       background: #047857;
     }
-    .easy-btn .eb-main { font-size: 14px; font-weight: 700; }
+    .easy-btn .eb-main { font-size: 13.5px; font-weight: 700; }
     .easy-btn .eb-hint { font-size: 12px; opacity: 0.85; }
     .easy-btn.active-choice {
       border-color: var(--accent);
@@ -406,7 +635,7 @@
       box-shadow: inset 0 0 0 1px var(--accent);
     }
 
-    /* Progressive Disclosure Rules (Easy -> Standard -> Pro Studio + Per-Stage Override) */
+    /* Per-Stage "Update / Customize Options" Toggle Button */
     .stage-toggle-btn {
       display: inline-flex;
       align-items: center;
@@ -891,135 +1120,207 @@
       <span>Acoustic Studio</span>
     </div>
 
-    <nav class="tabs" role="tablist">
+    <nav class="tabs" role="navigation" aria-label="Studio Stages">
       <button data-tab="panel-noise" class="active">1. Noise</button>
       <button data-tab="panel-calibrate">2. Room</button>
-      <button data-tab="panel-impulse">3. Echo Test</button>
-      <button data-tab="panel-process">4. Clean Audio</button>
-      <button data-tab="panel-compare">5. Compare</button>
-      <button data-tab="panel-library">Library</button>
+      <button data-tab="panel-impulse">3. Echo</button>
+      <button data-tab="panel-process">4. Clean</button>
+      <button data-tab="panel-compare">5. Export</button>
     </nav>
 
     <div class="topbar-action">
-      <button id="btn-nav-settings" class="btn" data-tab-jump="panel-settings">Settings</button>
+      <button id="btn-nav-library" class="btn primary" data-tab-jump="panel-library">Library</button>
     </div>
   </header>
+
+  <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
 
   <main>
     <div class="workspace-bar">
       <div class="mode-group">
-        <span class="mode-label">Control Level:</span>
+        <span class="mode-label">View:</span>
         <div class="segmented" id="mode-switcher" role="group" aria-label="Control complexity level">
-          <button data-set-mode="easy" class="active">Easy</button>
+          <button data-set-mode="easy" class="active">Simple</button>
           <button data-set-mode="standard">Standard</button>
           <button data-set-mode="pro">Pro Studio</button>
         </div>
-        <span id="mode-caption" class="mode-caption">Simple 1-2-3 steps — zero jargon. Use "Advanced Controls" on any step anytime.</span>
+        <span id="mode-caption" class="mode-caption">Simple single-page flow — click "Update Options" on any stage to fine-tune.</span>
       </div>
       <div class="mode-group">
-        <span id="build-stage-badge" class="mono" style="color: var(--subtle);">100% Local · No Uploads</span>
+        <span id="build-stage-badge" class="mono" style="color: var(--subtle);">100% Local · Private</span>
         <button id="btn-theme-toggle" class="btn">Dark Studio</button>
+        <button id="btn-nav-settings" class="btn" data-tab-jump="panel-settings">Settings</button>
+      </div>
+    </div>
+
+    <!-- Live 3-Slot Audio File Pipeline (Stage 1 creates Slot 2 -> Referenced in Stage 4 & 5) -->
+    <div class="slots-bar" id="audio-slots-bar" aria-label="Audio file slots">
+      <div class="slot-card" id="slot-card-original">
+        <div>
+          <div class="slot-head">
+            <span class="slot-kicker">Slot 1 · Original File</span>
+            <span class="slot-state" id="slot-orig-state">Empty</span>
+          </div>
+          <div class="slot-name" id="slot-orig-name">No audio loaded yet</div>
+          <div class="slot-meta" id="slot-orig-meta">Load a recording or try the demo clip in Stage 1</div>
+        </div>
+        <div class="slot-actions">
+          <button id="btn-slot-orig-load" class="btn">Load File</button>
+          <button id="btn-slot-orig-play" class="btn" disabled>Play</button>
+        </div>
+      </div>
+
+      <div class="slot-card" id="slot-card-denoised">
+        <div>
+          <div class="slot-head">
+            <span class="slot-kicker">Slot 2 · Denoised File (Stage 1)</span>
+            <span class="slot-state" id="slot-dn-state">Not Created Yet</span>
+          </div>
+          <div class="slot-name" id="slot-dn-name">Run Stage 1 to create denoised file</div>
+          <div class="slot-meta" id="slot-dn-meta">Automatically referenced by Stage 4 &amp; Stage 5</div>
+        </div>
+        <div class="slot-actions">
+          <button id="btn-slot-dn-play" class="btn" disabled>Play</button>
+          <button id="btn-slot-dn-wav" class="btn" disabled>Save WAV</button>
+          <button id="btn-slot-dn-use" class="btn" disabled>Use in Stage 4</button>
+        </div>
+      </div>
+
+      <div class="slot-card" id="slot-card-final">
+        <div>
+          <div class="slot-head">
+            <span class="slot-kicker">Slot 3 · Final Clean File (Stage 4)</span>
+            <span class="slot-state" id="slot-final-state">Not Created Yet</span>
+          </div>
+          <div class="slot-name" id="slot-final-name">Run Stage 4 to remove room echo</div>
+          <div class="slot-meta" id="slot-final-meta">Ready for Before / After comparison &amp; WAV export</div>
+        </div>
+        <div class="slot-actions">
+          <button id="btn-slot-final-play" class="btn" disabled>Play</button>
+          <button id="btn-slot-final-wav" class="btn primary" disabled>Download WAV</button>
+        </div>
       </div>
     </div>
 
     <div class="journey-rail" id="journey-rail">
       <button class="journey-step active" data-journey="panel-noise">
         <span class="j-num">1</span>
-        <span class="j-text"><div class="j-title">Remove Noise</div><div class="j-sub">1 sec quiet sound</div></span>
+        <span class="j-text"><div class="j-title">Remove Noise</div><div class="j-sub">Creates Slot 2 file</div></span>
       </button>
       <button class="journey-step" data-journey="panel-calibrate">
         <span class="j-num">2</span>
-        <span class="j-text"><div class="j-title">Your Room</div><div class="j-sub">Map &amp; ray trace</div></span>
+        <span class="j-text"><div class="j-title">Your Room</div><div class="j-sub">Preset &amp; 3D rays</div></span>
       </button>
       <button class="journey-step" data-journey="panel-impulse">
         <span class="j-num">3</span>
-        <span class="j-text"><div class="j-title">Echo Check</div><div class="j-sub">Decay &amp; reflections</div></span>
+        <span class="j-text"><div class="j-title">Echo Check</div><div class="j-sub">Optional pop test</div></span>
       </button>
       <button class="journey-step" data-journey="panel-process">
         <span class="j-num">4</span>
-        <span class="j-text"><div class="j-title">Clean Voice</div><div class="j-sub">Preview &amp; multiply</div></span>
+        <span class="j-text"><div class="j-title">Remove Echo</div><div class="j-sub">Uses Slot 2 file</div></span>
       </button>
       <button class="journey-step" data-journey="panel-compare">
         <span class="j-num">5</span>
-        <span class="j-text"><div class="j-title">Listen &amp; Save</div><div class="j-sub">Before / After WAV</div></span>
+        <span class="j-text"><div class="j-title">Listen &amp; Export</div><div class="j-sub">3-way A/B &amp; WAV</div></span>
       </button>
     </div>
 
     <div id="env-warnings"></div>
 
-    <!-- STEP 1: Noise Removal (1s noise floor capture + expandable/shrinkable selection) -->
+    <!-- STAGE 1: Multiple Noise-Removal Options + Create Reusable Denoised Audio File (Slot 2) -->
     <section id="panel-noise" class="panel active">
       <div class="panel-head">
         <div>
-          <h2>1. Remove Background Noise First</h2>
-          <p>Let the studio hear 1 second of quiet room sound (fan, AC, or hum) — or load your audio and drag the highlighted box over just the noise to remove it before echo cleaning.</p>
+          <div class="stage-kicker">Stage 1 · Runs First &amp; Creates Slot 2 Denoised File</div>
+          <h2>1. Remove Background Noise</h2>
+          <p>Choose a noise filter, load or record your audio, and create a clean <strong>Denoised File (Slot 2)</strong> that Stage 4 and Stage 5 reference automatically.</p>
         </div>
-        <button class="stage-toggle-btn" data-stage-adv="panel-noise">Show Advanced Controllers</button>
+        <button class="stage-toggle-btn" data-stage-adv="panel-noise">Update Noise Options</button>
       </div>
 
-      <div class="row" style="margin-top: 0; margin-bottom: 14px; padding: 10px 14px; background: var(--accent-soft); border: 1px solid var(--border-strong); border-radius: var(--radius-md); justify-content: space-between;">
-        <label class="inline" style="font-weight: 600;">
-          Noise Filter Engine:
-          <select id="noise-engine">
-            <option value="deepfilternet" selected>DeepFilterNet (Best — 32-Band ERB + Multi-Frame Deep Filtering)</option>
-            <option value="spectral">Classic Spectral Subtraction (1s Noise Profile Only)</option>
-          </select>
-        </label>
-        <span id="noise-engine-note" class="mono" style="color: var(--accent-text);">2-Stage ERB + 5-Frame Complex Deep Filtering · Works automatically &amp; with 1s noise selection</span>
+      <!-- Multiple Noise-Removal Options (Interactive Cards) -->
+      <div style="margin-bottom: 6px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <strong style="font-size:13px;">Choose Noise Removal Filter (5 Options)</strong>
+        <span id="noise-engine-note" class="mono" style="color: var(--accent-text);">DeepFilterNet · 2-Stage ERB + 5-Frame Complex Deep Filtering</span>
+      </div>
+      <div class="engine-grid" id="noise-engine-cards" role="radiogroup" aria-label="Noise removal engine">
+        <button type="button" class="engine-card active" data-noise-engine="deepfilternet">
+          <div class="engine-card-title">DeepFilterNet</div>
+          <div class="engine-card-tag">Recommended · Auto + 1s</div>
+          <div class="engine-card-desc">Best all-round 32-band ERB + multi-frame filter for fans, AC, hiss, and voice clarity.</div>
+        </button>
+        <button type="button" class="engine-card" data-noise-engine="wiener">
+          <div class="engine-card-title">Wiener Voice Smooth</div>
+          <div class="engine-card-tag">Natural Warmth · Auto + 1s</div>
+          <div class="engine-card-desc">Gentle MMSE filter that preserves warm vocal tone with zero harsh gating.</div>
+        </button>
+        <button type="button" class="engine-card" data-noise-engine="hum_notch">
+          <div class="engine-card-title">Hum &amp; Buzz Filter</div>
+          <div class="engine-card-tag">50/60 Hz + Rumble Cut</div>
+          <div class="engine-card-desc">Targets electrical AC hum, charger buzz harmonics, and low mic rumble (&lt;80 Hz).</div>
+        </button>
+        <button type="button" class="engine-card" data-noise-engine="voice_gate">
+          <div class="engine-card-title">Smart Voice Gate</div>
+          <div class="engine-card-tag">De-Hiss + Quiet Pauses</div>
+          <div class="engine-card-desc">Opens cleanly when you speak and hushes background fan hiss between words.</div>
+        </button>
+        <button type="button" class="engine-card" data-noise-engine="spectral">
+          <div class="engine-card-title">1s Noise Match</div>
+          <div class="engine-card-tag">Classic Spectral Profile</div>
+          <div class="engine-card-desc">Direct bin-by-bin subtraction locked strictly to your selected 1-second noise clip.</div>
+        </button>
       </div>
 
       <div class="easy-hero">
-        <div class="easy-hero-title">Quick Start — 3 Simple Taps (DeepFilterNet Active)</div>
-        <div class="easy-hero-sub">Stay quiet for 1 second, or load a recording and let DeepFilterNet clean background noise right away.</div>
+        <div class="easy-hero-title">Quick Flow — Load Audio &amp; Create Denoised File</div>
+        <div class="easy-hero-sub">Load your voice (or try the demo), optionally drag the highlighted box over 1 second of quiet noise, then click <strong>Clean Noise &amp; Create File</strong>.</div>
         <div class="easy-actions">
-          <button id="easy-noise-rec" class="easy-btn primary">
-            <span class="eb-main">1. Record 1s Quiet Room</span>
-            <span class="eb-hint">Locks DeepFilterNet onto your room hum</span>
-          </button>
           <button id="easy-noise-load" class="easy-btn">
-            <span class="eb-main">Load My Audio File</span>
-            <span class="eb-hint">Pick a voice recording (WAV/MP3)</span>
+            <span class="eb-main">1. Load My Audio</span>
+            <span class="eb-hint">WAV, MP3, M4A, OGG</span>
+          </button>
+          <button id="easy-noise-rec" class="easy-btn">
+            <span class="eb-main">Record 1s Quiet Room</span>
+            <span class="eb-hint">Locks onto your mic noise</span>
           </button>
           <button id="easy-noise-demo" class="easy-btn">
             <span class="eb-main">Try Demo Noisy Voice</span>
-            <span class="eb-hint">Instant built-in sample clip</span>
+            <span class="eb-hint">Instant built-in noisy sample</span>
           </button>
-          <button id="easy-noise-hear" class="easy-btn" disabled>
-            <span class="eb-main">Hear DeepFilterNet Clean</span>
-            <span class="eb-hint">Runs DeepFilterNet &amp; plays clean voice</span>
+          <button id="easy-noise-hear" class="easy-btn primary" disabled>
+            <span class="eb-main">2. Clean Noise &amp; Create File</span>
+            <span class="eb-hint">Creates Slot 2 denoised file</span>
           </button>
           <button id="easy-noise-next" class="easy-btn success">
-            <span class="eb-main">Next: Set Up Room &rarr;</span>
-            <span class="eb-hint">Go to Step 2 (Room &amp; Rays)</span>
+            <span class="eb-main">Scroll to Stage 2: Room &darr;</span>
+            <span class="eb-hint">Next: room &amp; echo cleaning</span>
           </button>
         </div>
       </div>
 
-      <div class="tier-standard">
-        <h3>Capture or Load Noise Audio</h3>
-        <div class="row">
-          <label class="inline">Duration (s):
-            <input id="noise-rec-dur" type="number" min="0.5" max="5" step="0.5" value="1.0" style="width:64px;" />
-          </label>
-          <button id="btn-noise-record" class="btn primary">Record 1s Room Noise (Mic)</button>
-          <label class="btn" style="cursor:pointer;">
-            Load Audio File
-            <input id="noise-file-input" type="file" accept="audio/*" style="display:none;" />
-          </label>
-          <button id="btn-noise-demo" class="btn">Load Demo Noisy Recording</button>
-          <button id="btn-noise-use-proc" class="btn" disabled>Use Loaded Recording</button>
+      <!-- Stage 1 Output: Created Denoised Reference File (Slot 2) -->
+      <div id="stage1-ref-box" class="ref-file-box empty">
+        <div>
+          <div class="ref-file-title" id="stage1-ref-title">Slot 2 Denoised File: Waiting for Stage 1</div>
+          <div class="ref-file-sub" id="stage1-ref-sub">Run noise removal above to create a reusable denoised file that Stage 4 will automatically process for room echo.</div>
+        </div>
+        <div class="row" style="margin: 0;">
+          <button id="btn-stage1-play-orig" class="btn" disabled>Play Original</button>
+          <button id="btn-stage1-play-dn" class="btn primary" disabled>Play Denoised File</button>
+          <button id="btn-stage1-save-wav" class="btn" disabled>Download Denoised WAV</button>
+          <button id="btn-stage1-goto-clean" class="btn" disabled>Jump to Stage 4 &darr;</button>
         </div>
       </div>
 
       <div class="progress-wrap">
         <progress id="noise-progress" value="0" max="100"></progress>
-        <span id="noise-status" class="mono">Record 1s noise or load an audio file to select the noise portion.</span>
+        <span id="noise-status" class="mono">Load an audio file, record 1s quiet room noise, or click Try Demo Noisy Voice.</span>
       </div>
 
-      <h3>Select Noise Portion (Drag Edges to Expand / Shrink, Drag Center to Move)</h3>
+      <!-- 1s Expandable / Shrinkable Noise Portion Selection -->
       <div class="viz-box">
         <div class="viz-head">
-          <strong id="noise-wave-title">No audio loaded yet</strong>
+          <strong id="noise-wave-title">Noise Selection Box (Optional — drag edges to expand/shrink over quiet noise)</strong>
           <span id="noise-sel-readout" class="mono">Selection: 0.00 s – 1.00 s (1.00 s)</span>
         </div>
         <canvas id="canvas-noise-wave" class="noise-canvas" width="920" height="148"></canvas>
@@ -1027,6 +1328,7 @@
           <button id="btn-noise-expand" class="btn" disabled>Expand (+0.20 s)</button>
           <button id="btn-noise-shrink" class="btn" disabled>Shrink (-0.20 s)</button>
           <button id="btn-noise-play-sel" class="btn" disabled>Play Selected Noise</button>
+          <button id="btn-noise-extract" class="btn" disabled>Capture 1s Noise Profile</button>
           <span class="tier-standard" style="display:inline-flex; gap:8px; flex-wrap:wrap; align-items:center;">
             <label class="inline">Start (s): <input id="noise-sel-start" type="number" min="0" step="0.05" value="0.00" style="width:74px;" /></label>
             <label class="inline">End (s): <input id="noise-sel-end" type="number" min="0.05" step="0.05" value="1.00" style="width:74px;" /></label>
@@ -1037,106 +1339,137 @@
         </div>
       </div>
 
-      <div class="row" style="margin-top: 10px;">
-        <button id="btn-noise-extract" class="btn primary" disabled>Capture Noise Profile from Selection</button>
-        <button id="btn-noise-save-prof" class="btn tier-standard" disabled>Save Noise Profile to Active Room</button>
-        <button id="btn-noise-clear-prof" class="btn tier-standard" disabled>Clear Noise Profile</button>
-        <span id="noise-profile-badge" class="mono" style="color: var(--muted);">No noise profile captured yet.</span>
+      <div class="row" style="margin-top: 8px;">
+        <span id="noise-profile-badge" class="mono" style="color: var(--muted);">Auto-adaptive noise filter ready (or capture a 1s noise slice for even tighter lock).</span>
+        <button id="btn-noise-save-prof" class="btn tier-standard" disabled>Save Profile to Room</button>
+        <button id="btn-noise-clear-prof" class="btn tier-standard" disabled>Clear 1s Profile</button>
       </div>
 
-      <div class="split-2 tier-standard" style="margin-top: 12px;">
-        <div class="viz-box tier-pro">
-          <div class="viz-head">
-            <strong>Captured Noise Spectrum (Frequency Profile to Remove)</strong>
-            <span id="noise-spec-meta" class="mono">—</span>
-          </div>
-          <canvas id="canvas-noise-spec" class="preview-canvas" width="440" height="160" style="height:150px;"></canvas>
+      <!-- Expandable Per-Stage Update Options for Stage 1 -->
+      <div class="tier-standard">
+        <h3>Update Noise Capture &amp; Filter Controls</h3>
+        <div class="row">
+          <label class="inline">Engine:
+            <select id="noise-engine">
+              <option value="deepfilternet" selected>DeepFilterNet (Best — 32-Band ERB + Multi-Frame)</option>
+              <option value="wiener">Wiener Voice Smooth (MMSE Log-Spectral)</option>
+              <option value="hum_notch">Hum &amp; Buzz Filter (50/60 Hz Harmonic Notch + Rumble)</option>
+              <option value="voice_gate">Smart Voice Gate + Broadband De-Hiss</option>
+              <option value="spectral">1s Noise Match (Classic Spectral Subtraction)</option>
+            </select>
+          </label>
+          <label class="inline">Mains Hum:
+            <select id="noise-hum-hz">
+              <option value="0" selected>Auto-Detect (50/60 Hz)</option>
+              <option value="60">60 Hz (US / Americas)</option>
+              <option value="50">50 Hz (EU / UK / Asia)</option>
+            </select>
+          </label>
+          <label class="inline">Record (s):
+            <input id="noise-rec-dur" type="number" min="0.5" max="5" step="0.5" value="1.0" style="width:64px;" />
+          </label>
+          <button id="btn-noise-record" class="btn">Record Room Noise (Mic)</button>
+          <label class="btn" style="cursor:pointer;">
+            Load File
+            <input id="noise-file-input" type="file" accept="audio/*" style="display:none;" />
+          </label>
+          <button id="btn-noise-demo" class="btn">Load Demo</button>
+          <button id="btn-noise-use-proc" class="btn" disabled>Use Slot 1 Recording</button>
         </div>
 
-        <div class="viz-box">
-          <div class="viz-head"><strong>DeepFilterNet &amp; Noise Removal Controllers</strong></div>
-          <div class="param-item" style="margin-bottom:8px;">
-            <div class="param-head">
-              <label>Noise Removal Multiplication (Passes)</label>
-              <span id="noise-passes-val" class="mono">1×</span>
+        <div class="split-2" style="margin-top: 10px;">
+          <div class="viz-box tier-pro">
+            <div class="viz-head">
+              <strong>Captured Noise Spectrum (Frequency Profile)</strong>
+              <span id="noise-spec-meta" class="mono">—</span>
             </div>
-            <input id="noise-passes" type="range" min="1" max="5" step="1" value="1" />
+            <canvas id="canvas-noise-spec" class="preview-canvas" width="440" height="160" style="height:150px;"></canvas>
           </div>
-          <div class="param-item" style="margin-bottom:8px;">
-            <div class="param-head">
-              <label>DeepFilterNet Attenuation Limit (dB)</label>
-              <span id="noise-df-attlim-val" class="mono">36 dB</span>
+
+          <div class="viz-box">
+            <div class="viz-head"><strong>Fine-Tune Noise Filter &amp; Multiplication Passes</strong></div>
+            <div class="param-item" style="margin-bottom:8px;">
+              <div class="param-head">
+                <label>Noise Removal Multiplication (Passes)</label>
+                <span id="noise-passes-val" class="mono">1×</span>
+              </div>
+              <input id="noise-passes" type="range" min="1" max="5" step="1" value="1" />
             </div>
-            <input id="noise-df-attlim" type="range" min="6" max="100" step="2" value="36" />
-          </div>
-          <div class="param-item" style="margin-bottom:8px;">
-            <div class="param-head">
-              <label>Noise Reduction Strength (α_n)</label>
-              <span id="noise-strength-val" class="mono">1.20</span>
+            <div class="param-item" style="margin-bottom:8px;">
+              <div class="param-head">
+                <label>Max Attenuation Limit (dB)</label>
+                <span id="noise-df-attlim-val" class="mono">36 dB</span>
+              </div>
+              <input id="noise-df-attlim" type="range" min="6" max="100" step="2" value="36" />
             </div>
-            <input id="noise-strength" type="range" min="0.2" max="3.0" step="0.05" value="1.2" />
-          </div>
-          <div class="row" style="margin: 6px 0 8px;">
-            <label class="inline" style="font-weight: 600;">
-              <input id="noise-df-adaptive" type="checkbox" checked />
-              DeepFilterNet Auto-Adaptive ERB Tracking (works with or without 1s noise clip)
-            </label>
-          </div>
-          <div class="param-item tier-pro" style="margin-bottom:8px;">
-            <div class="param-head">
-              <label>Deep Filtering Band Ceiling (DF Max Freq)</label>
-              <span id="noise-df-maxfreq-val" class="mono">5000 Hz</span>
+            <div class="param-item" style="margin-bottom:8px;">
+              <div class="param-head">
+                <label>Noise Reduction Strength (α_n)</label>
+                <span id="noise-strength-val" class="mono">1.20</span>
+              </div>
+              <input id="noise-strength" type="range" min="0.2" max="3.0" step="0.05" value="1.2" />
             </div>
-            <input id="noise-df-maxfreq" type="range" min="2000" max="8000" step="250" value="5000" />
-          </div>
-          <div class="param-item tier-pro" style="margin-bottom:8px;">
-            <div class="param-head">
-              <label>DeepFilterNet Perceptual Post-Filter (pf_beta)</label>
-              <span id="noise-df-pf-val" class="mono">0.06</span>
+            <div class="row" style="margin: 6px 0 8px;">
+              <label class="inline" style="font-weight: 600;">
+                <input id="noise-df-adaptive" type="checkbox" checked />
+                Auto-Adaptive Noise Tracking (works with or without 1s noise clip)
+              </label>
             </div>
-            <input id="noise-df-pf" type="range" min="0.00" max="0.25" step="0.01" value="0.06" />
-          </div>
-          <div class="param-item tier-pro" style="margin-bottom:8px;">
-            <div class="param-head">
-              <label>Classic Residual Floor (β_n — Spectral Mode)</label>
-              <span id="noise-floor-val" class="mono">0.12</span>
+            <div class="param-item tier-pro" style="margin-bottom:8px;">
+              <div class="param-head">
+                <label>Deep Filtering Band Ceiling (DF Max Freq)</label>
+                <span id="noise-df-maxfreq-val" class="mono">5000 Hz</span>
+              </div>
+              <input id="noise-df-maxfreq" type="range" min="2000" max="8000" step="250" value="5000" />
             </div>
-            <input id="noise-floor" type="range" min="0.05" max="0.50" step="0.01" value="0.12" />
-          </div>
-          <div class="param-item tier-pro" style="margin-bottom:8px;">
-            <div class="param-head">
-              <label>Temporal Smoothing (γ_n / α_DD)</label>
-              <span id="noise-smooth-val" class="mono">0.65</span>
+            <div class="param-item tier-pro" style="margin-bottom:8px;">
+              <div class="param-head">
+                <label>Perceptual Post-Filter (pf_beta)</label>
+                <span id="noise-df-pf-val" class="mono">0.06</span>
+              </div>
+              <input id="noise-df-pf" type="range" min="0.00" max="0.25" step="0.01" value="0.06" />
             </div>
-            <input id="noise-smooth" type="range" min="0.0" max="0.95" step="0.05" value="0.65" />
+            <div class="param-item tier-pro" style="margin-bottom:8px;">
+              <div class="param-head">
+                <label>Classic Residual Floor (β_n — 1s Match Mode)</label>
+                <span id="noise-floor-val" class="mono">0.12</span>
+              </div>
+              <input id="noise-floor" type="range" min="0.05" max="0.50" step="0.01" value="0.12" />
+            </div>
+            <div class="param-item tier-pro" style="margin-bottom:8px;">
+              <div class="param-head">
+                <label>Temporal Smoothing (γ_n / α_DD)</label>
+                <span id="noise-smooth-val" class="mono">0.65</span>
+              </div>
+              <input id="noise-smooth" type="range" min="0.0" max="0.95" step="0.05" value="0.65" />
+            </div>
+            <div class="row" style="margin-bottom: 4px;">
+              <button id="btn-noise-apply-test" class="btn primary" disabled>Run Noise Filter &amp; Update Slot 2</button>
+              <button id="btn-noise-play-orig" class="btn" disabled>Play Original</button>
+              <button id="btn-noise-play-clean" class="btn" disabled>Play Denoised</button>
+              <button id="btn-noise-stop" class="btn" disabled>Stop</button>
+            </div>
+            <div id="noise-test-metrics" class="mono" style="font-size:11.5px; color: var(--muted);"></div>
           </div>
-          <div class="row" style="margin-bottom: 4px;">
-            <button id="btn-noise-apply-test" class="btn primary" disabled>Run DeepFilterNet Noise Test</button>
-            <button id="btn-noise-play-orig" class="btn" disabled>Play Original</button>
-            <button id="btn-noise-play-clean" class="btn" disabled>Play Denoised</button>
-            <button id="btn-noise-stop" class="btn" disabled>Stop</button>
-          </div>
-          <div id="noise-test-metrics" class="mono" style="font-size:11.5px; color: var(--muted);"></div>
         </div>
       </div>
 
-      <div class="row" style="margin-top: 14px; justify-content: flex-end;">
-        <button id="btn-noise-next" class="btn primary lg">Continue to Step 2: Your Room &rarr;</button>
-      </div>
+      <div style="display:none;"><button id="btn-noise-next" class="btn">Next</button></div>
     </section>
 
     <section id="panel-calibrate" class="panel">
       <div class="panel-head">
         <div>
-          <h2>2. Your Room &amp; Acoustic Calibration</h2>
-          <p>Pick a ready-made room that matches yours, place where you stand on the 3D ray-tracing map, or measure your room live with a speaker sweep.</p>
+          <div class="stage-kicker">Stage 2 · Room Acoustics &amp; 3D Ray Map</div>
+          <h2>2. Match Your Room</h2>
+          <p>Tap a room preset that sounds like yours, or open the interactive <strong>3D Room Map</strong> to place where you stand and where your mic sits.</p>
         </div>
-        <button class="stage-toggle-btn" data-stage-adv="panel-calibrate">Show Advanced Controllers</button>
+        <button class="stage-toggle-btn" data-stage-adv="panel-calibrate">Update Room Options</button>
       </div>
 
-      <div class="subtabs">
+      <div class="subtabs tier-standard">
         <button class="active" data-step2="panel-calibrate">A) Quick Room &amp; Live Sweep</button>
-        <button data-step2="panel-room">B) 3D Ray Map, Person &amp; Mic Position</button>
+        <button data-step2="panel-room">B) Show / Hide 3D Ray Map (Person &amp; Mic)</button>
       </div>
 
       <div class="easy-hero">
@@ -1243,15 +1576,19 @@
     <section id="panel-room" class="panel">
       <div class="panel-head">
         <div>
-          <h2>2B. Room Map &amp; 3D Ray Tracing (Person &amp; Mic)</h2>
+          <div class="stage-kicker">Stage 2B · Interactive 3D Acoustic Ray Tracing</div>
+          <h2>Room Map — Person &amp; Mic Position</h2>
           <p>Drag the blue <strong>P</strong> (where you stand) and red <strong>M</strong> (your mic) inside the room to see sound rays bounce off walls until the echo fades out.</p>
         </div>
-        <button class="stage-toggle-btn" data-stage-adv="panel-room">Show Advanced Controllers</button>
+        <div class="row" style="margin:0;">
+          <button class="stage-toggle-btn" data-stage-adv="panel-room">Update Ray &amp; Wall Options</button>
+          <button id="btn-room-collapse" class="btn">Hide Map</button>
+        </div>
       </div>
 
-      <div class="subtabs">
-        <button data-step2="panel-calibrate">A) Quick Room &amp; Live Sweep</button>
-        <button class="active" data-step2="panel-room">B) 3D Ray Map, Person &amp; Mic Position</button>
+      <div class="subtabs tier-standard">
+        <button data-step2="panel-calibrate">Hide 3D Room Map</button>
+        <button class="active" data-step2="panel-room">3D Ray Map Open</button>
       </div>
 
       <div class="easy-hero">
@@ -1412,31 +1749,32 @@
       </div>
     </section>
 
-    <!-- STEP 3: Specific Sound Calibration (Single Impulse, Decay Proportion, Air Absorption, Reflections) -->
+    <!-- STAGE 3: Optional Echo Check (Single Impulse, Decay Proportion, Air Absorption, Reflections) -->
     <section id="panel-impulse" class="panel">
       <div class="panel-head">
         <div>
-          <h2>3. Room Echo Check (Single Pop, Air &amp; Reflections)</h2>
-          <p>Play one short "pop" sound to measure how fast your room's echo fades — or use the demo check and tune decay proportion, air absorption, and early wall bounces.</p>
+          <div class="stage-kicker">Stage 3 · Optional Fine Calibration</div>
+          <h2>3. Echo Check (Single Pop, Air &amp; Reflections)</h2>
+          <p>Optional: play one quick "pop" sound to measure your room's exact echo decay, air absorption, and early reflections — or scroll straight to Stage 4.</p>
         </div>
-        <button class="stage-toggle-btn" data-stage-adv="panel-impulse">Show Advanced Controllers</button>
+        <button class="stage-toggle-btn" data-stage-adv="panel-impulse">Update Echo Options</button>
       </div>
 
       <div class="easy-hero">
-        <div class="easy-hero-title">Check How Your Room Echoes (Optional)</div>
-        <div class="easy-hero-sub">Tap once to test with a short pop, try the instant demo test, or skip straight to cleaning your voice.</div>
+        <div class="easy-hero-title">Quick Room Echo Check (Optional)</div>
+        <div class="easy-hero-sub">Tap once to test with a short pop, run a built-in demo curve, or skip directly to Stage 4 to clean your Slot 2 denoised file.</div>
         <div class="easy-actions">
           <button id="easy-imp-rec" class="easy-btn primary">
-            <span class="eb-main">1. Play &amp; Record Echo Pop</span>
-            <span class="eb-hint">Plays one quick pop through speaker</span>
+            <span class="eb-main">Play &amp; Record Echo Pop</span>
+            <span class="eb-hint">Measures direct voice vs. echo tail</span>
           </button>
           <button id="easy-imp-demo" class="easy-btn">
-            <span class="eb-main">2. Try Demo Echo Check</span>
-            <span class="eb-hint">See direct, early &amp; late tail curve</span>
+            <span class="eb-main">Preview Demo Echo Curve</span>
+            <span class="eb-hint">See direct, early &amp; late tail split</span>
           </button>
           <button id="easy-imp-skip" class="easy-btn success">
-            <span class="eb-main">Skip to Step 4: Clean Audio &rarr;</span>
-            <span class="eb-hint">Uses your Step 2 room settings</span>
+            <span class="eb-main">Go to Stage 4: Clean Echo &darr;</span>
+            <span class="eb-hint">Uses your Stage 2 room preset</span>
           </button>
         </div>
       </div>
@@ -1593,80 +1931,100 @@
     <section id="panel-process" class="panel">
       <div class="panel-head">
         <div>
-          <h2>4. Clean Your Voice &amp; Live Visual Preview</h2>
-          <p>Noise removal runs first, then room echo reduction runs next. Watch the live chart below to see how your audio will look before you press clean.</p>
+          <div class="stage-kicker">Stage 4 · References Slot 2 Denoised File &rarr; Creates Slot 3 Final Clean File</div>
+          <h2>4. Remove Room Echo &amp; Preview</h2>
+          <p>Automatically pulls in your <strong>Stage 1 Denoised File (Slot 2)</strong> and removes room echo. Watch the live chart below to preview what will happen before running.</p>
         </div>
-        <button class="stage-toggle-btn" data-stage-adv="panel-process">Show Advanced Controllers</button>
+        <button class="stage-toggle-btn" data-stage-adv="panel-process">Update Cleaning Options</button>
+      </div>
+
+      <!-- Audio Slot Source Reference Selector -->
+      <div style="margin-bottom: 6px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <strong style="font-size:13px;">Audio Input Slot for Stage 4</strong>
+        <span id="proc-slot-summary" class="mono" style="color: var(--accent-text);">Waiting for an audio file from Stage 1 or direct load</span>
+      </div>
+      <div class="source-slot-picker" id="proc-source-picker">
+        <button type="button" id="btn-proc-src-denoised" class="source-slot-btn" data-proc-src="denoised" disabled>
+          <strong style="font-size:13.5px;">Slot 2: Stage 1 Denoised File (Recommended)</strong>
+          <span id="proc-src-dn-desc" style="font-size:12px; color:var(--muted);">Run Stage 1 above to create a denoised file — Stage 4 will reference it automatically.</span>
+        </button>
+        <button type="button" id="btn-proc-src-original" class="source-slot-btn active" data-proc-src="original">
+          <strong style="font-size:13.5px;">Slot 1: Original Recording (Direct)</strong>
+          <span id="proc-src-orig-desc" style="font-size:12px; color:var(--muted);">Process the raw original audio directly (runs Noise Removal + Echo Reduction together).</span>
+        </button>
       </div>
 
       <div class="easy-hero">
-        <div class="easy-hero-title">Clean Your Audio in 3 Simple Steps</div>
-        <div class="easy-hero-sub">Load your voice, pick how strong you want the cleaning, and click <strong>Make My Voice Clear!</strong></div>
+        <div class="easy-hero-title">Pick Echo Cleaning Strength &amp; Run</div>
+        <div class="easy-hero-sub">Choose how strong to remove room echo, then click <strong>Remove Echo &amp; Create Final File</strong>.</div>
         <div class="easy-actions" style="margin-bottom: 10px;">
           <button id="easy-proc-load" class="easy-btn">
-            <span class="eb-main">1. Pick Audio File</span>
-            <span class="eb-hint">WAV, MP3, M4A, OGG</span>
+            <span class="eb-main">Load Different File</span>
+            <span class="eb-hint">Replaces Slot 1 Original</span>
           </button>
           <button id="easy-proc-demo" class="easy-btn">
             <span class="eb-main">Try Echoey Demo Voice</span>
-            <span class="eb-hint">Instant test recording</span>
+            <span class="eb-hint">Instant reverberant sample</span>
           </button>
           <button id="easy-proc-soft" class="easy-btn" data-easy-strength="soft">
-            <span class="eb-main">Soft Clean (1×)</span>
-            <span class="eb-hint">Natural, light touch</span>
+            <span class="eb-main">Soft Echo Clean (1×)</span>
+            <span class="eb-hint">Natural, gentle room cut</span>
           </button>
           <button id="easy-proc-balanced" class="easy-btn active-choice" data-easy-strength="balanced">
             <span class="eb-main">Balanced Clean (1×)</span>
-            <span class="eb-hint">Recommended for most rooms</span>
+            <span class="eb-hint">Best for most rooms</span>
           </button>
           <button id="easy-proc-deep" class="easy-btn" data-easy-strength="deep">
             <span class="eb-main">Deep Clean (2× Passes)</span>
-            <span class="eb-hint">Double noise + echo passes</span>
+            <span class="eb-hint">Stronger echo reduction</span>
           </button>
         </div>
         <div class="easy-actions">
           <button id="easy-proc-run" class="easy-btn primary" disabled>
-            <span class="eb-main">Make My Voice Clear!</span>
-            <span class="eb-hint">Runs Noise Removal &rarr; Echo Reduction</span>
+            <span class="eb-main">Remove Echo &amp; Create Final File</span>
+            <span class="eb-hint">Creates Slot 3 Final Clean Audio</span>
           </button>
           <button id="easy-proc-play" class="easy-btn" disabled>
-            <span class="eb-main">Play Clean Voice</span>
-            <span class="eb-hint">Listen right here</span>
+            <span class="eb-main">Play Final Clean Voice</span>
+            <span class="eb-hint">Listen to Slot 3 right here</span>
           </button>
           <button id="easy-proc-compare" class="easy-btn success" disabled>
-            <span class="eb-main">Step 5: Compare &amp; Save &rarr;</span>
-            <span class="eb-hint">Listen Before/After &amp; Download WAV</span>
+            <span class="eb-main">Scroll to Stage 5: Export &darr;</span>
+            <span class="eb-hint">Compare all 3 slots &amp; save WAV</span>
           </button>
         </div>
       </div>
 
       <div class="tier-standard">
-        <h3>Step A — Load Recording</h3>
+        <h3>Step A — Direct File Load &amp; Source Slot</h3>
         <div class="row">
           <input id="proc-file-input" type="file" accept="audio/*" />
           <button id="btn-proc-demo" class="btn">Load Demo Reverberant Clip</button>
           <span id="proc-file-info" class="mono" style="color: var(--muted);">No file loaded.</span>
         </div>
 
-        <h3>Step B — Room Profile, Multiplication &amp; Calibration Controllers</h3>
+        <h3>Step B — Room Profile, Extra Noise Pass &amp; Multiplication Controllers</h3>
         <div class="row">
           <label class="inline"><strong>Room Profile:</strong>
             <select id="proc-profile-select"></select>
           </label>
           <label class="inline" style="font-weight: 600;">
             <input id="proc-apply-denoise" type="checkbox" checked />
-            Apply Noise Removal First
+            Run Noise Pass Inside Stage 4 (auto-off when using Slot 2 Denoised File)
           </label>
           <label class="inline">
             Filter:
             <select id="proc-denoise-engine">
               <option value="deepfilternet" selected>DeepFilterNet (Best)</option>
-              <option value="spectral">Classic Spectral</option>
+              <option value="wiener">Wiener Voice Smooth</option>
+              <option value="hum_notch">Hum &amp; Buzz Filter</option>
+              <option value="voice_gate">Smart Voice Gate</option>
+              <option value="spectral">1s Noise Match</option>
             </select>
           </label>
           <span id="proc-denoise-badge" class="badge high">DeepFilterNet Auto-Adaptive Ready</span>
-          <button id="btn-proc-goto-cal" class="btn">Step 2: Room</button>
-          <button id="btn-proc-goto-room" class="btn">Ray Map</button>
+          <button id="btn-proc-goto-cal" class="btn">Stage 2: Room</button>
+          <button id="btn-proc-goto-room" class="btn">3D Ray Map</button>
           <button id="btn-proc-blind" class="btn tier-pro" disabled>Estimate Blind RT60</button>
         </div>
 
@@ -1811,35 +2169,40 @@
     <section id="panel-compare" class="panel">
       <div class="panel-head">
         <div>
-          <h2>5. Listen Before / After &amp; Save Audio</h2>
-          <p>Switch back and forth between the original and cleaned voice at matched loudness, inspect waveforms &amp; spectrograms, and save your clean WAV file.</p>
+          <div class="stage-kicker">Stage 5 · 3-Slot Listening &amp; Studio WAV Export</div>
+          <h2>5. Listen Before / After &amp; Export WAV</h2>
+          <p>Compare <strong>Original (Slot 1)</strong>, <strong>Stage 1 Denoised (Slot 2)</strong>, and <strong>Final Clean (Slot 3)</strong> at matched loudness, and download your finished WAV.</p>
         </div>
-        <button class="stage-toggle-btn" data-stage-adv="panel-compare">Show Advanced Controllers</button>
+        <button class="stage-toggle-btn" data-stage-adv="panel-compare">Update Analysis &amp; Export</button>
       </div>
 
       <div id="cmp-empty-notice" class="notice info">
-        No cleaned recording yet. Load an audio file or demo clip and click <strong>Make My Voice Clear!</strong> in Step 4 first.
+        No final cleaned file yet. Run <strong>Stage 1 (Remove Noise)</strong> and click <strong>Remove Echo &amp; Create Final File</strong> in Stage 4 above to compare &amp; export here.
         <div class="row" style="margin-top: 8px; margin-bottom: 0;">
-          <button id="btn-cmp-go-process" class="btn primary">Go to Step 4: Clean Audio</button>
+          <button id="btn-cmp-go-process" class="btn primary">Scroll to Stage 4</button>
         </div>
       </div>
 
       <div id="cmp-content" style="display: none;">
         <div class="easy-hero">
-          <div class="easy-hero-title">Compare Your Voice &amp; Download</div>
-          <div class="easy-hero-sub">Listen to Before and After, flip between them seamlessly, and download your clean WAV file.</div>
+          <div class="easy-hero-title">3-Way Comparison &amp; 1-Click Download</div>
+          <div class="easy-hero-sub">Listen to Original, Stage 1 Denoised, or Final Clean, flip Before/After seamlessly, and save your clean WAV file.</div>
           <div class="easy-actions">
             <button id="easy-cmp-orig" class="easy-btn">
-              <span class="eb-main">Play Before (Original)</span>
-              <span class="eb-hint">Hear noisy / echoey audio</span>
+              <span class="eb-main">Slot 1: Original</span>
+              <span class="eb-hint">Raw noisy / echoey audio</span>
+            </button>
+            <button id="easy-cmp-denoised" class="easy-btn" disabled>
+              <span class="eb-main">Slot 2: Denoised Only</span>
+              <span class="eb-hint">Stage 1 noise-cleaned file</span>
             </button>
             <button id="easy-cmp-clean" class="easy-btn primary">
-              <span class="eb-main">Play After (Cleaned)</span>
-              <span class="eb-hint">Hear your cleared voice</span>
+              <span class="eb-main">Slot 3: Final Clean</span>
+              <span class="eb-hint">Noise + Echo removed</span>
             </button>
             <button id="easy-cmp-ab" class="easy-btn">
               <span class="eb-main">Flip Before / After</span>
-              <span class="eb-hint">Instant loudness-matched switch</span>
+              <span class="eb-hint">Loudness-matched switch</span>
             </button>
             <button id="easy-cmp-stop" class="easy-btn">
               <span class="eb-main">Stop Playback</span>
@@ -1977,14 +2340,18 @@
       </div>
     </section>
 
-    <!-- Acoustic Library Panel (Rooms, Saved Profiles, Built-in Demo & Test Sounds, Materials) -->
-    <section id="panel-library" class="panel">
+    <!-- Acoustic Library Overlay Drawer -->
+    <section id="panel-library" class="panel" role="dialog" aria-label="Acoustic Studio Library">
       <div class="panel-head">
         <div>
+          <div class="stage-kicker">Local Studio Library</div>
           <h2>Acoustic Studio Library</h2>
           <p>Browse ready-made room presets, your saved room profiles, built-in demo &amp; calibration test sounds, and surface absorption materials — everything runs 100% locally.</p>
         </div>
-        <button class="btn primary" data-tab-jump="panel-room">Open 3D Room Map &rarr;</button>
+        <div class="row" style="margin:0;">
+          <button class="btn primary" data-tab-jump="panel-room">Open 3D Room Map</button>
+          <button class="btn" data-close-drawer="true">Close</button>
+        </div>
       </div>
 
       <div class="lib-toolbar">
@@ -2001,8 +2368,15 @@
       <div id="lib-content"></div>
     </section>
 
-    <section id="panel-settings" class="panel">
-      <h2>Settings &amp; Local Storage</h2>
+    <section id="panel-settings" class="panel" role="dialog" aria-label="Studio Settings">
+      <div class="panel-head">
+        <div>
+          <div class="stage-kicker">Studio Preferences</div>
+          <h2>Settings &amp; Local Storage</h2>
+          <p>Manage saved room profiles, feature flags, and local browser diagnostics.</p>
+        </div>
+        <button class="btn" data-close-drawer="true">Close</button>
+      </div>
       <h3>Saved Room Profiles (Local Browser Storage)</h3>
       <div id="settings-profiles-wrap" class="mono"></div>
 
@@ -4642,7 +5016,272 @@
         }
 
         /*
-         * Classic Spectral Noise Subtraction in STFT domain:
+         * Engine 2: MMSE / Ephraim-Malah Decision-Directed Wiener Filter
+         *   Smooth natural vocal preservation with log-spectral gain smoothing,
+         *   fast vocal onset tracking, and gentle noise floor (works auto or with 1s profile).
+         */
+        function denoiseChannelWiener(stftData, noiseProfile, params = {}, onProgress = null) {
+          const { re, im, numFrames, binCount, N, H, pad, originalLength, frameEnergyDb } = stftData;
+          const sampleRate = Number(params.sampleRate || (noiseProfile && noiseProfile.sampleRate) || 48000);
+          const strength = Math.max(0.2, Math.min(3.5, Number(params.strength !== undefined ? params.strength : 1.15)));
+          const attLimDb = Math.max(6, Math.min(80, Number(params.attLimDb !== undefined ? params.attLimDb : 28)));
+          const gMin = Math.max(0.015, Math.pow(10, -attLimDb / 20));
+          const alphaDD = Math.max(0.65, Math.min(0.97, 0.72 + 0.24 * Number(params.smoothing !== undefined ? params.smoothing : 0.65)));
+
+          const { mappedNoise, hasPrior } = mapNoiseProfileToBins(noiseProfile, binCount, N, sampleRate);
+          const adaptiveNoise = new Float32Array(binCount);
+          const col = new Float32Array(numFrames);
+          const qIdx = Math.max(0, Math.min(numFrames - 1, Math.floor(numFrames * 0.14)));
+          for (let k = 0; k < binCount; k++) {
+            for (let t = 0; t < numFrames; t++) col[t] = re[t][k] * re[t][k] + im[t][k] * im[t][k];
+            col.sort();
+            const lo = Math.max(0, qIdx - 2);
+            const hi = Math.min(numFrames - 1, qIdx + 2);
+            let sum = 0;
+            for (let i = lo; i <= hi; i++) sum += col[i];
+            const adaptVal = sum / Math.max(1, hi - lo + 1);
+            adaptiveNoise[k] = hasPrior ? Math.max(mappedNoise[k] * 0.9, 0.65 * mappedNoise[k] + 0.35 * adaptVal) : adaptVal;
+          }
+
+          const outRe = new Array(numFrames);
+          const outIm = new Array(numFrames);
+          const prevG = new Float32Array(binCount);
+          const prevPow = new Float32Array(binCount);
+          prevG.fill(1.0);
+          let gainSum = 0, gainCount = 0;
+
+          for (let t = 0; t < numFrames; t++) {
+            const inRe = re[t];
+            const inIm = im[t];
+            const oRe = new Float32Array(binCount);
+            const oIm = new Float32Array(binCount);
+            for (let k = 0; k < binCount; k++) {
+              const pow = inRe[k] * inRe[k] + inIm[k] * inIm[k];
+              const nPow = Math.max(1e-18, adaptiveNoise[k] * strength);
+              const gamma = pow / nPow;
+              const prevCleanSnr = t > 0 ? (prevG[k] * prevG[k] * prevPow[k]) / nPow : 1.0;
+              const instSnr = Math.max(gamma - 1.0, 0);
+              const xi = Math.max(1e-4, Math.max(alphaDD * prevCleanSnr + (1 - alphaDD) * instSnr, 0.35 * instSnr));
+              // Log-MMSE approximation: smooth Wiener gain raised gently for natural voice warmth
+              const v = (xi / (1.0 + xi)) * Math.min(25, gamma);
+              const logBoost = v > 0.1 ? Math.exp(0.5 * Math.min(1.2, Math.log(1 + 1 / (v + 0.35)))) : 1.0;
+              let g = (xi / (1.0 + xi)) * Math.min(1.0, 1.0 / Math.max(1.0, logBoost * 0.85));
+              g = Math.max(gMin, Math.min(1.0, g));
+              // Asymmetric smoothing: preserve speech attack, smooth decay
+              const sm = g > prevG[k] ? 0.22 : 0.58;
+              g = sm * prevG[k] + (1 - sm) * g;
+              prevG[k] = g;
+              prevPow[k] = pow;
+              oRe[k] = inRe[k] * g;
+              oIm[k] = inIm[k] * g;
+              gainSum += g;
+              gainCount++;
+            }
+            outRe[t] = oRe;
+            outIm[t] = oIm;
+            if (onProgress && (t % 64 === 0 || t === numFrames - 1)) onProgress((t + 1) / numFrames);
+          }
+
+          return {
+            stftData: { re: outRe, im: outIm, numFrames, binCount, N, H, pad, originalLength, frameEnergyDb },
+            stats: { engine: 'wiener', meanNoiseGain: gainCount > 0 ? gainSum / gainCount : 1.0, usedNoiseProfile: hasPrior, numFrames }
+          };
+        }
+
+        /*
+         * Engine 3: AC Hum & Buzz Harmonic Notch + Sub-Bass Rumble Filter
+         *   Auto-detects 50 Hz vs 60 Hz mains fundamental (or honors params.humHz),
+         *   notches fundamental + harmonics (1x..6x) + high-pass cut below 80 Hz
+         *   plus gentle broadband floor cleanup.
+         */
+        function denoiseChannelHumNotch(stftData, noiseProfile, params = {}, onProgress = null) {
+          const { re, im, numFrames, binCount, N, H, pad, originalLength, frameEnergyDb } = stftData;
+          const sampleRate = Number(params.sampleRate || (noiseProfile && noiseProfile.sampleRate) || 48000);
+          const strength = Math.max(0.2, Math.min(3.5, Number(params.strength !== undefined ? params.strength : 1.2)));
+          const attLimDb = Math.max(8, Math.min(80, Number(params.attLimDb !== undefined ? params.attLimDb : 36)));
+          const gMin = Math.max(0.005, Math.pow(10, -attLimDb / 20));
+          const binHz = sampleRate / N;
+
+          const { mappedNoise, hasPrior } = mapNoiseProfileToBins(noiseProfile, binCount, N, sampleRate);
+          // Mean power per bin to detect 50 Hz vs 60 Hz mains hum automatically
+          const meanPow = new Float32Array(binCount);
+          for (let t = 0; t < numFrames; t++) {
+            const inRe = re[t], inIm = im[t];
+            for (let k = 0; k < binCount; k++) meanPow[k] += inRe[k] * inRe[k] + inIm[k] * inIm[k];
+          }
+          for (let k = 0; k < binCount; k++) meanPow[k] /= Math.max(1, numFrames);
+
+          function harmonicEnergy(f0) {
+            let e = 0;
+            for (let m = 1; m <= 5; m++) {
+              const kc = Math.round((f0 * m) / binHz);
+              for (let dk = -1; dk <= 1; dk++) {
+                const k = kc + dk;
+                if (k >= 1 && k < binCount) e += hasPrior ? mappedNoise[k] : meanPow[k];
+              }
+            }
+            return e;
+          }
+          const reqHum = Number(params.humHz || 0);
+          const mainsHz = (reqHum === 50 || reqHum === 60) ? reqHum : (harmonicEnergy(60) >= harmonicEnergy(50) ? 60 : 50);
+
+          // Precompute static harmonic comb notch + 80 Hz sub-bass high-pass mask
+          const staticMask = new Float32Array(binCount);
+          const notchDepth = Math.max(gMin, Math.min(0.45, 0.08 / Math.max(0.5, strength)));
+          for (let k = 0; k < binCount; k++) {
+            const f = k * binHz;
+            let mask = 1.0;
+            // Smooth 80 Hz rumble high-pass roll-off
+            if (f < 82) {
+              const r = f / 82;
+              mask *= Math.max(0.06, r * r * r);
+            }
+            // Harmonic comb notches at 1x..6x mainsHz (width ~7 Hz)
+            for (let m = 1; m <= 6; m++) {
+              const fc = mainsHz * m;
+              const df = Math.abs(f - fc);
+              const bw = m <= 2 ? 9.5 : 7.5;
+              if (df < bw) {
+                const w = Math.cos((df / bw) * (Math.PI * 0.5));
+                const mNotch = 1.0 - (1.0 - notchDepth) * (w * w);
+                mask = Math.min(mask, mNotch);
+              }
+            }
+            staticMask[k] = Math.max(gMin, mask);
+          }
+
+          // Light broadband floor estimate for subtle hiss cleanup alongside hum removal
+          const col = new Float32Array(numFrames);
+          const qIdx = Math.max(0, Math.min(numFrames - 1, Math.floor(numFrames * 0.14)));
+          const broadFloor = new Float32Array(binCount);
+          for (let k = 0; k < binCount; k++) {
+            for (let t = 0; t < numFrames; t++) col[t] = re[t][k] * re[t][k] + im[t][k] * im[t][k];
+            col.sort();
+            broadFloor[k] = hasPrior ? Math.max(mappedNoise[k], col[qIdx] * 0.6) : col[qIdx];
+          }
+
+          const outRe = new Array(numFrames);
+          const outIm = new Array(numFrames);
+          const prevG = new Float32Array(binCount);
+          prevG.fill(1.0);
+          let gainSum = 0, gainCount = 0;
+
+          for (let t = 0; t < numFrames; t++) {
+            const inRe = re[t], inIm = im[t];
+            const oRe = new Float32Array(binCount);
+            const oIm = new Float32Array(binCount);
+            for (let k = 0; k < binCount; k++) {
+              const pow = inRe[k] * inRe[k] + inIm[k] * inIm[k];
+              const nPow = Math.max(1e-18, broadFloor[k] * (0.75 * strength));
+              const gBroad = pow > 1e-18 ? Math.max(0.22, Math.sqrt(Math.max(0, 1 - nPow / pow))) : 0.22;
+              let g = Math.min(staticMask[k], gBroad);
+              g = 0.35 * prevG[k] + 0.65 * g;
+              prevG[k] = g;
+              oRe[k] = inRe[k] * g;
+              oIm[k] = inIm[k] * g;
+              gainSum += g;
+              gainCount++;
+            }
+            outRe[t] = oRe;
+            outIm[t] = oIm;
+            if (onProgress && (t % 64 === 0 || t === numFrames - 1)) onProgress((t + 1) / numFrames);
+          }
+
+          return {
+            stftData: { re: outRe, im: outIm, numFrames, binCount, N, H, pad, originalLength, frameEnergyDb },
+            stats: { engine: 'hum_notch', mainsHz, meanNoiseGain: gainCount > 0 ? gainSum / gainCount : 1.0, usedNoiseProfile: hasPrior, numFrames }
+          };
+        }
+
+        /*
+         * Engine 4: Smart Voice Gate + High-Frequency De-Hiss
+         *   Detects vocal speech presence per frame (120–4500 Hz), smoothly gates
+         *   background fan/room hiss during pauses between words, and softens >4.5 kHz hiss.
+         */
+        function denoiseChannelVoiceGate(stftData, noiseProfile, params = {}, onProgress = null) {
+          const { re, im, numFrames, binCount, N, H, pad, originalLength, frameEnergyDb } = stftData;
+          const sampleRate = Number(params.sampleRate || (noiseProfile && noiseProfile.sampleRate) || 48000);
+          const strength = Math.max(0.2, Math.min(3.5, Number(params.strength !== undefined ? params.strength : 1.2)));
+          const attLimDb = Math.max(6, Math.min(90, Number(params.attLimDb !== undefined ? params.attLimDb : 36)));
+          const gMin = Math.max(0.004, Math.pow(10, -attLimDb / 20));
+          const binHz = sampleRate / N;
+          const vK0 = Math.max(1, Math.floor(120 / binHz));
+          const vK1 = Math.min(binCount - 1, Math.ceil(4200 / binHz));
+          const hissK = Math.min(binCount - 1, Math.floor(4500 / binHz));
+
+          const { mappedNoise, hasPrior } = mapNoiseProfileToBins(noiseProfile, binCount, N, sampleRate);
+          // Frame-wise vocal-band energy for smooth voice activity detection (VAD)
+          const voiceBandE = new Float32Array(numFrames);
+          for (let t = 0; t < numFrames; t++) {
+            const inRe = re[t], inIm = im[t];
+            let acc = 0;
+            for (let k = vK0; k <= vK1; k++) acc += inRe[k] * inRe[k] + inIm[k] * inIm[k];
+            voiceBandE[t] = acc / Math.max(1, vK1 - vK0 + 1);
+          }
+          const sortedE = Float32Array.from(voiceBandE).sort();
+          const quietIdx = Math.max(0, Math.min(numFrames - 1, Math.floor(numFrames * 0.18)));
+          let noiseVoiceFloor = sortedE[quietIdx];
+          if (hasPrior) {
+            let pAcc = 0;
+            for (let k = vK0; k <= vK1; k++) pAcc += mappedNoise[k];
+            const priorVoiceFloor = pAcc / Math.max(1, vK1 - vK0 + 1);
+            noiseVoiceFloor = Math.max(priorVoiceFloor, noiseVoiceFloor * 0.85);
+          }
+          const threshE = Math.max(1e-18, noiseVoiceFloor * (1.35 + 1.15 * strength));
+
+          // Per-bin floor for spectral de-hiss
+          const binFloor = new Float32Array(binCount);
+          const col = new Float32Array(numFrames);
+          for (let k = 0; k < binCount; k++) {
+            for (let t = 0; t < numFrames; t++) col[t] = re[t][k] * re[t][k] + im[t][k] * im[t][k];
+            col.sort();
+            binFloor[k] = hasPrior ? Math.max(mappedNoise[k], col[quietIdx] * 0.7) : col[quietIdx];
+          }
+
+          const outRe = new Array(numFrames);
+          const outIm = new Array(numFrames);
+          let gateGain = gMin;
+          let gainSum = 0, gainCount = 0;
+
+          for (let t = 0; t < numFrames; t++) {
+            // Lookahead 1 frame so speech attacks are never clipped
+            const eCur = Math.max(voiceBandE[t], t + 1 < numFrames ? voiceBandE[t + 1] * 0.85 : 0);
+            const snrLin = eCur / threshE;
+            const targetGate = snrLin >= 1.0
+              ? 1.0
+              : Math.max(gMin, gMin + (1.0 - gMin) * Math.pow(Math.max(0, snrLin), 2.2));
+            // Fast open (attack), smooth close (release)
+            const gSmooth = targetGate > gateGain ? 0.15 : 0.72;
+            gateGain = gSmooth * gateGain + (1 - gSmooth) * targetGate;
+
+            const inRe = re[t], inIm = im[t];
+            const oRe = new Float32Array(binCount);
+            const oIm = new Float32Array(binCount);
+            for (let k = 0; k < binCount; k++) {
+              const pow = inRe[k] * inRe[k] + inIm[k] * inIm[k];
+              const hissMul = k >= hissK ? (1.45 * strength) : (0.95 * strength);
+              const nPow = Math.max(1e-18, binFloor[k] * hissMul);
+              const gSpec = pow > 1e-18 ? Math.max(gMin, Math.sqrt(Math.max(0, 1 - nPow / pow))) : gMin;
+              // Blend gate during pauses with gentle spectral de-hiss during voice
+              const g = Math.max(gMin, Math.min(1.0, gateGain * (0.35 + 0.65 * gSpec)));
+              oRe[k] = inRe[k] * g;
+              oIm[k] = inIm[k] * g;
+              gainSum += g;
+              gainCount++;
+            }
+            outRe[t] = oRe;
+            outIm[t] = oIm;
+            if (onProgress && (t % 64 === 0 || t === numFrames - 1)) onProgress((t + 1) / numFrames);
+          }
+
+          return {
+            stftData: { re: outRe, im: outIm, numFrames, binCount, N, H, pad, originalLength, frameEnergyDb },
+            stats: { engine: 'voice_gate', meanNoiseGain: gainCount > 0 ? gainSum / gainCount : 1.0, usedNoiseProfile: hasPrior, numFrames }
+          };
+        }
+
+        /*
+         * Engine 5: Classic Spectral Noise Subtraction in STFT domain:
          *   G_raw(t, k) = max( sqrt( max(1 - alpha_n * N_pow(k) / |Y(t,k)|^2, 0) ), beta_n )
          *   G(t, k)     = gamma_n * G(t-1, k) + (1 - gamma_n) * G_raw(t, k)
          *   X_hat(t, k) = G(t, k) * Y(t, k)
@@ -4696,8 +5335,13 @@
           };
         }
 
+        function normalizeEngineId(raw) {
+          const valid = ['deepfilternet', 'wiener', 'hum_notch', 'voice_gate', 'spectral'];
+          return valid.indexOf(raw) >= 0 ? raw : 'deepfilternet';
+        }
+
         function denoiseChannelMultiPass(stftData, noiseProfile, params = {}, onProgress = null) {
-          const engine = params.engine === 'spectral' ? 'spectral' : 'deepfilternet';
+          const engine = normalizeEngineId(params.engine);
           const passes = Math.max(1, Math.min(5, Math.round(Number(params.passes || 1))));
           const baseStrength = Math.max(0.2, Number(params.strength !== undefined ? params.strength : 1.2));
           const baseFloor = Math.max(0.05, Math.min(0.8, Number(params.floor !== undefined ? params.floor : 0.12)));
@@ -4712,13 +5356,20 @@
               floor: Math.max(0.04, baseFloor * Math.pow(0.88, p)),
               attLimDb: Math.min(100, baseAttLim * (p === 0 ? 1.0 : Math.pow(0.82, p)))
             });
-            const res = engine === 'deepfilternet'
-              ? denoiseChannelDeepFilterNet(current, p === 0 ? noiseProfile : null, passParams, (f) => {
-                  if (onProgress) onProgress((p + f) / passes, p + 1, passes);
-                })
-              : denoiseChannelSpectrum(current, noiseProfile, passParams, (f) => {
-                  if (onProgress) onProgress((p + f) / passes, p + 1, passes);
-                });
+            const passProfile = p === 0 ? noiseProfile : (engine === 'spectral' ? noiseProfile : null);
+            const progFn = (f) => { if (onProgress) onProgress((p + f) / passes, p + 1, passes); };
+            let res;
+            if (engine === 'deepfilternet') {
+              res = denoiseChannelDeepFilterNet(current, passProfile, passParams, progFn);
+            } else if (engine === 'wiener') {
+              res = denoiseChannelWiener(current, passProfile, passParams, progFn);
+            } else if (engine === 'hum_notch') {
+              res = denoiseChannelHumNotch(current, passProfile, passParams, progFn);
+            } else if (engine === 'voice_gate') {
+              res = denoiseChannelVoiceGate(current, passProfile, passParams, progFn);
+            } else {
+              res = denoiseChannelSpectrum(current, passProfile, passParams, progFn);
+            }
             current = res.stftData;
             meanGainAcc += res.stats.meanNoiseGain;
             lastStats = res.stats;
@@ -4748,7 +5399,11 @@
         return {
           extractNoiseProfile,
           buildErbFilterbank,
+          normalizeEngineId,
           denoiseChannelDeepFilterNet,
+          denoiseChannelWiener,
+          denoiseChannelHumNotch,
+          denoiseChannelVoiceGate,
           denoiseChannelSpectrum,
           denoiseChannelMultiPass,
           denoiseAudio
@@ -6067,11 +6722,12 @@
             '    if (type === "DENOISE_AUDIO") {',
             '      const t0 = performance.now();',
             '      const { signal, sampleRate, noiseProfile, params } = payload;',
-            '      const engine = (params && params.engine === "spectral") ? "spectral" : "deepfilternet";',
-            '      const engineLabel = engine === "deepfilternet" ? "DeepFilterNet" : "Spectral";',
+            '      const engine = denoise.normalizeEngineId(params && params.engine);',
+            '      const labelMap = { deepfilternet: "DeepFilterNet", wiener: "Wiener Smooth", hum_notch: "Hum & Buzz Filter", voice_gate: "Smart Voice Gate", spectral: "1s Noise Match" };',
+            '      const engineLabel = labelMap[engine] || "DeepFilterNet";',
             '      const passes = Math.max(1, Math.min(5, Math.round(Number((params && params.passes) || 1))));',
             '      const res = denoise.denoiseAudio(signal, sampleRate, noiseProfile, Object.assign({}, params || {}, { engine, passes }), (f, passIdx, totalP) => {',
-            '        postProgress(id, "DENOISE", f, engineLabel + " Noise Filter (Pass " + (passIdx || 1) + "/" + (totalP || passes) + ")...");',
+            '        postProgress(id, "DENOISE", f, engineLabel + " (Pass " + (passIdx || 1) + "/" + (totalP || passes) + ")...");',
             '      });',
             '      const elapsedMs = performance.now() - t0;',
             '      const rmsBeforeDb = dsp.computeRmsDb(signal);',
@@ -6159,16 +6815,17 @@
             '        });',
             '        stftChannels.push(spec);',
             '      }',
-      // STAGE 1 (ALWAYS FIRST): Multi-pass DeepFilterNet / Spectral Noise Removal before reverb clarification
+      // STAGE 1 (OPTIONAL WHEN ALREADY USING SLOT 2 DENOISED FILE): Multi-pass Noise Removal before reverb clarification
       '      let denoiseStats = null;',
-      '      const dnEngine = (denoiseParams && denoiseParams.engine === "spectral") ? "spectral" : "deepfilternet";',
+      '      const dnEngine = denoise.normalizeEngineId(denoiseParams && denoiseParams.engine);',
+      '      const dnLabelMap = { deepfilternet: "DeepFilterNet", wiener: "Wiener Smooth", hum_notch: "Hum & Buzz Filter", voice_gate: "Smart Voice Gate", spectral: "1s Noise Match" };',
       '      const hasProfileBins = Boolean(noiseProfile && Array.isArray(noiseProfile.powerPerBin) && noiseProfile.powerPerBin.length > 0);',
-      '      if (applyDenoise && (dnEngine === "deepfilternet" || hasProfileBins)) {',
+      '      if (applyDenoise && (dnEngine !== "spectral" || hasProfileBins)) {',
       '        const cleaned = [];',
-      '        const dnLabel = dnEngine === "deepfilternet" ? "DeepFilterNet" : "Spectral";',
+      '        const dnLabel = dnLabelMap[dnEngine] || "DeepFilterNet";',
       '        for (let c = 0; c < chCount; c++) {',
       '          const dRes = denoise.denoiseChannelMultiPass(stftChannels[c], hasProfileBins ? noiseProfile : null, Object.assign({}, denoiseParams || {}, { engine: dnEngine, sampleRate, passes: nPasses }), (f, passIdx, totalP) => {',
-      '            postProgress(id, "DENOISE", 0.18 + 0.24 * ((c + f) / chCount), "Stage 1 (" + dnLabel + "): Noise Pass " + passIdx + "/" + totalP + "...");',
+      '            postProgress(id, "DENOISE", 0.18 + 0.24 * ((c + f) / chCount), "Noise (" + dnLabel + ") Pass " + passIdx + "/" + totalP + "...");',
       '          });',
       '          cleaned.push(dRes.stftData);',
       '          if (c === 0) denoiseStats = dRes.stats;',
@@ -6521,11 +7178,42 @@
         lastProcessStats: null,
         compareAnalysis: null,
         noiseProfile: initialProfile.noiseProfile || null,
-        denoiseParams: { engine: 'deepfilternet', strength: 1.2, floor: 0.12, smoothing: 0.65, passes: 1, attLimDb: 36, dfMaxFreqHz: 5000, postFilter: 0.06, adaptiveNoise: true },
+        denoisedAudio: null,
+        denoisedMeta: null,
+        processSourceSlot: 'original',
+        denoiseParams: { engine: 'deepfilternet', strength: 1.2, floor: 0.12, smoothing: 0.65, passes: 1, attLimDb: 36, dfMaxFreqHz: 5000, postFilter: 0.06, adaptiveNoise: true, humHz: 0 },
         reverbPasses: 1,
         applyDenoiseBeforeDereverb: true,
         impulseCal: Object.assign({ decayScale: 1.0, airScale: 1.0, reflectionTlMs: 50, reflectionDamping: 1.0 }, initialProfile.impulseCalibration || {})
       });
+
+      const NOISE_ENGINE_META = {
+        deepfilternet: {
+          label: 'DeepFilterNet',
+          shortNote: 'DeepFilterNet · 2-Stage 32-Band ERB + 5-Frame Complex Deep Filtering',
+          auto: true
+        },
+        wiener: {
+          label: 'Wiener Voice Smooth',
+          shortNote: 'Wiener Voice Smooth · Decision-Directed MMSE for natural vocal warmth',
+          auto: true
+        },
+        hum_notch: {
+          label: 'Hum & Buzz Filter',
+          shortNote: 'Hum & Buzz Filter · 50/60 Hz harmonic notch + <80 Hz rumble cut',
+          auto: true
+        },
+        voice_gate: {
+          label: 'Smart Voice Gate',
+          shortNote: 'Smart Voice Gate · Speech-aware pause gating + high-frequency de-hiss',
+          auto: true
+        },
+        spectral: {
+          label: '1s Noise Match',
+          shortNote: '1s Noise Match · Classic spectral subtraction locked to your 1s selection',
+          auto: false
+        }
+      };
 
       // Expose cleanly for inspection and extension hooks
       window.__ReverbApp = {
@@ -6544,7 +7232,7 @@
         factories
       };
 
-      /* ---- UI wiring: Tabs, Warnings, Settings, and Stage 1 Self-Test ---- */
+      /* ---- UI wiring: Single-Page Navigation, Overlay Drawers, Warnings, Settings ---- */
       const envWarnEl = document.getElementById('env-warnings');
       if (core.env.warnings.length > 0) {
         envWarnEl.innerHTML = core.env.warnings
@@ -6556,27 +7244,64 @@
         return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       }
 
-      // Unified panel navigation (Top Nav, Settings button, Journey Rail, Step 2 sub-tabs, Library jumps)
-      function activatePanel(targetId) {
+      const drawerBackdrop = document.getElementById('drawer-backdrop');
+      function closeAllDrawers() {
+        const lib = document.getElementById('panel-library');
+        const set = document.getElementById('panel-settings');
+        if (lib) lib.classList.remove('drawer-open');
+        if (set) set.classList.remove('drawer-open');
+        if (drawerBackdrop) drawerBackdrop.classList.remove('open');
+        const settingsBtn = document.getElementById('btn-nav-settings');
+        if (settingsBtn) settingsBtn.classList.remove('primary');
+      }
+      if (drawerBackdrop) drawerBackdrop.addEventListener('click', closeAllDrawers);
+      document.querySelectorAll('[data-close-drawer]').forEach((b) => b.addEventListener('click', closeAllDrawers));
+      document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closeAllDrawers(); });
+
+      function highlightSinglePageNav(navId) {
+        const match = navId === 'panel-room' ? 'panel-calibrate' : navId;
+        document.querySelectorAll('nav.tabs button').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-tab') === match);
+        });
+        document.querySelectorAll('#journey-rail .journey-step').forEach((jb) => {
+          jb.classList.toggle('active', jb.getAttribute('data-journey') === match);
+        });
+      }
+
+      // Single-page smooth scroll + inline 3D Room Map toggle + Overlay Drawers (Library / Settings)
+      function activatePanel(targetId, options = {}) {
         const panel = document.getElementById(targetId);
         if (!panel || !panel.classList.contains('panel')) return;
-        document.querySelectorAll('main > section.panel').forEach((p) => p.classList.toggle('active', p.id === targetId));
-        const navMatch = targetId === 'panel-room' ? 'panel-calibrate' : targetId;
-        document.querySelectorAll('nav.tabs button').forEach((b) => {
-          b.classList.toggle('active', b.getAttribute('data-tab') === navMatch);
-        });
-        const settingsBtn = document.getElementById('btn-nav-settings');
-        if (settingsBtn) settingsBtn.classList.toggle('primary', targetId === 'panel-settings');
-        document.querySelectorAll('#journey-rail .journey-step').forEach((jb) => {
-          jb.classList.toggle('active', jb.getAttribute('data-journey') === navMatch);
-        });
+
+        if (targetId === 'panel-library' || targetId === 'panel-settings') {
+          closeAllDrawers();
+          panel.classList.add('drawer-open');
+          if (drawerBackdrop) drawerBackdrop.classList.add('open');
+          const settingsBtn = document.getElementById('btn-nav-settings');
+          if (settingsBtn) settingsBtn.classList.toggle('primary', targetId === 'panel-settings');
+          if (targetId === 'panel-library' && typeof renderLibraryView === 'function') renderLibraryView();
+          core.store.setState({ activeTab: targetId });
+          return;
+        }
+
+        closeAllDrawers();
+        if (targetId === 'panel-room') {
+          panel.classList.add('inline-open');
+          if (typeof updateRoomPredictionAndDraw === 'function') updateRoomPredictionAndDraw();
+        }
+        highlightSinglePageNav(targetId);
         core.store.setState({ activeTab: targetId });
-        if (targetId === 'panel-room' && typeof updateRoomPredictionAndDraw === 'function') {
-          updateRoomPredictionAndDraw();
+        if (!options.noScroll && typeof panel.scrollIntoView === 'function') {
+          panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
-        if (targetId === 'panel-library' && typeof renderLibraryView === 'function') {
-          renderLibraryView();
-        }
+      }
+
+      const btnRoomCollapse = document.getElementById('btn-room-collapse');
+      if (btnRoomCollapse) {
+        btnRoomCollapse.addEventListener('click', () => {
+          const rp = document.getElementById('panel-room');
+          if (rp) rp.classList.remove('inline-open', 'active');
+        });
       }
 
       document.querySelectorAll('nav.tabs button').forEach((btn) => {
@@ -6598,6 +7323,24 @@
           activatePanel(btn.getAttribute('data-journey'));
         });
       });
+
+      // Scroll-spy highlights active stage in top nav and journey rail as user scrolls the single page
+      if (typeof IntersectionObserver === 'function') {
+        const stageIds = ['panel-noise', 'panel-calibrate', 'panel-impulse', 'panel-process', 'panel-compare'];
+        const spy = new IntersectionObserver((entries) => {
+          let best = null;
+          entries.forEach((entry) => {
+            if (entry.isIntersecting && (!best || entry.intersectionRatio > best.intersectionRatio)) {
+              best = entry;
+            }
+          });
+          if (best && best.target && best.target.id) highlightSinglePageNav(best.target.id);
+        }, { rootMargin: '-25% 0px -55% 0px', threshold: [0.1, 0.35] });
+        stageIds.forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) spy.observe(el);
+        });
+      }
 
       // Log rendering
       const logEl = document.getElementById('system-log');
@@ -6935,9 +7678,154 @@
         }
       }
 
+      function getStage4ActiveSource(st) {
+        if (st.processSourceSlot === 'denoised' && st.denoisedAudio) {
+          return { audio: st.denoisedAudio, slot: 'denoised' };
+        }
+        return { audio: st.inputAudio || st.denoisedAudio || null, slot: st.inputAudio ? 'original' : 'denoised' };
+      }
+
+      function setStage4SourceSlot(slot) {
+        const st = core.store.getState();
+        const useDn = slot === 'denoised' && Boolean(st.denoisedAudio);
+        const nextSlot = useDn ? 'denoised' : 'original';
+        // When using Slot 2 (Stage 1 Denoised File), avoid double-denoising by default!
+        const nextApplyDn = !useDn;
+        const chkApply = document.getElementById('proc-apply-denoise');
+        if (chkApply) chkApply.checked = nextApplyDn;
+        core.store.setState({ processSourceSlot: nextSlot, applyDenoiseBeforeDereverb: nextApplyDn });
+      }
+
+      const btnProcSrcDn = document.getElementById('btn-proc-src-denoised');
+      const btnProcSrcOrig = document.getElementById('btn-proc-src-original');
+      if (btnProcSrcDn) btnProcSrcDn.addEventListener('click', () => setStage4SourceSlot('denoised'));
+      if (btnProcSrcOrig) btnProcSrcOrig.addEventListener('click', () => setStage4SourceSlot('original'));
+
+      function syncAllAudioSlotsUI() {
+        const st = core.store.getState();
+        const orig = st.inputAudio;
+        const dn = st.denoisedAudio;
+        const dnMeta = st.denoisedMeta;
+        const out = st.processedAudio;
+        const activeSrc = getStage4ActiveSource(st);
+
+        // Top 3-Slot Audio Pipeline Bar
+        const cOrig = document.getElementById('slot-card-original');
+        const cDn = document.getElementById('slot-card-denoised');
+        const cFinal = document.getElementById('slot-card-final');
+        if (cOrig) {
+          cOrig.classList.toggle('ready', Boolean(orig));
+          cOrig.classList.toggle('active-ref', Boolean(orig && activeSrc.slot === 'original'));
+          const stEl = document.getElementById('slot-orig-state');
+          const nmEl = document.getElementById('slot-orig-name');
+          const mtEl = document.getElementById('slot-orig-meta');
+          const playBtn = document.getElementById('btn-slot-orig-play');
+          if (stEl) stEl.textContent = orig ? (activeSrc.slot === 'original' ? 'Active in Stage 4' : 'Loaded') : 'Empty';
+          if (nmEl) nmEl.textContent = orig ? orig.name : 'No audio loaded yet';
+          if (mtEl) mtEl.textContent = orig ? (orig.duration.toFixed(2) + ' s · ' + orig.sampleRate + ' Hz · ' + orig.numberOfChannels + ' ch') : 'Load a recording or try the demo clip in Stage 1';
+          if (playBtn) playBtn.disabled = !orig;
+        }
+        if (cDn) {
+          cDn.classList.toggle('ready', Boolean(dn));
+          cDn.classList.toggle('active-ref', Boolean(dn && activeSrc.slot === 'denoised'));
+          const stEl = document.getElementById('slot-dn-state');
+          const nmEl = document.getElementById('slot-dn-name');
+          const mtEl = document.getElementById('slot-dn-meta');
+          const playBtn = document.getElementById('btn-slot-dn-play');
+          const wavBtn = document.getElementById('btn-slot-dn-wav');
+          const useBtn = document.getElementById('btn-slot-dn-use');
+          if (stEl) stEl.textContent = dn ? (activeSrc.slot === 'denoised' ? 'Active in Stage 4' : 'Ready') : 'Not Created Yet';
+          if (nmEl) nmEl.textContent = dn ? dn.name : 'Run Stage 1 to create denoised file';
+          if (mtEl) {
+            mtEl.textContent = dn
+              ? ((dnMeta ? (dnMeta.engineLabel + ' ' + dnMeta.passes + '× · ' + dnMeta.dropText + ' · ') : '') + dn.duration.toFixed(2) + ' s')
+              : 'Automatically referenced by Stage 4 & Stage 5';
+          }
+          if (playBtn) playBtn.disabled = !dn;
+          if (wavBtn) wavBtn.disabled = !dn;
+          if (useBtn) {
+            useBtn.disabled = !dn;
+            useBtn.textContent = (dn && activeSrc.slot === 'denoised') ? 'Active in Stage 4' : 'Use in Stage 4';
+          }
+        }
+        if (cFinal) {
+          cFinal.classList.toggle('ready', Boolean(out));
+          const stEl = document.getElementById('slot-final-state');
+          const nmEl = document.getElementById('slot-final-name');
+          const mtEl = document.getElementById('slot-final-meta');
+          const playBtn = document.getElementById('btn-slot-final-play');
+          const wavBtn = document.getElementById('btn-slot-final-wav');
+          if (stEl) stEl.textContent = out ? 'Ready to Export' : 'Not Created Yet';
+          if (nmEl) nmEl.textContent = out ? (out.name + '.wav') : 'Run Stage 4 to remove room echo';
+          if (mtEl) mtEl.textContent = out ? (out.duration.toFixed(2) + ' s · ' + out.sampleRate + ' Hz · Normalized WAV') : 'Ready for Before / After comparison & WAV export';
+          if (playBtn) playBtn.disabled = !out;
+          if (wavBtn) wavBtn.disabled = !out;
+        }
+
+        // Stage 1 Output Denoised Reference Card
+        const s1Box = document.getElementById('stage1-ref-box');
+        const s1Title = document.getElementById('stage1-ref-title');
+        const s1Sub = document.getElementById('stage1-ref-sub');
+        const s1PlayOrig = document.getElementById('btn-stage1-play-orig');
+        const s1PlayDn = document.getElementById('btn-stage1-play-dn');
+        const s1SaveWav = document.getElementById('btn-stage1-save-wav');
+        const s1GotoClean = document.getElementById('btn-stage1-goto-clean');
+        if (s1Box) s1Box.classList.toggle('empty', !dn);
+        if (s1Title) {
+          s1Title.textContent = dn
+            ? ('Slot 2 Ready: ' + dn.name + ' (Linked to Stage 4 & Stage 5)')
+            : 'Slot 2 Denoised File: Waiting for Stage 1';
+        }
+        if (s1Sub) {
+          s1Sub.textContent = dn
+            ? ((dnMeta ? (dnMeta.engineLabel + ' (' + dnMeta.passes + '×) · ' + dnMeta.dropText + ' · ') : '') + dn.duration.toFixed(2) + ' s · Stage 4 will remove room echo directly from this file.')
+            : 'Run noise removal above to create a reusable denoised file that Stage 4 will automatically process for room echo.';
+        }
+        if (s1PlayOrig) s1PlayOrig.disabled = !orig;
+        if (s1PlayDn) s1PlayDn.disabled = !dn;
+        if (s1SaveWav) s1SaveWav.disabled = !dn;
+        if (s1GotoClean) s1GotoClean.disabled = !dn;
+
+        // Stage 4 Source Reference Picker
+        const procSlotSummary = document.getElementById('proc-slot-summary');
+        const procSrcDnDesc = document.getElementById('proc-src-dn-desc');
+        const procSrcOrigDesc = document.getElementById('proc-src-orig-desc');
+        if (btnProcSrcDn) {
+          btnProcSrcDn.disabled = !dn;
+          btnProcSrcDn.classList.toggle('active', Boolean(dn && activeSrc.slot === 'denoised'));
+        }
+        if (btnProcSrcOrig) {
+          btnProcSrcOrig.classList.toggle('active', activeSrc.slot !== 'denoised');
+        }
+        if (procSrcDnDesc) {
+          procSrcDnDesc.textContent = dn
+            ? (dn.name + ' · ' + (dnMeta ? (dnMeta.engineLabel + ' ' + dnMeta.passes + '×, ' + dnMeta.dropText) : 'Noise already removed') + ' — Stage 4 cleans echo only.')
+            : 'Run Stage 1 above to create a denoised file — Stage 4 will reference it automatically.';
+        }
+        if (procSrcOrigDesc) {
+          procSrcOrigDesc.textContent = orig
+            ? (orig.name + ' (' + orig.duration.toFixed(2) + ' s) — runs Noise Removal + Echo Reduction together.')
+            : 'Load an audio file in Stage 1 or below to process directly.';
+        }
+        if (procSlotSummary) {
+          if (activeSrc.slot === 'denoised' && dn) {
+            procSlotSummary.textContent = 'Using Slot 2 Denoised File (' + dn.name + ') → Echo Cleaning Only';
+          } else if (orig) {
+            procSlotSummary.textContent = 'Using Slot 1 Original (' + orig.name + ') → Noise + Echo';
+          } else {
+            procSlotSummary.textContent = 'Waiting for an audio file from Stage 1 or direct load';
+          }
+        }
+
+        // Stage 5 Slot 2 Denoised quick listen button
+        const easyCmpDn = document.getElementById('easy-cmp-denoised');
+        if (easyCmpDn) easyCmpDn.disabled = !dn;
+      }
+
       function syncProcAudioButtons() {
         const st = core.store.getState();
-        const hasIn = Boolean(st.inputAudio);
+        const activeSrc = getStage4ActiveSource(st);
+        const hasIn = Boolean(activeSrc.audio);
         const hasOut = Boolean(st.processedAudio);
         btnProcRun.disabled = !hasIn;
         btnProcPlayOrig.disabled = !hasIn;
@@ -6948,11 +7836,13 @@
         btnProcWav32.disabled = !hasOut;
         const btnOpenCmp = document.getElementById('btn-proc-open-compare');
         if (btnOpenCmp) btnOpenCmp.disabled = !(hasIn && hasOut);
-        if (hasIn) {
+        if (activeSrc.audio) {
           procFileInfo.textContent =
-            st.inputAudio.name + ' | ' + st.inputAudio.numberOfChannels + ' ch | ' +
-            st.inputAudio.sampleRate + ' Hz | ' + st.inputAudio.duration.toFixed(2) + ' s';
+            (activeSrc.slot === 'denoised' ? '[Slot 2 Denoised] ' : '[Slot 1 Original] ') +
+            activeSrc.audio.name + ' | ' + activeSrc.audio.numberOfChannels + ' ch | ' +
+            activeSrc.audio.sampleRate + ' Hz | ' + activeSrc.audio.duration.toFixed(2) + ' s';
         }
+        syncAllAudioSlotsUI();
       }
 
       core.store.subscribe(syncProcAudioButtons);
@@ -6998,9 +7888,22 @@
         if (!file) return;
         try {
           const decoded = await audio.decodeAudioFile(file);
-          core.store.setState({ inputAudio: decoded, processedAudio: null, blindEstimate: null });
+          core.store.setState({
+            inputAudio: decoded,
+            denoisedAudio: null,
+            denoisedMeta: null,
+            processedAudio: null,
+            blindEstimate: null,
+            processSourceSlot: 'original',
+            applyDenoiseBeforeDereverb: true
+          });
+          const chkDn = document.getElementById('proc-apply-denoise');
+          if (chkDn) chkDn.checked = true;
+          if (typeof loadAudioIntoNoiseEditor === 'function') {
+            loadAudioIntoNoiseEditor(decoded, Math.min(1.0, decoded.duration));
+          }
           recomputeAndRenderPriorityTable();
-          procStatus.textContent = 'Ready — click Reduce Late Reverb.';
+          procStatus.textContent = 'Ready — clean noise in Stage 1 first, or click Clean Room Echo here.';
           procProgress.value = 0;
           procWarnings.innerHTML = '';
         } catch (err) {
@@ -7043,9 +7946,22 @@
         }
         const norm = dsp.normalizeSignal(sig, 0.85).signal;
         const demoAudio = audio.createAudioData([norm], fs, 'demo_reverberant_clip.wav');
-        core.store.setState({ inputAudio: demoAudio, processedAudio: null, blindEstimate: null });
+        core.store.setState({
+          inputAudio: demoAudio,
+          denoisedAudio: null,
+          denoisedMeta: null,
+          processedAudio: null,
+          blindEstimate: null,
+          processSourceSlot: 'original',
+          applyDenoiseBeforeDereverb: true
+        });
+        const chkDn = document.getElementById('proc-apply-denoise');
+        if (chkDn) chkDn.checked = true;
+        if (typeof loadAudioIntoNoiseEditor === 'function') {
+          loadAudioIntoNoiseEditor(demoAudio, Math.min(1.0, demoAudio.duration));
+        }
         recomputeAndRenderPriorityTable();
-        procStatus.textContent = 'Demo clip loaded — click Reduce Late Reverb.';
+        procStatus.textContent = 'Demo clip loaded — click Clean Room Echo.';
         procProgress.value = 0;
         procWarnings.innerHTML = '';
         core.logger.info('Loaded synthetic 3.5 s reverberant demo clip (RT60 ≈ 0.90 s).');
@@ -7073,7 +7989,9 @@
 
       btnProcRun.addEventListener('click', async () => {
         const st = core.store.getState();
-        if (!st.inputAudio) return;
+        const activeSrc = getStage4ActiveSource(st);
+        const srcAudio = activeSrc.audio;
+        if (!srcAudio) return;
         const params = st.suppressorParams;
         if (Number(params.H) > Number(params.N)) {
           const msg = 'Rule 6 warning: Hop size H (' + params.H + ') cannot exceed frame size N (' + params.N + ').';
@@ -7086,22 +8004,23 @@
         btnProcRun.disabled = true;
         btnProcCancel.disabled = false;
         procProgress.value = 0;
-        procStatus.textContent = 'Starting Web Worker...';
+        procStatus.textContent = activeSrc.slot === 'denoised'
+          ? 'Processing Stage 1 Denoised File (Slot 2) for Room Echo...'
+          : 'Starting Web Worker...';
 
         try {
-          // V1 mixes down stereo to mono while preserving channel-aware array structure
-          const monoChannel = audio.mixToMono(st.inputAudio);
+          const monoChannel = audio.mixToMono(srcAudio);
           const baseRt60 = (st.resolvedRt60 && st.resolvedRt60.finalPerBand) || st.manualRt60PerBand;
           const cal = st.impulseCal || { decayScale: 1.0, airScale: 1.0, reflectionTlMs: 50, reflectionDamping: 1.0 };
           const effectiveRt60 = computeCalibratedRt60Map(baseRt60, st.bandsHz, cal);
-          const dnParams = Object.assign({ engine: 'deepfilternet', strength: 1.2, floor: 0.12, smoothing: 0.65, passes: 1, attLimDb: 36, dfMaxFreqHz: 5000, postFilter: 0.06, adaptiveNoise: true }, st.denoiseParams || {});
-          const dnEngine = dnParams.engine === 'spectral' ? 'spectral' : 'deepfilternet';
-          const applyDenoise = Boolean(st.applyDenoiseBeforeDereverb && (dnEngine === 'deepfilternet' || st.noiseProfile));
+          const dnParams = Object.assign({ engine: 'deepfilternet', strength: 1.2, floor: 0.12, smoothing: 0.65, passes: 1, attLimDb: 36, dfMaxFreqHz: 5000, postFilter: 0.06, adaptiveNoise: true, humHz: 0 }, st.denoiseParams || {});
+          const dnEngine = denoise.normalizeEngineId(dnParams.engine);
+          const applyDenoise = Boolean(st.applyDenoiseBeforeDereverb && (dnEngine !== 'spectral' || st.noiseProfile));
           const noisePasses = Math.max(1, Math.min(5, Math.round(Number(dnParams.passes || 1))));
           const reverbPasses = Math.max(1, Math.min(5, Math.round(Number(st.reverbPasses || 1))));
           const result = await workerBridge.processAudio({
             channels: [monoChannel],
-            sampleRate: st.inputAudio.sampleRate,
+            sampleRate: srcAudio.sampleRate,
             suppressorId: st.activeSuppressorId,
             params,
             rt60PerBand: effectiveRt60,
@@ -7117,17 +8036,23 @@
             procStatus.textContent = prog.message;
           });
 
+          const baseName = (st.inputAudio || srcAudio).name.replace(/\.[^.]+$/, '');
           const processedAudio = audio.createAudioData(
             result.channels,
             result.sampleRate,
-            st.inputAudio.name.replace(/\.[^.]+$/, '') + '_dereverb'
+            baseName + '_clean'
           );
           core.store.setState({
             processedAudio,
-            lastProcessStats: { stats: result.stats, metrics: result.metrics, denoiseStats: result.denoiseStats || null },
+            lastProcessStats: {
+              stats: result.stats,
+              metrics: result.metrics,
+              denoiseStats: result.denoiseStats || null,
+              sourceSlot: activeSrc.slot
+            },
             compareAnalysis: null
           });
-          core.bus.emit('audio:processed', { inputAudio: st.inputAudio, processedAudio });
+          core.bus.emit('audio:processed', { inputAudio: st.inputAudio || srcAudio, processedAudio });
 
           if (result.warnings && result.warnings.length > 0) {
             for (const w of result.warnings) core.logger.warn(w);
@@ -7138,17 +8063,14 @@
 
           const s = result.stats;
           const m = result.metrics;
-          const denTxt = result.denoiseStats
-            ? ('Stage 1 Noise (' + (result.denoiseStats.passes || noisePasses) + '×, meanG=' + result.denoiseStats.meanNoiseGain.toFixed(3) + ') → ')
-            : '';
+          const srcLabel = activeSrc.slot === 'denoised' ? 'Input: Slot 2 Denoised → ' : (result.denoiseStats ? ('Noise (' + (result.denoiseStats.passes || noisePasses) + '×) → ') : '');
           procMetrics.textContent =
-            denTxt +
-            'Stage 2 Reverb (' + (s.reverbPasses || reverbPasses) + '×, L=' + s.L + ' frames) | ' +
-            'Mean gain: ' + s.meanGain.toFixed(3) + ' (min ' + s.minGainObserved.toFixed(3) + ') | ' +
+            srcLabel +
+            'Echo Clean (' + (s.reverbPasses || reverbPasses) + '×, L=' + s.L + ' frames) | ' +
+            'Mean gain: ' + s.meanGain.toFixed(3) + ' | ' +
             'RMS: ' + m.rmsBeforeDb.toFixed(1) + ' -> ' + m.rmsAfterDb.toFixed(1) + ' dBFS | ' +
-            'Kurtosis: ' + m.kurtosisBefore.toFixed(2) + ' -> ' + m.kurtosisAfter.toFixed(2) + ' | ' +
             'Time: ' + m.elapsedMs.toFixed(0) + ' ms';
-          core.logger.info('Worker processing done: ' + (applyDenoise ? ('Noise ' + noisePasses + 'x -> ') : '') + 'Reverb ' + reverbPasses + 'x (' + s.numFrames + ' frames in ' + m.elapsedMs.toFixed(0) + ' ms).');
+          core.logger.info('Stage 4 done (' + activeSrc.slot + ' -> Reverb ' + reverbPasses + 'x in ' + m.elapsedMs.toFixed(0) + ' ms).');
         } catch (err) {
           procStatus.textContent = err.message;
           core.errors.report('ProcessAudio', err);
@@ -9342,10 +10264,15 @@
         return out;
       }
 
-      /* ---- Step 2 Sub-Tab Switcher (Sweep Calibration <-> Room Model) ---- */
+      /* ---- Step 2 Sub-Tab Switcher (Sweep Calibration <-> 3D Room Map) ---- */
       document.querySelectorAll('[data-step2]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          activatePanel(btn.getAttribute('data-step2'));
+          const target = btn.getAttribute('data-step2');
+          if (target === 'panel-calibrate') {
+            const roomPanel = document.getElementById('panel-room');
+            if (roomPanel) roomPanel.classList.remove('inline-open', 'active');
+          }
+          activatePanel(target);
         });
       });
 
@@ -9566,7 +10493,9 @@
         const hasAudio = Boolean(noiseSourceAudio);
         const hasProf = Boolean(st.noiseProfile);
         const dn = st.denoiseParams || { engine: 'deepfilternet' };
-        const isDf = dn.engine !== 'spectral';
+        const engId = denoise.normalizeEngineId(dn.engine);
+        const meta = NOISE_ENGINE_META[engId] || NOISE_ENGINE_META.deepfilternet;
+        const isAuto = meta.auto;
         btnNoiseExpand.disabled = !hasAudio;
         btnNoiseShrink.disabled = !hasAudio;
         btnNoiseZoomIn.disabled = !hasAudio;
@@ -9575,31 +10504,35 @@
         btnNoisePlaySel.disabled = !hasAudio;
         btnNoiseExtract.disabled = !hasAudio;
         btnNoisePlayOrig.disabled = !hasAudio;
-        btnNoiseApplyTest.disabled = !(hasAudio && (isDf || hasProf));
-        btnNoiseApplyTest.textContent = isDf ? 'Run DeepFilterNet Noise Test' : 'Run Spectral Noise Test';
+        btnNoiseApplyTest.disabled = !(hasAudio && (isAuto || hasProf));
+        btnNoiseApplyTest.textContent = 'Run ' + meta.label + ' & Update Slot 2';
         btnNoisePlayClean.disabled = !noiseCleanedAudio;
         btnNoiseStop.disabled = !(hasAudio || noiseCleanedAudio);
         btnNoiseSaveProf.disabled = !hasProf;
         btnNoiseClearProf.disabled = !hasProf;
         btnNoiseUseProc.disabled = !st.inputAudio;
 
+        document.querySelectorAll('#noise-engine-cards [data-noise-engine]').forEach((card) => {
+          card.classList.toggle('active', card.getAttribute('data-noise-engine') === engId);
+        });
+
         const procBadge = document.getElementById('proc-denoise-badge');
         if (hasProf) {
-          noiseProfileBadge.textContent = (isDf ? 'DeepFilterNet + ' : '') + '1s Noise Profile Ready: ' + st.noiseProfile.rmsDb.toFixed(1) + ' dBFS (' + st.noiseProfile.durationSec + ' s)';
+          noiseProfileBadge.textContent = meta.label + ' + 1s Noise Profile Ready (' + st.noiseProfile.rmsDb.toFixed(1) + ' dBFS · ' + st.noiseProfile.durationSec + ' s)';
           if (procBadge) {
-            procBadge.textContent = (isDf ? 'DeepFilterNet + 1s Profile (' : 'Spectral Profile (') + st.noiseProfile.rmsDb.toFixed(1) + ' dBFS)';
+            procBadge.textContent = meta.label + ' + 1s Profile (' + st.noiseProfile.rmsDb.toFixed(1) + ' dBFS)';
             procBadge.className = 'badge high';
           }
-        } else if (isDf) {
-          noiseProfileBadge.textContent = 'DeepFilterNet Auto-Adaptive Ready (or capture 1s noise slice for even tighter hum lock).';
+        } else if (isAuto) {
+          noiseProfileBadge.textContent = meta.label + ' Auto-Adaptive Ready (or drag selection & capture 1s noise slice for tighter lock).';
           if (procBadge) {
-            procBadge.textContent = 'DeepFilterNet Auto-Adaptive Ready';
+            procBadge.textContent = meta.label + ' Auto-Adaptive Ready';
             procBadge.className = 'badge high';
           }
         } else {
-          noiseProfileBadge.textContent = 'No noise profile captured yet (required for Classic Spectral mode).';
+          noiseProfileBadge.textContent = 'Capture a 1s noise selection above to run 1s Noise Match (Classic Spectral).';
           if (procBadge) {
-            procBadge.textContent = 'No noise profile (Step 1)';
+            procBadge.textContent = 'Needs 1s noise slice (Stage 1)';
             procBadge.className = 'badge none';
           }
         }
@@ -9789,11 +10722,18 @@
         try {
           const decoded = await audio.decodeAudioFile(file);
           loadAudioIntoNoiseEditor(decoded, Math.min(1.0, decoded.duration));
-          // Also make this file available in Step 4 Process if nothing loaded there yet
-          if (!core.store.getState().inputAudio) {
-            core.store.setState({ inputAudio: decoded, processedAudio: null });
-          }
-          noiseStatus.textContent = 'Loaded "' + decoded.name + '". Drag/expand/shrink the yellow box over ONLY the noise portion, then click Capture Noise Profile.';
+          core.store.setState({
+            inputAudio: decoded,
+            denoisedAudio: null,
+            denoisedMeta: null,
+            processedAudio: null,
+            blindEstimate: null,
+            processSourceSlot: 'original',
+            applyDenoiseBeforeDereverb: true
+          });
+          const chkDn = document.getElementById('proc-apply-denoise');
+          if (chkDn) chkDn.checked = true;
+          noiseStatus.textContent = 'Loaded "' + decoded.name + '" into Slot 1. Pick a noise engine and click Clean Noise & Create File.';
         } catch (err) {
           noiseStatus.textContent = 'Decode failed: ' + err.message;
           core.errors.report('NoiseFileDecode', err);
@@ -9841,8 +10781,18 @@
         const norm = dsp.normalizeSignal(sig, 0.85).signal;
         const demo = audio.createAudioData([norm], fs, 'demo_noisy_reverb_4s.wav');
         loadAudioIntoNoiseEditor(demo, 1.0);
-        core.store.setState({ inputAudio: demo, processedAudio: null });
-        noiseStatus.textContent = 'Demo loaded: 0.00–1.20 s is pure fan/hum noise, 1.35–4.00 s has voice + reverb. Adjust selection & click Capture Noise Profile.';
+        core.store.setState({
+          inputAudio: demo,
+          denoisedAudio: null,
+          denoisedMeta: null,
+          processedAudio: null,
+          blindEstimate: null,
+          processSourceSlot: 'original',
+          applyDenoiseBeforeDereverb: true
+        });
+        const chkDn = document.getElementById('proc-apply-denoise');
+        if (chkDn) chkDn.checked = true;
+        noiseStatus.textContent = 'Demo loaded into Slot 1: 0.00–1.20 s is pure fan/60 Hz hum noise, 1.35–4.00 s has voice + room echo. Click Clean Noise & Create File!';
       });
 
       btnNoiseExtract.addEventListener('click', async () => {
@@ -9922,6 +10872,7 @@
 
       const selNoiseEngine = document.getElementById('noise-engine');
       const selProcDenoiseEngine = document.getElementById('proc-denoise-engine');
+      const selNoiseHumHz = document.getElementById('noise-hum-hz');
       const noiseEngineNote = document.getElementById('noise-engine-note');
       const inpNoiseAttLim = document.getElementById('noise-df-attlim');
       const valNoiseAttLim = document.getElementById('noise-df-attlim-val');
@@ -9932,24 +10883,27 @@
       const chkNoiseDfAdaptive = document.getElementById('noise-df-adaptive');
 
       function setNoiseEngine(engine) {
-        const eng = engine === 'spectral' ? 'spectral' : 'deepfilternet';
+        const eng = denoise.normalizeEngineId(engine);
+        const meta = NOISE_ENGINE_META[eng] || NOISE_ENGINE_META.deepfilternet;
         if (selNoiseEngine) selNoiseEngine.value = eng;
         if (selProcDenoiseEngine) selProcDenoiseEngine.value = eng;
-        if (noiseEngineNote) {
-          noiseEngineNote.textContent = eng === 'deepfilternet'
-            ? '2-Stage ERB + 5-Frame Complex Deep Filtering · Works automatically & with 1s noise selection'
-            : 'Classic Spectral Subtraction · Uses your 1s selected noise floor slice';
-        }
+        if (noiseEngineNote) noiseEngineNote.textContent = meta.shortNote;
+        document.querySelectorAll('#noise-engine-cards [data-noise-engine]').forEach((card) => {
+          card.classList.toggle('active', card.getAttribute('data-noise-engine') === eng);
+        });
         const cur = core.store.getState().denoiseParams || {};
         core.store.setState({ denoiseParams: Object.assign({}, cur, { engine: eng }) });
         syncNoiseUI();
       }
       if (selNoiseEngine) selNoiseEngine.addEventListener('change', () => setNoiseEngine(selNoiseEngine.value));
       if (selProcDenoiseEngine) selProcDenoiseEngine.addEventListener('change', () => setNoiseEngine(selProcDenoiseEngine.value));
+      document.querySelectorAll('#noise-engine-cards [data-noise-engine]').forEach((card) => {
+        card.addEventListener('click', () => setNoiseEngine(card.getAttribute('data-noise-engine')));
+      });
 
       function updateDenoiseParamSliders() {
         const cur = core.store.getState().denoiseParams || {};
-        const engine = (selNoiseEngine && selNoiseEngine.value === 'spectral') ? 'spectral' : (cur.engine === 'spectral' ? 'spectral' : 'deepfilternet');
+        const engine = denoise.normalizeEngineId(selNoiseEngine ? selNoiseEngine.value : cur.engine);
         const strength = Number(inpNoiseStrength.value);
         const floor = Number(inpNoiseFloor.value);
         const smoothing = Number(inpNoiseSmooth.value);
@@ -9958,6 +10912,7 @@
         const dfMaxFreqHz = Number((inpNoiseDfMaxFreq && inpNoiseDfMaxFreq.value) || 5000);
         const postFilter = Number((inpNoiseDfPf && inpNoiseDfPf.value) || 0.06);
         const adaptiveNoise = chkNoiseDfAdaptive ? chkNoiseDfAdaptive.checked : true;
+        const humHz = Number((selNoiseHumHz && selNoiseHumHz.value) || 0);
 
         valNoiseStrength.textContent = strength.toFixed(2);
         valNoiseFloor.textContent = floor.toFixed(2);
@@ -9966,7 +10921,7 @@
         if (valNoiseAttLim) valNoiseAttLim.textContent = attLimDb + ' dB';
         if (valNoiseDfMaxFreq) valNoiseDfMaxFreq.textContent = dfMaxFreqHz + ' Hz';
         if (valNoiseDfPf) valNoiseDfPf.textContent = postFilter.toFixed(2);
-        core.store.setState({ denoiseParams: { engine, strength, floor, smoothing, passes, attLimDb, dfMaxFreqHz, postFilter, adaptiveNoise } });
+        core.store.setState({ denoiseParams: { engine, strength, floor, smoothing, passes, attLimDb, dfMaxFreqHz, postFilter, adaptiveNoise, humHz } });
         drawLiveProcessingPreview();
       }
       inpNoiseStrength.addEventListener('input', updateDenoiseParamSliders);
@@ -9976,45 +10931,82 @@
       if (inpNoiseDfMaxFreq) inpNoiseDfMaxFreq.addEventListener('input', updateDenoiseParamSliders);
       if (inpNoiseDfPf) inpNoiseDfPf.addEventListener('input', updateDenoiseParamSliders);
       if (chkNoiseDfAdaptive) chkNoiseDfAdaptive.addEventListener('change', updateDenoiseParamSliders);
+      if (selNoiseHumHz) selNoiseHumHz.addEventListener('change', updateDenoiseParamSliders);
 
-      btnNoiseApplyTest.addEventListener('click', async () => {
+      async function runStage1DenoiseAndCreateSlot2(options = {}) {
         const st = core.store.getState();
         const dn = st.denoiseParams || { engine: 'deepfilternet' };
-        const isDf = dn.engine !== 'spectral';
-        if (!noiseSourceAudio || (!isDf && !st.noiseProfile)) return;
+        const engId = denoise.normalizeEngineId(dn.engine);
+        const meta = NOISE_ENGINE_META[engId] || NOISE_ENGINE_META.deepfilternet;
+        if (!noiseSourceAudio) return null;
+        if (!meta.auto && !st.noiseProfile) {
+          noiseStatus.textContent = 'Select a 1s noise portion and click Capture 1s Noise Profile first (or pick an auto-adaptive filter).';
+          return null;
+        }
         btnNoiseApplyTest.disabled = true;
+        if (easyNoiseHear) easyNoiseHear.disabled = true;
         noiseProgress.value = 0;
         const passes = Math.max(1, Math.min(5, Math.round(Number(dn.passes || 1))));
-        const label = isDf ? 'DeepFilterNet' : 'Spectral';
-        noiseStatus.textContent = 'Running ' + label + ' noise filter (' + passes + '× passes) in Web Worker...';
+        noiseStatus.textContent = 'Running ' + meta.label + ' (' + passes + '×) to create Slot 2 Denoised File...';
         try {
           const res = await workerBridge.denoiseAudio({
             signal: noiseSourceAudio.channels[0],
             sampleRate: noiseSourceAudio.sampleRate,
             noiseProfile: st.noiseProfile || null,
-            params: Object.assign({}, dn, { passes })
+            params: Object.assign({}, dn, { engine: engId, passes })
           }, (p) => {
             noiseProgress.value = Math.round(p.fraction * 100);
             noiseStatus.textContent = p.message;
           });
-          noiseCleanedAudio = audio.createAudioData([res.signal], res.sampleRate, noiseSourceAudio.name + '_denoised');
+          const baseName = noiseSourceAudio.name.replace(/\.[^.]+$/, '');
+          const denoisedName = baseName + '_' + engId + '_clean.wav';
+          noiseCleanedAudio = audio.createAudioData([res.signal], res.sampleRate, denoisedName);
           const i0 = Math.floor(noiseSel.startSec * res.sampleRate);
           const i1 = Math.min(res.signal.length, Math.ceil(noiseSel.endSec * res.sampleRate));
           const selBeforeDb = dsp.computeRmsDb(noiseSourceAudio.channels[0].subarray(i0, i1));
           const selAfterDb = dsp.computeRmsDb(res.signal.subarray(i0, i1));
+          const dropDb = selAfterDb - selBeforeDb;
+          const dropText = dropDb <= 0 ? (Math.abs(dropDb).toFixed(1) + ' dB noise cut') : (dropDb.toFixed(1) + ' dB');
+          const humNote = (res.stats && res.stats.mainsHz) ? (' · ' + res.stats.mainsHz + ' Hz notch') : '';
           const cohNote = (res.stats && typeof res.stats.meanHarmonicCoherence === 'number')
-            ? (' | Harmonic coherence=' + res.stats.meanHarmonicCoherence.toFixed(2))
+            ? (' · coherence ' + res.stats.meanHarmonicCoherence.toFixed(2))
             : '';
-          noiseTestMetrics.textContent = label + ' (' + (res.stats.passes || passes) + '×) | Noise slice: ' + selBeforeDb.toFixed(1) + ' -> ' + selAfterDb.toFixed(1) + ' dBFS (' +
-            (selAfterDb - selBeforeDb).toFixed(1) + ' dB reduction)' + cohNote;
+          noiseTestMetrics.textContent = meta.label + ' (' + (res.stats.passes || passes) + '×) | Noise slice: ' + selBeforeDb.toFixed(1) + ' -> ' + selAfterDb.toFixed(1) + ' dBFS (' + dropText + ')' + humNote + cohNote;
+
+          // Create reusable Slot 2 Denoised File & automatically reference it in Stage 4!
+          const curStore = core.store.getState();
+          const chkApply = document.getElementById('proc-apply-denoise');
+          if (chkApply) chkApply.checked = false;
+          core.store.setState({
+            inputAudio: curStore.inputAudio || noiseSourceAudio,
+            denoisedAudio: noiseCleanedAudio,
+            denoisedMeta: {
+              engine: engId,
+              engineLabel: meta.label,
+              passes: res.stats.passes || passes,
+              dropDb: Number(dropDb.toFixed(1)),
+              dropText,
+              createdAt: Date.now()
+            },
+            processSourceSlot: 'denoised',
+            applyDenoiseBeforeDereverb: false
+          });
+          noiseStatus.textContent = 'Created Slot 2 Denoised File ("' + denoisedName + '") — automatically linked to Stage 4 & Stage 5!';
           syncNoiseUI();
+          syncAllAudioSlotsUI();
+          if (options.autoPlay) audio.playback.play(noiseCleanedAudio);
+          return noiseCleanedAudio;
         } catch (err) {
           noiseStatus.textContent = err.message;
           core.errors.report('NoiseTest', err);
+          return null;
         } finally {
           btnNoiseApplyTest.disabled = false;
+          if (easyNoiseHear) easyNoiseHear.disabled = !noiseSourceAudio;
         }
-      });
+      }
+
+      btnNoiseApplyTest.addEventListener('click', () => runStage1DenoiseAndCreateSlot2({ autoPlay: false }));
 
       btnNoisePlayOrig.addEventListener('click', () => {
         if (noiseSourceAudio) audio.playback.play(noiseSourceAudio);
@@ -10566,13 +11558,16 @@
         const alpha = Math.max(0, Number(params.alpha || 1.0));
         const beta = Math.max(0.1, Number(params.beta || 0.1));
         const dn = st.denoiseParams || { engine: 'deepfilternet', passes: 1, attLimDb: 36, floor: 0.12 };
-        const isDf = dn.engine !== 'spectral';
-        const hasDenoise = Boolean(st.applyDenoiseBeforeDereverb && (isDf || st.noiseProfile));
+        const dnEngineId = denoise.normalizeEngineId(dn.engine);
+        const dnMeta = NOISE_ENGINE_META[dnEngineId] || NOISE_ENGINE_META.deepfilternet;
+        const isAutoEngine = dnEngineId !== 'spectral';
+        const usingSlot2 = Boolean(st.processSourceSlot === 'denoised' && st.denoisedAudio);
+        const hasDenoise = Boolean(st.applyDenoiseBeforeDereverb && (isAutoEngine || st.noiseProfile));
         const noisePasses = Math.max(1, Math.min(5, Math.round(Number(dn.passes || 1))));
         const reverbPasses = Math.max(1, Math.min(5, Math.round(Number(st.reverbPasses || 1))));
         const noiseFloorDb = st.noiseProfile ? st.noiseProfile.rmsDb : -42;
         const singleNoiseDropDb = hasDenoise
-          ? (isDf ? Math.min(48, Number(dn.attLimDb || 36)) : Math.min(22, Math.max(2, -20 * Math.log10(Math.max(0.05, dn.floor || 0.12)))))
+          ? (isAutoEngine ? Math.min(48, Number(dn.attLimDb || 36)) : Math.min(22, Math.max(2, -20 * Math.log10(Math.max(0.05, dn.floor || 0.12)))))
           : 0;
         const denoiseDropDb = hasDenoise ? Math.min(60, singleNoiseDropDb * (1 + 0.25 * (noisePasses - 1))) : 0;
 
@@ -10724,9 +11719,11 @@
         ctx2.fillStyle = '#1f6e3d'; ctx2.fillText('■ Target perceived tail (' + reverbPasses + '×)', pL + 165, pT + 11);
 
         procPreviewSummary.textContent =
-          (hasDenoise
-            ? ('1) ' + (isDf ? 'DeepFilterNet ' : 'Spectral ') + noisePasses + '× (up to -' + denoiseDropDb.toFixed(0) + ' dB' + (st.noiseProfile ? (' @ ' + noiseFloorDb.toFixed(0) + ' dBFS') : ' auto-ERB') + ') → ')
-            : '1) Noise OFF → ') +
+          (usingSlot2 && !hasDenoise
+            ? '1) Input: Slot 2 Denoised File (already cleaned) → '
+            : hasDenoise
+              ? ('1) ' + dnMeta.label + ' ' + noisePasses + '× (up to -' + denoiseDropDb.toFixed(0) + ' dB' + (st.noiseProfile ? (' @ ' + noiseFloorDb.toFixed(0) + ' dBFS') : ' auto') + ') → ')
+              : '1) Noise OFF → ') +
           '2) Reverb ' + reverbPasses + '× (protect 0–' + Math.round(tlMs) + ' ms, tail ≈ -' + tailDropDb.toFixed(1) + ' dB)';
       }
 
@@ -10764,19 +11761,29 @@
       const modeCaption = document.getElementById('mode-caption');
       const btnThemeToggle = document.getElementById('btn-theme-toggle');
 
+      const STAGE_TOGGLE_LABELS = {
+        'panel-noise': ['Update Noise Options', 'Hide Noise Options'],
+        'panel-calibrate': ['Update Room Options', 'Hide Room Options'],
+        'panel-room': ['Update Ray & Wall Options', 'Hide Ray & Wall Options'],
+        'panel-impulse': ['Update Echo Options', 'Hide Echo Options'],
+        'panel-process': ['Update Cleaning Options', 'Hide Cleaning Options'],
+        'panel-compare': ['Update Analysis & Export', 'Hide Analysis & Export']
+      };
+
       function updateStageToggleButtons() {
         const mode = document.body.getAttribute('data-mode') || 'easy';
         document.querySelectorAll('[data-stage-adv]').forEach((btn) => {
           const pid = btn.getAttribute('data-stage-adv');
           const panel = document.getElementById(pid);
           if (!panel) return;
+          const pair = STAGE_TOGGLE_LABELS[pid] || ['Update Options', 'Hide Options'];
           if (mode === 'pro') {
             btn.classList.add('open');
-            btn.textContent = 'All Controllers Open (Pro)';
+            btn.textContent = 'All Options Open (Pro)';
           } else {
             const isOpen = panel.classList.contains('show-advanced');
             btn.classList.toggle('open', isOpen);
-            btn.textContent = isOpen ? 'Hide Advanced Controllers' : 'Show Advanced Controllers';
+            btn.textContent = isOpen ? pair[1] : pair[0];
           }
         });
       }
@@ -10792,9 +11799,8 @@
         if (modeCaption) modeCaption.textContent = MODE_CAPTIONS[valid];
         try { localStorage.setItem('acoustic_studio_ui_mode', valid); } catch (_) {}
         updateStageToggleButtons();
-        // Redraw canvases cleanly when newly revealed
         drawNoiseSelectionCanvas();
-        if (document.getElementById('panel-room').classList.contains('active')) updateRoomPredictionAndDraw();
+        if (document.getElementById('panel-room').classList.contains('inline-open')) updateRoomPredictionAndDraw();
         drawLiveProcessingPreview();
       }
 
@@ -10804,7 +11810,7 @@
         });
       }
 
-      // Per-stage "Show / Hide Advanced Controllers" toggles on every single step
+      // Per-stage "Update Options" toggles on every single stage
       document.querySelectorAll('[data-stage-adv]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const pid = btn.getAttribute('data-stage-adv');
@@ -10858,10 +11864,11 @@
       function syncJourneyAndEasyStates() {
         const st = core.store.getState();
         const activeProf = profiles.load(st.activeProfileId);
-        const hasNoise = Boolean(st.noiseProfile);
+        const hasNoise = Boolean(st.denoisedAudio || st.noiseProfile);
         const hasRoom = Boolean(activeProf && activeProf.roomModel);
         const hasImp = Boolean(activeProf && activeProf.impulseCalibration && (activeProf.impulseCalibration.decayScale !== 1.0 || activeProf.impulseCalibration.reflectionTlMs !== 50 || activeProf.impulseCalibration.airScale !== 1.0));
         const hasProcessed = Boolean(st.processedAudio);
+        const activeSrc = getStage4ActiveSource(st);
 
         const doneMap = {
           'panel-noise': hasNoise,
@@ -10876,13 +11883,70 @@
         });
 
         if (easyNoiseHear) easyNoiseHear.disabled = !noiseSourceAudio;
-        if (easyProcRun) easyProcRun.disabled = !st.inputAudio;
+        if (easyProcRun) easyProcRun.disabled = !activeSrc.audio;
         if (easyProcPlay) easyProcPlay.disabled = !st.processedAudio;
-        if (easyProcCompare) easyProcCompare.disabled = !(st.inputAudio && st.processedAudio);
+        if (easyProcCompare) easyProcCompare.disabled = !(activeSrc.audio && st.processedAudio);
+        syncAllAudioSlotsUI();
       }
       core.store.subscribe(syncJourneyAndEasyStates);
 
-      // ---- Easy Hero Quick Actions (Steps 1-5) ----
+      // Top Live Audio File Slots Bar quick buttons
+      const btnSlotOrigLoad = document.getElementById('btn-slot-orig-load');
+      const btnSlotOrigPlay = document.getElementById('btn-slot-orig-play');
+      const btnSlotDnPlay = document.getElementById('btn-slot-dn-play');
+      const btnSlotDnWav = document.getElementById('btn-slot-dn-wav');
+      const btnSlotDnUse = document.getElementById('btn-slot-dn-use');
+      const btnSlotFinalPlay = document.getElementById('btn-slot-final-play');
+      const btnSlotFinalWav = document.getElementById('btn-slot-final-wav');
+      if (btnSlotOrigLoad) btnSlotOrigLoad.addEventListener('click', () => noiseFileInput.click());
+      if (btnSlotOrigPlay) btnSlotOrigPlay.addEventListener('click', () => {
+        const orig = core.store.getState().inputAudio;
+        if (orig) audio.playback.play(audio.toMonoAudioData(orig));
+      });
+      if (btnSlotDnPlay) btnSlotDnPlay.addEventListener('click', () => {
+        const dn = core.store.getState().denoisedAudio;
+        if (dn) audio.playback.play(dn);
+      });
+      if (btnSlotDnWav) btnSlotDnWav.addEventListener('click', () => {
+        const dn = core.store.getState().denoisedAudio;
+        if (dn) audio.triggerWavDownload(audio.encodeWav(dn, 16), dn.name.endsWith('.wav') ? dn.name : (dn.name + '.wav'));
+      });
+      if (btnSlotDnUse) btnSlotDnUse.addEventListener('click', () => {
+        setStage4SourceSlot('denoised');
+        activatePanel('panel-process');
+      });
+      if (btnSlotFinalPlay) btnSlotFinalPlay.addEventListener('click', () => {
+        const out = core.store.getState().processedAudio;
+        if (out) audio.playback.play(out);
+      });
+      if (btnSlotFinalWav) btnSlotFinalWav.addEventListener('click', () => {
+        const out = core.store.getState().processedAudio;
+        if (out) audio.triggerWavDownload(audio.encodeWav(out, 16), out.name + '_16bit.wav');
+      });
+
+      // Stage 1 Denoised Reference Box quick buttons
+      const btnStage1PlayOrig = document.getElementById('btn-stage1-play-orig');
+      const btnStage1PlayDn = document.getElementById('btn-stage1-play-dn');
+      const btnStage1SaveWav = document.getElementById('btn-stage1-save-wav');
+      const btnStage1GotoClean = document.getElementById('btn-stage1-goto-clean');
+      if (btnStage1PlayOrig) btnStage1PlayOrig.addEventListener('click', () => {
+        const orig = core.store.getState().inputAudio || noiseSourceAudio;
+        if (orig) audio.playback.play(audio.toMonoAudioData(orig));
+      });
+      if (btnStage1PlayDn) btnStage1PlayDn.addEventListener('click', () => {
+        const dn = core.store.getState().denoisedAudio || noiseCleanedAudio;
+        if (dn) audio.playback.play(dn);
+      });
+      if (btnStage1SaveWav) btnStage1SaveWav.addEventListener('click', () => {
+        const dn = core.store.getState().denoisedAudio || noiseCleanedAudio;
+        if (dn) audio.triggerWavDownload(audio.encodeWav(dn, 16), dn.name.endsWith('.wav') ? dn.name : (dn.name + '.wav'));
+      });
+      if (btnStage1GotoClean) btnStage1GotoClean.addEventListener('click', () => {
+        setStage4SourceSlot('denoised');
+        activatePanel('panel-process');
+      });
+
+      // ---- Easy Hero Quick Actions (Stages 1-5) ----
       const easyNoiseRec = document.getElementById('easy-noise-rec');
       const easyNoiseLoad = document.getElementById('easy-noise-load');
       const easyNoiseDemo = document.getElementById('easy-noise-demo');
@@ -10893,15 +11957,15 @@
         btnNoiseDemo.click();
         setTimeout(syncJourneyAndEasyStates, 60);
       });
-      if (easyNoiseHear) easyNoiseHear.addEventListener('click', () => {
+      if (easyNoiseHear) easyNoiseHear.addEventListener('click', async () => {
         if (!noiseSourceAudio) return;
         const dn = core.store.getState().denoiseParams || { engine: 'deepfilternet' };
-        if (!core.store.getState().noiseProfile && dn.engine === 'spectral') btnNoiseExtract.click();
-        else if (!core.store.getState().noiseProfile && noiseSourceAudio.duration >= 1.2) btnNoiseExtract.click();
-        btnNoiseApplyTest.click();
-        setTimeout(() => {
-          if (noiseCleanedAudio) audio.playback.play(noiseCleanedAudio);
-        }, 280);
+        const engId = denoise.normalizeEngineId(dn.engine);
+        if (!core.store.getState().noiseProfile && (engId === 'spectral' || noiseSourceAudio.duration >= 1.2)) {
+          btnNoiseExtract.click();
+          await new Promise((r) => setTimeout(r, 120));
+        }
+        await runStage1DenoiseAndCreateSlot2({ autoPlay: true });
       });
       if (easyNoiseNext) easyNoiseNext.addEventListener('click', () => switchToTab('panel-calibrate'));
 
@@ -10974,13 +12038,18 @@
         });
       });
 
-      // Step 5 Easy buttons
+      // Step 5 Easy buttons (3-Way Listening: Slot 1 Original / Slot 2 Denoised / Slot 3 Final Clean)
       const easyCmpOrig = document.getElementById('easy-cmp-orig');
+      const easyCmpDenoised = document.getElementById('easy-cmp-denoised');
       const easyCmpClean = document.getElementById('easy-cmp-clean');
       const easyCmpAb = document.getElementById('easy-cmp-ab');
       const easyCmpStop = document.getElementById('easy-cmp-stop');
       const easyCmpSave = document.getElementById('easy-cmp-save');
       if (easyCmpOrig) easyCmpOrig.addEventListener('click', () => document.getElementById('btn-cmp-play-orig').click());
+      if (easyCmpDenoised) easyCmpDenoised.addEventListener('click', () => {
+        const dn = core.store.getState().denoisedAudio;
+        if (dn) audio.playback.play(dn);
+      });
       if (easyCmpClean) easyCmpClean.addEventListener('click', () => document.getElementById('btn-cmp-play-proc').click());
       if (easyCmpAb) easyCmpAb.addEventListener('click', () => document.getElementById('btn-cmp-ab').click());
       if (easyCmpStop) easyCmpStop.addEventListener('click', () => document.getElementById('btn-cmp-stop').click());
@@ -11454,11 +12523,21 @@
               const item = SOUND_LIBRARY.find((x) => x.id === b.getAttribute('data-lib-load-snd'));
               if (!item) return;
               const ad = item.build();
-              core.store.setState({ inputAudio: ad, processedAudio: null, blindEstimate: null });
+              core.store.setState({
+                inputAudio: ad,
+                denoisedAudio: null,
+                denoisedMeta: null,
+                processedAudio: null,
+                blindEstimate: null,
+                processSourceSlot: 'original',
+                applyDenoiseBeforeDereverb: true
+              });
+              const chkDn = document.getElementById('proc-apply-denoise');
+              if (chkDn) chkDn.checked = true;
               loadAudioIntoNoiseEditor(ad, Math.min(1.0, ad.duration * 0.3));
               recomputeAndRenderPriorityTable();
               syncJourneyAndEasyStates();
-              showLibStatus('Loaded "' + item.name + '" into Step 1 (Noise) and Step 4 (Clean Audio).');
+              showLibStatus('Loaded "' + item.name + '" into Slot 1 (Stage 1 Noise & Stage 4 Clean).');
               switchToTab(item.id === 'demo_noisy_voice' ? 'panel-noise' : 'panel-process');
             });
           });
@@ -11543,7 +12622,7 @@
       window.__ReverbApp.roomPresets = ROOM_PRESET_LIBRARY;
       window.__ReverbApp.soundLibrary = SOUND_LIBRARY;
 
-      // Initialize Step 1, Step 3, Step 4, Journey Rail, and Library on startup
+      // Initialize Step 1, Step 3, Step 4, Audio Slots, Journey Rail, and Library on startup
       syncCalibrationSliders();
       drawNoiseSelectionCanvas();
       syncNoiseUI();
@@ -11551,6 +12630,7 @@
       drawAirAbsorptionCurveCanvas();
       drawReflectionEchogramCanvas();
       drawLiveProcessingPreview();
+      syncAllAudioSlotsUI();
       syncJourneyAndEasyStates();
       renderLibraryView();
 
