@@ -8,6 +8,7 @@
   <meta property="og:title" content="Late-Reverb Reduction Studio" />
   <meta property="og:description" content="Local browser-based acoustic calibration, room modeling, and offline late-reverb reduction tool." />
   <meta property="og:type" content="website" />
+  <script type="module" src="/src/mp3-encoder.ts"></script>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -489,10 +490,37 @@
       background: var(--accent-soft);
       box-shadow: inset 0 0 0 1px var(--accent);
     }
+    .engine-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      gap: 8px;
+    }
     .engine-card-title {
       font-size: 13.5px;
       font-weight: 700;
       color: var(--text);
+    }
+    .engine-check {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      border: 1.5px solid var(--border-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: transparent;
+      background: var(--surface);
+      flex-shrink: 0;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+    .engine-card.active .engine-check {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
     }
     .engine-card-tag {
       font-family: var(--mono);
@@ -610,6 +638,219 @@
       background: var(--accent-soft);
     }
     .easy-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Visually distinct Upload Zone (Blue Dashed) vs Test Demos Shelf (Muted Warm) */
+    .upload-dropzone {
+      border: 2px dashed var(--accent);
+      border-radius: var(--radius-md);
+      background: var(--accent-soft);
+      padding: 16px 18px;
+      margin-bottom: 12px;
+      transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+    }
+    .upload-dropzone.drag-over {
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+      background: var(--surface);
+    }
+    .upload-drop-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .upload-drop-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--accent-text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .upload-drop-file {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .upload-drop-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .upload-drop-hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .restore-upload-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--ok-border);
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      font-size: 13px;
+    }
+    .restore-upload-bar.visible { display: flex; }
+
+    /* Test Demos Shelf (Clearly Separated & Distinct from User File Upload) */
+    .demo-shelf {
+      border: 1px solid var(--warn-border);
+      border-radius: var(--radius-md);
+      background: var(--warn-bg);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .demo-shelf-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .demo-shelf-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--warn-text);
+    }
+    .demo-shelf-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .demo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 8px;
+    }
+    .demo-card {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
+    }
+    .demo-card:hover {
+      border-color: var(--warn-text);
+      background: var(--surface-hover);
+      transform: translateY(-1px);
+    }
+    .demo-card.active {
+      border-color: var(--warn-text);
+      box-shadow: inset 0 0 0 1px var(--warn-text);
+      background: var(--surface);
+    }
+    .demo-card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .demo-card-meta {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--warn-text);
+      font-variant-numeric: tabular-nums;
+    }
+    .demo-card-desc {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    /* Stage 4 Prominent De-Reverb Strength Control */
+    .dereverb-strength-box {
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .dereverb-strength-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .dereverb-strength-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .dereverb-pct-readout {
+      font-family: var(--mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--accent-text);
+      font-variant-numeric: tabular-nums;
+    }
+    .dereverb-range {
+      width: 100%;
+      margin: 4px 0 10px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .dereverb-quick-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .dereverb-quick-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .dereverb-quick-btn {
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+    }
+    .dereverb-quick-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+    .dereverb-quick-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .dereverb-meta {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
     .easy-btn.primary {
       background: var(--accent);
       border-color: var(--accent);
@@ -1001,14 +1242,120 @@
 
     canvas.noise-canvas {
       width: 100%;
-      height: 152px;
+      height: 212px;
       display: block;
-      background: #ffffff;
-      border: 1px solid var(--border);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
       border-radius: var(--radius-sm);
       cursor: crosshair;
       user-select: none;
       touch-action: none;
+    }
+    canvas.noise-minimap {
+      width: 100%;
+      height: 44px;
+      margin-top: 6px;
+      display: block;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+    canvas.noise-minimap:active { cursor: grabbing; }
+    .track-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .track-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .track-group-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-right: 2px;
+      white-space: nowrap;
+    }
+    .noise-regions-wrap {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .noise-regions-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .noise-regions-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .noise-region-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color 140ms ease, background-color 140ms ease;
+    }
+    .noise-region-row:hover { background: var(--surface-hover); }
+    .noise-region-row.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .noise-region-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+    .noise-region-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .noise-region-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .noise-region-meta {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+    }
+    .noise-region-actions {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+    .noise-region-actions .btn {
+      padding: 4px 9px;
+      font-size: 11.5px;
     }
     canvas.preview-canvas {
       width: 100%;
@@ -1181,6 +1528,7 @@
         </div>
         <div class="slot-actions">
           <button id="btn-slot-dn-play" class="btn" disabled>Play</button>
+          <button id="btn-slot-dn-mp3" class="btn" disabled>Save MP3</button>
           <button id="btn-slot-dn-wav" class="btn" disabled>Save WAV</button>
           <button id="btn-slot-dn-use" class="btn" disabled>Use in Stage 4</button>
         </div>
@@ -1193,11 +1541,12 @@
             <span class="slot-state" id="slot-final-state">Not Created Yet</span>
           </div>
           <div class="slot-name" id="slot-final-name">Run Stage 4 to remove room echo</div>
-          <div class="slot-meta" id="slot-final-meta">Ready for Before / After comparison &amp; WAV export</div>
+          <div class="slot-meta" id="slot-final-meta">Ready for Before / After comparison &amp; MP3 / WAV export</div>
         </div>
         <div class="slot-actions">
           <button id="btn-slot-final-play" class="btn" disabled>Play</button>
-          <button id="btn-slot-final-wav" class="btn primary" disabled>Download WAV</button>
+          <button id="btn-slot-final-mp3" class="btn primary" disabled>Download MP3</button>
+          <button id="btn-slot-final-wav" class="btn" disabled>Download WAV</button>
         </div>
       </div>
     </div>
@@ -1227,86 +1576,202 @@
 
     <div id="env-warnings"></div>
 
-    <!-- STAGE 1: Multiple Noise-Removal Options + Create Reusable Denoised Audio File (Slot 2) -->
+    <!-- STAGE 1: Multi-Noise Selection Track + Multi-Filter Chain + Slot 2 Denoised File -->
     <section id="panel-noise" class="panel active">
       <div class="panel-head">
         <div>
           <div class="stage-kicker">Stage 1 · Runs First &amp; Creates Slot 2 Denoised File</div>
-          <h2>1. Remove Background Noise</h2>
-          <p>Choose a noise filter, load or record your audio, and create a clean <strong>Denoised File (Slot 2)</strong> that Stage 4 and Stage 5 reference automatically.</p>
+          <h2>1. Select Multiple Noises &amp; Clean Audio</h2>
+          <p>Load your recording, mark <strong>one or multiple noise portions</strong> directly on the waveform track with drag, shrink &amp; expand handles, pick one or multiple noise filters, and create your clean <strong>Slot 2 Denoised File</strong>.</p>
         </div>
         <button class="stage-toggle-btn" data-stage-adv="panel-noise">Update Noise Options</button>
       </div>
 
-      <!-- Multiple Noise-Removal Options (Interactive Cards) -->
-      <div style="margin-bottom: 6px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-        <strong style="font-size:13px;">Choose Noise Removal Filter (5 Options)</strong>
-        <span id="noise-engine-note" class="mono" style="color: var(--accent-text);">DeepFilterNet · 2-Stage ERB + 5-Frame Complex Deep Filtering</span>
-      </div>
-      <div class="engine-grid" id="noise-engine-cards" role="radiogroup" aria-label="Noise removal engine">
-        <button type="button" class="engine-card active" data-noise-engine="deepfilternet">
-          <div class="engine-card-title">DeepFilterNet</div>
-          <div class="engine-card-tag">Recommended · Auto + 1s</div>
-          <div class="engine-card-desc">Best all-round 32-band ERB + multi-frame filter for fans, AC, hiss, and voice clarity.</div>
-        </button>
-        <button type="button" class="engine-card" data-noise-engine="wiener">
-          <div class="engine-card-title">Wiener Voice Smooth</div>
-          <div class="engine-card-tag">Natural Warmth · Auto + 1s</div>
-          <div class="engine-card-desc">Gentle MMSE filter that preserves warm vocal tone with zero harsh gating.</div>
-        </button>
-        <button type="button" class="engine-card" data-noise-engine="hum_notch">
-          <div class="engine-card-title">Hum &amp; Buzz Filter</div>
-          <div class="engine-card-tag">50/60 Hz + Rumble Cut</div>
-          <div class="engine-card-desc">Targets electrical AC hum, charger buzz harmonics, and low mic rumble (&lt;80 Hz).</div>
-        </button>
-        <button type="button" class="engine-card" data-noise-engine="voice_gate">
-          <div class="engine-card-title">Smart Voice Gate</div>
-          <div class="engine-card-tag">De-Hiss + Quiet Pauses</div>
-          <div class="engine-card-desc">Opens cleanly when you speak and hushes background fan hiss between words.</div>
-        </button>
-        <button type="button" class="engine-card" data-noise-engine="spectral">
-          <div class="engine-card-title">1s Noise Match</div>
-          <div class="engine-card-tag">Classic Spectral Profile</div>
-          <div class="engine-card-desc">Direct bin-by-bin subtraction locked strictly to your selected 1-second noise clip.</div>
-        </button>
+      <!-- Step 1A: Visually Separated Upload Zone vs. Test Demos -->
+      <div id="noise-upload-dropzone" class="upload-dropzone">
+        <div class="upload-drop-head">
+          <div class="upload-drop-title">&uarr; Step 1A · Upload Your Own Audio File</div>
+          <span id="noise-upload-filename" class="upload-drop-file">No personal file uploaded yet — drop an audio file here or click Upload</span>
+        </div>
+        <div class="upload-drop-actions">
+          <button id="easy-noise-load" class="btn primary lg" type="button">Upload My Audio File (WAV / MP3 / M4A / OGG)</button>
+          <button id="easy-noise-rec" class="btn" type="button">Record 1s Quiet Room Noise</button>
+          <button id="easy-noise-hear" class="btn success" type="button" disabled>2. Clean Noise &amp; Create Slot 2 File</button>
+          <button id="easy-noise-next" class="btn" type="button">Scroll to Stage 2: Room &darr;</button>
+        </div>
+        <div class="upload-drop-hint">Your own uploaded file is kept separate from the built-in test demos below so you will not mix them up or lose your recording.</div>
       </div>
 
-      <div class="easy-hero">
-        <div class="easy-hero-title">Quick Flow — Load Audio &amp; Create Denoised File</div>
-        <div class="easy-hero-sub">Load your voice (or try the demo), optionally drag the highlighted box over 1 second of quiet noise, then click <strong>Clean Noise &amp; Create File</strong>.</div>
-        <div class="easy-actions">
-          <button id="easy-noise-load" class="easy-btn">
-            <span class="eb-main">1. Load My Audio</span>
-            <span class="eb-hint">WAV, MP3, M4A, OGG</span>
+      <!-- Safety Restore Banner (only visible if you click a demo while you have your own file uploaded) -->
+      <div id="noise-restore-bar" class="restore-upload-bar">
+        <span id="noise-restore-text">Testing a simulated demo clip — your uploaded recording is still saved safely.</span>
+        <button id="btn-noise-restore-upload" class="btn primary" type="button">Restore My Uploaded File</button>
+      </div>
+
+      <!-- Visually Separate Test Demos Shelf (6 Built-In Scenarios) -->
+      <div class="demo-shelf">
+        <div class="demo-shelf-head">
+          <div class="demo-shelf-title">Test Demos — Simulated Voices for Quick Testing (Not Your Upload)</div>
+          <span class="demo-shelf-sub">Pick any room &amp; noise scenario below to test instantly without uploading a file</span>
+        </div>
+        <div class="demo-grid" id="noise-demo-grid">
+          <button id="easy-noise-demo" type="button" class="demo-card" data-demo-id="office_fan_hum">
+            <span class="demo-card-title">1. Office Fan + 60 Hz Hum + Echo</span>
+            <span class="demo-card-meta">4.5 s · 2 noise regions · RT60 0.85 s</span>
+            <span class="demo-card-desc">Low fan rumble + electrical hum pause &amp; mid-track AC hiss pause.</span>
           </button>
-          <button id="easy-noise-rec" class="easy-btn">
-            <span class="eb-main">Record 1s Quiet Room</span>
-            <span class="eb-hint">Locks onto your mic noise</span>
+          <button type="button" class="demo-card" data-demo-id="bathroom_echo">
+            <span class="demo-card-title">2. Bathroom / Tile Heavy Echo + Hiss</span>
+            <span class="demo-card-meta">5.0 s · Heavy reverb · RT60 1.45 s</span>
+            <span class="demo-card-desc">Long reflective tile-room tail + pipe hiss — great for De-Reverb Strength.</span>
           </button>
-          <button id="easy-noise-demo" class="easy-btn">
-            <span class="eb-main">Try Demo Noisy Voice</span>
-            <span class="eb-hint">Instant built-in noisy sample</span>
+          <button type="button" class="demo-card" data-demo-id="street_classroom">
+            <span class="demo-card-title">3. Street Rumble + AC Vent + Classroom</span>
+            <span class="demo-card-meta">5.0 s · Low rumble + hiss · RT60 1.15 s</span>
+            <span class="demo-card-desc">Deep 55/90 Hz traffic rumble, AC airflow, and lively classroom echo.</span>
           </button>
-          <button id="easy-noise-hear" class="easy-btn primary" disabled>
-            <span class="eb-main">2. Clean Noise &amp; Create File</span>
-            <span class="eb-hint">Creates Slot 2 denoised file</span>
+          <button type="button" class="demo-card" data-demo-id="mic_buzz_whine">
+            <span class="demo-card-title">4. Laptop Mic Buzz + 3.8 kHz Whine</span>
+            <span class="demo-card-meta">4.5 s · Hum + high whine · RT60 0.65 s</span>
+            <span class="demo-card-desc">Harsh 120/240 Hz ground buzz + piercing mic coil whine in a bedroom.</span>
           </button>
-          <button id="easy-noise-next" class="easy-btn success">
-            <span class="eb-main">Scroll to Stage 2: Room &darr;</span>
-            <span class="eb-hint">Next: room &amp; echo cleaning</span>
+          <button type="button" class="demo-card" data-demo-id="podcast_pc_fan">
+            <span class="demo-card-title">5. Podcast Voice + PC Fan Hiss</span>
+            <span class="demo-card-meta">4.5 s · Steady fan hiss · RT60 0.45 s</span>
+            <span class="demo-card-desc">Close-mic speech with steady computer fan noise and light room tail.</span>
+          </button>
+          <button type="button" class="demo-card" data-demo-id="pure_hall_reverb">
+            <span class="demo-card-title">6. Pure Heavy Hall Echo (No Noise)</span>
+            <span class="demo-card-meta">4.5 s · Clean speech · RT60 1.60 s</span>
+            <span class="demo-card-desc">Zero background hiss — pure cavernous echo for testing De-Reverb alone.</span>
           </button>
         </div>
+      </div>
+
+      <!-- Step 1B: Interactive Multi-Noise Audio Track Selector (Expand & Shrink) -->
+      <div class="viz-box" style="margin-bottom: 16px;">
+        <div class="viz-head">
+          <strong id="noise-wave-title">Audio Track Multi-Noise Selector — Drag on empty track to add a noise region, drag edges to expand or shrink</strong>
+          <span id="noise-sel-readout" class="mono">No audio loaded yet</span>
+        </div>
+        <canvas id="canvas-noise-wave" class="noise-canvas" width="960" height="212"></canvas>
+        <canvas id="canvas-noise-minimap" class="noise-minimap" width="960" height="44" title="Full track overview — drag window to pan or scroll wheel to zoom"></canvas>
+
+        <!-- Primary Multi-Noise & Track Controls -->
+        <div class="track-toolbar">
+          <div class="track-group">
+            <button id="btn-noise-add-region" class="btn primary" disabled>+ Add Noise Region</button>
+            <button id="btn-noise-autofind" class="btn" disabled>Auto-Find Quiet Noises</button>
+            <button id="btn-noise-play-track" class="btn" disabled>Play Track</button>
+            <button id="btn-noise-play-sel" class="btn" disabled>Play Active Noise</button>
+            <button id="btn-noise-stop-track" class="btn" disabled>Stop</button>
+          </div>
+          <div class="track-group">
+            <span class="track-group-label">Zoom:</span>
+            <button id="btn-noise-zoom-in" class="btn" disabled>+</button>
+            <button id="btn-noise-zoom-out" class="btn" disabled>&minus;</button>
+            <button id="btn-noise-zoom-fit" class="btn" disabled>Fit Active</button>
+            <button id="btn-noise-zoom-reset" class="btn" disabled>Full Track</button>
+          </div>
+        </div>
+
+        <!-- Dedicated Shrink & Expand Bar for Active Noise Selection -->
+        <div class="track-toolbar" style="margin-top: 8px; padding-top: 8px;">
+          <div class="track-group">
+            <span class="track-group-label">Active Region Shrink / Expand:</span>
+            <button id="btn-noise-exp-l" class="btn" disabled title="Expand left edge earlier by 0.15s">&larr; Expand Left</button>
+            <button id="btn-noise-shr-l" class="btn" disabled title="Shrink left edge inward by 0.15s">Shrink Left &rarr;</button>
+            <button id="btn-noise-expand" class="btn" disabled title="Expand both sides by 0.15s each">Expand Both (+0.3s)</button>
+            <button id="btn-noise-shrink" class="btn" disabled title="Shrink both sides by 0.15s each">Shrink Both (&minus;0.3s)</button>
+            <button id="btn-noise-shr-r" class="btn" disabled title="Shrink right edge inward by 0.15s">&larr; Shrink Right</button>
+            <button id="btn-noise-exp-r" class="btn" disabled title="Expand right edge later by 0.15s">Expand Right &rarr;</button>
+          </div>
+          <div class="track-group">
+            <label class="inline">Start (s): <input id="noise-sel-start" type="number" min="0" step="0.05" value="0.00" style="width:70px;" /></label>
+            <label class="inline">End (s): <input id="noise-sel-end" type="number" min="0.05" step="0.05" value="1.00" style="width:70px;" /></label>
+          </div>
+        </div>
+
+        <!-- Selected Multiple Noise Regions List -->
+        <div class="noise-regions-wrap">
+          <div class="noise-regions-head">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <strong style="font-size:13px;">Selected Noise Regions</strong>
+              <span id="noise-regions-summary" class="mono" style="font-size:12px; color: var(--muted);">0 regions selected</span>
+            </div>
+            <div class="track-group">
+              <button id="btn-noise-rec-extra" class="btn" title="Record an extra 1s mic noise clip and add it to your multi-noise list">+ Record 1s Extra Noise</button>
+              <button id="btn-noise-extract" class="btn primary" disabled>Capture Combined Noise Profile</button>
+              <button id="btn-noise-clear-regions" class="btn" disabled>Clear Regions</button>
+            </div>
+          </div>
+          <div id="noise-regions-list" class="noise-regions-list">
+            <div class="mono" style="font-size:12px; color:var(--muted);">Load audio above to select one or multiple noise portions (e.g., fan hum, AC hiss, buzz pauses).</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 1C: Multi-Select Noise Removal Options (Select 1 or Stack Multiple Filters) -->
+      <div style="margin-bottom: 6px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <strong style="font-size:13px;">Step 1C · Select One or Multiple Noise Filters (Click to Toggle)</strong>
+          <button id="btn-noise-engines-reset" type="button" class="btn" style="padding:3px 9px; font-size:11.5px; display:none;">Reset to DeepFilterNet</button>
+        </div>
+        <span id="noise-engine-note" class="mono" style="color: var(--accent-text);">Active Chain (1): DeepFilterNet</span>
+      </div>
+      <div class="engine-grid" id="noise-engine-cards" role="group" aria-label="Noise removal filters (multi-select)">
+        <button type="button" class="engine-card active" data-noise-engine="deepfilternet" aria-pressed="true">
+          <div class="engine-card-head">
+            <span class="engine-card-title">DeepFilterNet</span>
+            <span class="engine-check" aria-hidden="true">&#10003;</span>
+          </div>
+          <div class="engine-card-tag">Recommended · Auto + Multi-Noise</div>
+          <div class="engine-card-desc">32-band ERB + 5-frame deep filter for fans, AC, hiss, and clear natural speech.</div>
+        </button>
+        <button type="button" class="engine-card" data-noise-engine="wiener" aria-pressed="false">
+          <div class="engine-card-head">
+            <span class="engine-card-title">Wiener Voice Smooth</span>
+            <span class="engine-check" aria-hidden="true">&#10003;</span>
+          </div>
+          <div class="engine-card-tag">Natural Warmth · Auto + Profile</div>
+          <div class="engine-card-desc">Gentle MMSE log-spectral filter that preserves warm vocal tone without harsh gating.</div>
+        </button>
+        <button type="button" class="engine-card" data-noise-engine="hum_notch" aria-pressed="false">
+          <div class="engine-card-head">
+            <span class="engine-card-title">Hum &amp; Buzz Filter</span>
+            <span class="engine-check" aria-hidden="true">&#10003;</span>
+          </div>
+          <div class="engine-card-tag">50/60 Hz + Rumble Cut</div>
+          <div class="engine-card-desc">Surgically notches electrical AC hum, charger buzz harmonics, and mic rumble (&lt;80 Hz).</div>
+        </button>
+        <button type="button" class="engine-card" data-noise-engine="voice_gate" aria-pressed="false">
+          <div class="engine-card-head">
+            <span class="engine-card-title">Smart Voice Gate</span>
+            <span class="engine-check" aria-hidden="true">&#10003;</span>
+          </div>
+          <div class="engine-card-tag">De-Hiss + Quiet Pauses</div>
+          <div class="engine-card-desc">Opens cleanly when you speak and hushes background fan hiss during silences.</div>
+        </button>
+        <button type="button" class="engine-card" data-noise-engine="spectral" aria-pressed="false">
+          <div class="engine-card-head">
+            <span class="engine-card-title">Noise Fingerprint Match</span>
+            <span class="engine-check" aria-hidden="true">&#10003;</span>
+          </div>
+          <div class="engine-card-tag">Multi-Region Spectral Subtract</div>
+          <div class="engine-card-desc">Direct bin-by-bin subtraction locked strictly to your selected noise regions above.</div>
+        </button>
       </div>
 
       <!-- Stage 1 Output: Created Denoised Reference File (Slot 2) -->
       <div id="stage1-ref-box" class="ref-file-box empty">
         <div>
           <div class="ref-file-title" id="stage1-ref-title">Slot 2 Denoised File: Waiting for Stage 1</div>
-          <div class="ref-file-sub" id="stage1-ref-sub">Run noise removal above to create a reusable denoised file that Stage 4 will automatically process for room echo.</div>
+          <div class="ref-file-sub" id="stage1-ref-sub">Select your noise regions &amp; filters above, then click Clean Noise &amp; Create File to populate Slot 2 for Stage 4 and Stage 5.</div>
         </div>
         <div class="row" style="margin: 0;">
           <button id="btn-stage1-play-orig" class="btn" disabled>Play Original</button>
           <button id="btn-stage1-play-dn" class="btn primary" disabled>Play Denoised File</button>
+          <button id="btn-stage1-save-mp3" class="btn" disabled>Download Denoised MP3</button>
           <button id="btn-stage1-save-wav" class="btn" disabled>Download Denoised WAV</button>
           <button id="btn-stage1-goto-clean" class="btn" disabled>Jump to Stage 4 &darr;</button>
         </div>
@@ -1317,32 +1782,10 @@
         <span id="noise-status" class="mono">Load an audio file, record 1s quiet room noise, or click Try Demo Noisy Voice.</span>
       </div>
 
-      <!-- 1s Expandable / Shrinkable Noise Portion Selection -->
-      <div class="viz-box">
-        <div class="viz-head">
-          <strong id="noise-wave-title">Noise Selection Box (Optional — drag edges to expand/shrink over quiet noise)</strong>
-          <span id="noise-sel-readout" class="mono">Selection: 0.00 s – 1.00 s (1.00 s)</span>
-        </div>
-        <canvas id="canvas-noise-wave" class="noise-canvas" width="920" height="148"></canvas>
-        <div class="row" style="margin-top: 8px; margin-bottom: 0;">
-          <button id="btn-noise-expand" class="btn" disabled>Expand (+0.20 s)</button>
-          <button id="btn-noise-shrink" class="btn" disabled>Shrink (-0.20 s)</button>
-          <button id="btn-noise-play-sel" class="btn" disabled>Play Selected Noise</button>
-          <button id="btn-noise-extract" class="btn" disabled>Capture 1s Noise Profile</button>
-          <span class="tier-standard" style="display:inline-flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <label class="inline">Start (s): <input id="noise-sel-start" type="number" min="0" step="0.05" value="0.00" style="width:74px;" /></label>
-            <label class="inline">End (s): <input id="noise-sel-end" type="number" min="0.05" step="0.05" value="1.00" style="width:74px;" /></label>
-            <button id="btn-noise-zoom-in" class="btn" disabled>Zoom In</button>
-            <button id="btn-noise-zoom-out" class="btn" disabled>Zoom Out</button>
-            <button id="btn-noise-zoom-reset" class="btn" disabled>Full View</button>
-          </span>
-        </div>
-      </div>
-
       <div class="row" style="margin-top: 8px;">
-        <span id="noise-profile-badge" class="mono" style="color: var(--muted);">Auto-adaptive noise filter ready (or capture a 1s noise slice for even tighter lock).</span>
+        <span id="noise-profile-badge" class="mono" style="color: var(--muted);">Auto-adaptive noise filter ready (or select multiple noise regions above for exact multi-noise fingerprint).</span>
         <button id="btn-noise-save-prof" class="btn tier-standard" disabled>Save Profile to Room</button>
-        <button id="btn-noise-clear-prof" class="btn tier-standard" disabled>Clear 1s Profile</button>
+        <button id="btn-noise-clear-prof" class="btn tier-standard" disabled>Clear Captured Profile</button>
       </div>
 
       <!-- Expandable Per-Stage Update Options for Stage 1 -->
@@ -1954,46 +2397,76 @@
         </button>
       </div>
 
-      <div class="easy-hero">
-        <div class="easy-hero-title">Pick Echo Cleaning Strength &amp; Run</div>
-        <div class="easy-hero-sub">Choose how strong to remove room echo, then click <strong>Remove Echo &amp; Create Final File</strong>.</div>
-        <div class="easy-actions" style="margin-bottom: 10px;">
-          <button id="easy-proc-load" class="easy-btn">
-            <span class="eb-main">Load Different File</span>
-            <span class="eb-hint">Replaces Slot 1 Original</span>
-          </button>
-          <button id="easy-proc-demo" class="easy-btn">
-            <span class="eb-main">Try Echoey Demo Voice</span>
-            <span class="eb-hint">Instant reverberant sample</span>
-          </button>
-          <button id="easy-proc-soft" class="easy-btn" data-easy-strength="soft">
-            <span class="eb-main">Soft Echo Clean (1×)</span>
-            <span class="eb-hint">Natural, gentle room cut</span>
-          </button>
-          <button id="easy-proc-balanced" class="easy-btn active-choice" data-easy-strength="balanced">
-            <span class="eb-main">Balanced Clean (1×)</span>
-            <span class="eb-hint">Best for most rooms</span>
-          </button>
-          <button id="easy-proc-deep" class="easy-btn" data-easy-strength="deep">
-            <span class="eb-main">Deep Clean (2× Passes)</span>
-            <span class="eb-hint">Stronger echo reduction</span>
-          </button>
+      <!-- Prominent De-Reverb Strength Control (Always Visible in All Modes) -->
+      <div class="dereverb-strength-box">
+        <div class="dereverb-strength-head">
+          <label for="proc-dereverb-strength" class="dereverb-strength-label">De-Reverb Strength (Echo Removal Intensity)</label>
+          <span id="proc-dereverb-strength-val" class="dereverb-pct-readout">55% · Balanced</span>
         </div>
-        <div class="easy-actions">
-          <button id="easy-proc-run" class="easy-btn primary" disabled>
-            <span class="eb-main">Remove Echo &amp; Create Final File</span>
-            <span class="eb-hint">Creates Slot 3 Final Clean Audio</span>
-          </button>
-          <button id="easy-proc-play" class="easy-btn" disabled>
-            <span class="eb-main">Play Final Clean Voice</span>
-            <span class="eb-hint">Listen to Slot 3 right here</span>
-          </button>
-          <button id="easy-proc-compare" class="easy-btn success" disabled>
-            <span class="eb-main">Scroll to Stage 5: Export &darr;</span>
-            <span class="eb-hint">Compare all 3 slots &amp; save WAV</span>
-          </button>
+        <input id="proc-dereverb-strength" class="dereverb-range" type="range" min="0" max="100" step="5" value="55" />
+        <div class="dereverb-quick-row">
+          <div class="dereverb-quick-group" id="proc-dereverb-quick-btns">
+            <button type="button" class="dereverb-quick-btn" data-dereverb-pct="0">0% Off</button>
+            <button type="button" class="dereverb-quick-btn" data-dereverb-pct="25" data-easy-strength="soft">25% Light</button>
+            <button type="button" class="dereverb-quick-btn active" data-dereverb-pct="55" data-easy-strength="balanced">55% Balanced</button>
+            <button type="button" class="dereverb-quick-btn" data-dereverb-pct="80" data-easy-strength="deep">80% Strong (2×)</button>
+            <button type="button" class="dereverb-quick-btn" data-dereverb-pct="100">100% Max (3×)</button>
+          </div>
+          <span id="proc-dereverb-strength-meta" class="dereverb-meta">α = 1.10 · β = 0.14 · Tl = 0.050 s · 1× pass</span>
         </div>
       </div>
+
+      <!-- Stage 4 Separate Upload Zone (Blue Dashed) + Restore Safety Bar -->
+      <div id="proc-upload-dropzone" class="upload-dropzone" style="padding: 12px 16px;">
+        <div class="upload-drop-head" style="margin-bottom: 8px;">
+          <div class="upload-drop-title" style="font-size: 13.5px;">&uarr; Upload Your Own Recording Directly to Stage 4</div>
+          <span id="proc-upload-filename" class="upload-drop-file">Or process your Slot 2 Denoised File above</span>
+        </div>
+        <div class="upload-drop-actions">
+          <button id="easy-proc-load" class="btn" type="button">Upload Different Audio File</button>
+          <button id="easy-proc-run" class="btn primary lg" type="button" disabled>Remove Echo &amp; Create Final File (Slot 3)</button>
+          <button id="easy-proc-play" class="btn" type="button" disabled>Play Final Clean Voice</button>
+          <button id="easy-proc-compare" class="btn success" type="button" disabled>Scroll to Stage 5: Export MP3 / WAV &darr;</button>
+        </div>
+      </div>
+
+      <div id="proc-restore-bar" class="restore-upload-bar">
+        <span id="proc-restore-text">Testing a simulated demo clip — your uploaded recording is still saved safely.</span>
+        <button id="btn-proc-restore-upload" class="btn primary" type="button">Restore My Uploaded File</button>
+      </div>
+
+      <!-- Stage 4 Compact Test Demos Shelf (Clearly Separated from Upload) -->
+      <details class="demo-shelf" style="padding: 10px 14px;">
+        <summary style="cursor: pointer; font-size: 13px; font-weight: 700; color: var(--warn-text);">
+          Test Demos for Echo Cleaning (6 Simulated Rooms — Separate from Your Upload)
+        </summary>
+        <div class="demo-grid" id="proc-demo-grid" style="margin-top: 10px;">
+          <button id="easy-proc-demo" type="button" class="demo-card" data-demo-id="pure_hall_reverb">
+            <span class="demo-card-title">Pure Heavy Hall Echo (No Noise)</span>
+            <span class="demo-card-meta">4.5 s · RT60 1.60 s · Best for De-Reverb test</span>
+          </button>
+          <button type="button" class="demo-card" data-demo-id="bathroom_echo">
+            <span class="demo-card-title">Bathroom / Tile Heavy Echo + Hiss</span>
+            <span class="demo-card-meta">5.0 s · RT60 1.45 s · Long bright echo</span>
+          </button>
+          <button type="button" class="demo-card" data-demo-id="street_classroom">
+            <span class="demo-card-title">Classroom Echo + Street Rumble</span>
+            <span class="demo-card-meta">5.0 s · RT60 1.15 s · Traffic + AC + echo</span>
+          </button>
+          <button type="button" class="demo-card" data-demo-id="office_fan_hum">
+            <span class="demo-card-title">Office Fan + 60 Hz Hum + Echo</span>
+            <span class="demo-card-meta">4.5 s · RT60 0.85 s · Multi-noise + echo</span>
+          </button>
+          <button type="button" class="demo-card" data-demo-id="mic_buzz_whine">
+            <span class="demo-card-title">Bedroom + Laptop Mic Buzz &amp; Whine</span>
+            <span class="demo-card-meta">4.5 s · RT60 0.65 s · 120 Hz + 3.8 kHz</span>
+          </button>
+          <button type="button" class="demo-card" data-demo-id="podcast_pc_fan">
+            <span class="demo-card-title">Close Podcast Voice + PC Fan</span>
+            <span class="demo-card-meta">4.5 s · RT60 0.45 s · Light room tail</span>
+          </button>
+        </div>
+      </details>
 
       <div class="tier-standard">
         <h3>Step A — Direct File Load &amp; Source Slot</h3>
@@ -2127,9 +2600,10 @@
         <button id="btn-proc-stop" class="btn" disabled>Stop</button>
       </div>
       <div class="row tier-standard">
+        <button id="btn-proc-mp3" class="btn primary" disabled>Download MP3 (192 kbps)</button>
         <button id="btn-proc-wav16" class="btn" disabled>Download WAV (16-bit)</button>
         <button id="btn-proc-wav32" class="btn tier-pro" disabled>Download WAV (32-bit float)</button>
-        <button id="btn-proc-open-compare" class="btn primary" disabled>Continue to Step 5: Compare &amp; Export &rarr;</button>
+        <button id="btn-proc-open-compare" class="btn" disabled>Continue to Step 5: Compare &amp; Export &rarr;</button>
       </div>
       <div id="proc-metrics" class="mono" style="margin-top: 8px; color: var(--muted);"></div>
 
@@ -2169,9 +2643,9 @@
     <section id="panel-compare" class="panel">
       <div class="panel-head">
         <div>
-          <div class="stage-kicker">Stage 5 · 3-Slot Listening &amp; Studio WAV Export</div>
-          <h2>5. Listen Before / After &amp; Export WAV</h2>
-          <p>Compare <strong>Original (Slot 1)</strong>, <strong>Stage 1 Denoised (Slot 2)</strong>, and <strong>Final Clean (Slot 3)</strong> at matched loudness, and download your finished WAV.</p>
+          <div class="stage-kicker">Stage 5 · 3-Slot Listening &amp; MP3 / WAV Export</div>
+          <h2>5. Listen Before / After &amp; Export MP3 / WAV</h2>
+          <p>Compare <strong>Original (Slot 1)</strong>, <strong>Stage 1 Denoised (Slot 2)</strong>, and <strong>Final Clean (Slot 3)</strong> at matched loudness, and download a compact MP3 for easy sharing or an uncompressed studio WAV.</p>
         </div>
         <button class="stage-toggle-btn" data-stage-adv="panel-compare">Update Analysis &amp; Export</button>
       </div>
@@ -2186,7 +2660,7 @@
       <div id="cmp-content" style="display: none;">
         <div class="easy-hero">
           <div class="easy-hero-title">3-Way Comparison &amp; 1-Click Download</div>
-          <div class="easy-hero-sub">Listen to Original, Stage 1 Denoised, or Final Clean, flip Before/After seamlessly, and save your clean WAV file.</div>
+          <div class="easy-hero-sub">Listen to Original, Stage 1 Denoised, or Final Clean, flip Before/After seamlessly, and save as a small MP3 for messaging/email or studio WAV.</div>
           <div class="easy-actions">
             <button id="easy-cmp-orig" class="easy-btn">
               <span class="eb-main">Slot 1: Original</span>
@@ -2208,9 +2682,13 @@
               <span class="eb-main">Stop Playback</span>
               <span class="eb-hint">Silence audio</span>
             </button>
-            <button id="easy-cmp-save" class="easy-btn success">
+            <button id="easy-cmp-save-mp3" class="easy-btn success">
+              <span class="eb-main">Download Clean MP3</span>
+              <span class="eb-hint">Compact MP3 · easy to send &amp; share</span>
+            </button>
+            <button id="easy-cmp-save" class="easy-btn">
               <span class="eb-main">Download Clean WAV</span>
-              <span class="eb-hint">16-bit normalized studio WAV</span>
+              <span class="eb-hint">16-bit uncompressed studio WAV</span>
             </button>
           </div>
         </div>
@@ -2326,13 +2804,23 @@
               </select>
             </label>
             <label class="inline">
+              MP3 Quality:
+              <select id="cmp-export-bitrate">
+                <option value="128">128 kbps (Smallest for chat)</option>
+                <option value="192" selected>192 kbps (Recommended)</option>
+                <option value="320">320 kbps (Max MP3 quality)</option>
+              </select>
+            </label>
+            <label class="inline">
               Base Filename:
               <input id="cmp-export-name" type="text" style="width: 220px;" value="output_dereverb" />
             </label>
           </div>
           <div class="row">
-            <button id="btn-cmp-wav16" class="btn primary">Download Processed WAV (16-bit PCM)</button>
+            <button id="btn-cmp-mp3" class="btn primary">Download Processed MP3</button>
+            <button id="btn-cmp-wav16" class="btn">Download Processed WAV (16-bit PCM)</button>
             <button id="btn-cmp-wav32" class="btn tier-pro">Download Processed WAV (32-bit Float)</button>
+            <button id="btn-cmp-orig-mp3" class="btn tier-pro">Download Original Mono MP3</button>
             <button id="btn-cmp-orig-wav16" class="btn tier-pro">Download Original Mono WAV (16-bit)</button>
           </div>
         </div>
@@ -3192,6 +3680,17 @@
           return new Blob([buffer], { type: 'audio/wav' });
         }
 
+        function stripAudioExt(name) {
+          return String(name || 'audio').replace(/\.(wav|mp3|ogg|flac|m4a|aac|webm)$/i, '');
+        }
+
+        function encodeMp3(audioData, bitrateKbps = 192) {
+          if (!window.__Mp3Encoder || typeof window.__Mp3Encoder.encodeMp3 !== 'function') {
+            throw new Error('MP3 encoder is still loading. Please try again in a moment.');
+          }
+          return window.__Mp3Encoder.encodeMp3(audioData, bitrateKbps);
+        }
+
         function triggerWavDownload(blob, filename) {
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
@@ -3212,7 +3711,9 @@
           resampleAudio,
           playback: createPlaybackController(),
           capture: createMicCapture(),
+          stripAudioExt,
           encodeWav,
+          encodeMp3,
           triggerWavDownload
         };
       }
@@ -4678,7 +5179,91 @@
             fftSize: N,
             hopSize: H,
             numFrames: spec.numFrames,
+            regionCount: 1,
             durationSec: Number((noiseSignal.length / sampleRate).toFixed(2)),
+            rmsDb: Number(rmsDb.toFixed(1)),
+            bandDb,
+            powerPerBin: Array.from(powerPerBin)
+          };
+        }
+
+        /*
+         * Extract a combined multi-noise profile from multiple selected track regions
+         * or separate recorded noise clips. Each region is STFT-analyzed independently
+         * (no splice clicks), then combined using max(pooledMean, 0.85 * maxSlice)
+         * so distinct noises (e.g. hum in Region #1 + fan hiss in Region #2) are both preserved.
+         */
+        function extractMultiNoiseProfile(slices, sampleRate, options = {}) {
+          const valid = (Array.isArray(slices) ? slices : []).filter((s) => s && s.length >= 256);
+          if (valid.length === 0) throw new Error('No valid noise regions selected (each must be at least 0.05 s).');
+          if (valid.length === 1) return extractNoiseProfile(valid[0], sampleRate, options);
+
+          const N = dsp.isPowerOfTwo(options.fftSize || 2048) ? (options.fftSize || 2048) : 2048;
+          const H = Number(options.hopSize || 512);
+          const binCount = (N >> 1) + 1;
+          const pooledSum = new Float32Array(binCount);
+          const maxEnv = new Float32Array(binCount);
+          let totalFrames = 0;
+          let totalSamples = 0;
+          let sumSqAll = 0;
+          const regionStats = [];
+
+          for (let r = 0; r < valid.length; r++) {
+            const slice = valid[r];
+            const spec = dsp.stft(slice, N, H);
+            const rFrames = Math.max(1, spec.numFrames);
+            const rPow = new Float32Array(binCount);
+            for (let t = 0; t < spec.numFrames; t++) {
+              const re = spec.re[t];
+              const im = spec.im[t];
+              for (let k = 0; k < binCount; k++) {
+                const p = re[k] * re[k] + im[k] * im[k];
+                rPow[k] += p;
+                pooledSum[k] += p;
+              }
+            }
+            for (let k = 0; k < binCount; k++) {
+              const meanR = rPow[k] / rFrames;
+              if (meanR > maxEnv[k]) maxEnv[k] = meanR;
+            }
+            for (let i = 0; i < slice.length; i++) sumSqAll += slice[i] * slice[i];
+            totalFrames += rFrames;
+            totalSamples += slice.length;
+            regionStats.push({
+              durationSec: Number((slice.length / sampleRate).toFixed(2)),
+              rmsDb: Number(dsp.computeRmsDb(slice).toFixed(1))
+            });
+          }
+
+          const powerPerBin = new Float32Array(binCount);
+          for (let k = 0; k < binCount; k++) {
+            const pooledMean = pooledSum[k] / Math.max(1, totalFrames);
+            powerPerBin[k] = Math.max(pooledMean, maxEnv[k] * 0.85);
+          }
+
+          const rmsLin = Math.sqrt(sumSqAll / Math.max(1, totalSamples));
+          const rmsDb = rmsLin > 1e-10 ? 20 * Math.log10(rmsLin) : -120;
+          const bandsHz = options.bandsHz || [125, 250, 500, 1000, 2000, 4000, 8000];
+          const bandDb = {};
+          const binHz = sampleRate / N;
+          for (const fc of bandsHz) {
+            const k0 = Math.max(0, Math.floor((fc / Math.SQRT2) / binHz));
+            const k1 = Math.min(binCount - 1, Math.ceil((fc * Math.SQRT2) / binHz));
+            let acc = 0, cnt = 0;
+            for (let k = k0; k <= k1; k++) { acc += powerPerBin[k]; cnt++; }
+            const meanP = cnt > 0 ? acc / cnt : 0;
+            const normMag = Math.sqrt(meanP) / (N * 0.25);
+            bandDb[String(fc)] = normMag > 1e-8 ? Number((20 * Math.log10(normMag)).toFixed(1)) : -120;
+          }
+
+          return {
+            sampleRate,
+            fftSize: N,
+            hopSize: H,
+            numFrames: totalFrames,
+            regionCount: valid.length,
+            regionStats,
+            durationSec: Number((totalSamples / sampleRate).toFixed(2)),
             rmsDb: Number(rmsDb.toFixed(1)),
             bandDb,
             powerPerBin: Array.from(powerPerBin)
@@ -5340,45 +5925,81 @@
           return valid.indexOf(raw) >= 0 ? raw : 'deepfilternet';
         }
 
+        function normalizeEnginesList(params) {
+          const order = ['hum_notch', 'spectral', 'deepfilternet', 'wiener', 'voice_gate'];
+          const rawList = (params && Array.isArray(params.engines) && params.engines.length > 0)
+            ? params.engines
+            : [normalizeEngineId(params && params.engine)];
+          const seen = new Set();
+          for (const item of rawList) {
+            const id = normalizeEngineId(item);
+            seen.add(id);
+          }
+          const ordered = order.filter((id) => seen.has(id));
+          return ordered.length > 0 ? ordered : ['deepfilternet'];
+        }
+
         function denoiseChannelMultiPass(stftData, noiseProfile, params = {}, onProgress = null) {
-          const engine = normalizeEngineId(params.engine);
+          const engines = normalizeEnginesList(params);
+          const engine = engines[0];
           const passes = Math.max(1, Math.min(5, Math.round(Number(params.passes || 1))));
           const baseStrength = Math.max(0.2, Number(params.strength !== undefined ? params.strength : 1.2));
           const baseFloor = Math.max(0.05, Math.min(0.8, Number(params.floor !== undefined ? params.floor : 0.12)));
           const baseAttLim = Math.max(6, Math.min(100, Number(params.attLimDb !== undefined ? params.attLimDb : 36)));
+          const totalSteps = passes * engines.length;
           let current = stftData;
           let meanGainAcc = 0;
           let lastStats = null;
+          let stepIdx = 0;
+          let mainsHzDetected = null;
+          let coherenceDetected = null;
+
           for (let p = 0; p < passes; p++) {
-            const passParams = Object.assign({}, params, {
-              engine,
-              strength: baseStrength * (p === 0 ? 1.0 : Math.pow(0.78, p)),
-              floor: Math.max(0.04, baseFloor * Math.pow(0.88, p)),
-              attLimDb: Math.min(100, baseAttLim * (p === 0 ? 1.0 : Math.pow(0.82, p)))
-            });
-            const passProfile = p === 0 ? noiseProfile : (engine === 'spectral' ? noiseProfile : null);
-            const progFn = (f) => { if (onProgress) onProgress((p + f) / passes, p + 1, passes); };
-            let res;
-            if (engine === 'deepfilternet') {
-              res = denoiseChannelDeepFilterNet(current, passProfile, passParams, progFn);
-            } else if (engine === 'wiener') {
-              res = denoiseChannelWiener(current, passProfile, passParams, progFn);
-            } else if (engine === 'hum_notch') {
-              res = denoiseChannelHumNotch(current, passProfile, passParams, progFn);
-            } else if (engine === 'voice_gate') {
-              res = denoiseChannelVoiceGate(current, passProfile, passParams, progFn);
-            } else {
-              res = denoiseChannelSpectrum(current, passProfile, passParams, progFn);
+            for (let eIdx = 0; eIdx < engines.length; eIdx++) {
+              const curEng = engines[eIdx];
+              const isSecondary = (p > 0 || eIdx > 0);
+              const attenScale = p === 0 ? (eIdx === 0 ? 1.0 : 0.88) : Math.pow(0.78, p);
+              const passParams = Object.assign({}, params, {
+                engine: curEng,
+                strength: baseStrength * attenScale,
+                floor: Math.max(0.04, baseFloor * Math.pow(0.88, p)),
+                attLimDb: Math.min(100, baseAttLim * (isSecondary ? Math.pow(0.85, p + (eIdx > 0 ? 0.4 : 0)) : 1.0))
+              });
+              const passProfile = (p === 0 && (eIdx === 0 || curEng === 'spectral'))
+                ? noiseProfile
+                : (curEng === 'spectral' ? noiseProfile : null);
+              const capturedStep = stepIdx;
+              const progFn = (f) => {
+                if (onProgress) onProgress((capturedStep + f) / totalSteps, capturedStep + 1, totalSteps, curEng);
+              };
+              let res;
+              if (curEng === 'deepfilternet') {
+                res = denoiseChannelDeepFilterNet(current, passProfile, passParams, progFn);
+              } else if (curEng === 'wiener') {
+                res = denoiseChannelWiener(current, passProfile, passParams, progFn);
+              } else if (curEng === 'hum_notch') {
+                res = denoiseChannelHumNotch(current, passProfile, passParams, progFn);
+              } else if (curEng === 'voice_gate') {
+                res = denoiseChannelVoiceGate(current, passProfile, passParams, progFn);
+              } else {
+                res = denoiseChannelSpectrum(current, passProfile, passParams, progFn);
+              }
+              current = res.stftData;
+              meanGainAcc += res.stats.meanNoiseGain;
+              if (res.stats && res.stats.mainsHz) mainsHzDetected = res.stats.mainsHz;
+              if (res.stats && typeof res.stats.meanHarmonicCoherence === 'number') coherenceDetected = res.stats.meanHarmonicCoherence;
+              lastStats = res.stats;
+              stepIdx++;
             }
-            current = res.stftData;
-            meanGainAcc += res.stats.meanNoiseGain;
-            lastStats = res.stats;
           }
           return {
             stftData: current,
             stats: Object.assign({}, lastStats || {}, {
               engine,
-              meanNoiseGain: meanGainAcc / passes,
+              engines,
+              mainsHz: mainsHzDetected || (lastStats && lastStats.mainsHz),
+              meanHarmonicCoherence: coherenceDetected !== null ? coherenceDetected : (lastStats && lastStats.meanHarmonicCoherence),
+              meanNoiseGain: meanGainAcc / Math.max(1, totalSteps),
               numFrames: current.numFrames,
               passes
             })
@@ -5388,18 +6009,22 @@
         function denoiseAudio(signal, sampleRate, noiseProfile, params = {}, onProgress = null) {
           const N = Number(params.N || (noiseProfile && noiseProfile.fftSize) || 2048);
           const H = Number(params.H || (noiseProfile && noiseProfile.hopSize) || 512);
-          const spec = dsp.stft(signal, N, H, (f) => { if (onProgress) onProgress(0.20 * f, 1, Number(params.passes || 1)); });
-          const res = denoiseChannelMultiPass(spec, noiseProfile, Object.assign({}, params, { sampleRate }), (f, passIdx, totalPasses) => {
-            if (onProgress) onProgress(0.20 + 0.60 * f, passIdx, totalPasses);
+          const engines = normalizeEnginesList(params);
+          const totalSteps = Math.max(1, Math.min(5, Math.round(Number(params.passes || 1)))) * engines.length;
+          const spec = dsp.stft(signal, N, H, (f) => { if (onProgress) onProgress(0.18 * f, 1, totalSteps, engines[0]); });
+          const res = denoiseChannelMultiPass(spec, noiseProfile, Object.assign({}, params, { sampleRate, engines }), (f, stepIdx, tot, curEng) => {
+            if (onProgress) onProgress(0.18 + 0.64 * f, stepIdx, tot, curEng);
           });
-          const out = dsp.istft(res.stftData, (f) => { if (onProgress) onProgress(0.80 + 0.20 * f, res.stats.passes, res.stats.passes); });
+          const out = dsp.istft(res.stftData, (f) => { if (onProgress) onProgress(0.82 + 0.18 * f, totalSteps, totalSteps, engines[engines.length - 1]); });
           return { signal: out, stats: res.stats };
         }
 
         return {
           extractNoiseProfile,
+          extractMultiNoiseProfile,
           buildErbFilterbank,
           normalizeEngineId,
+          normalizeEnginesList,
           denoiseChannelDeepFilterNet,
           denoiseChannelWiener,
           denoiseChannelHumNotch,
@@ -6712,27 +7337,29 @@
             '    }',
             '    if (type === "EXTRACT_NOISE_PROFILE") {',
             '      const t0 = performance.now();',
-            '      postProgress(id, "NOISE_PROF", 0.25, "Analyzing noise portion spectrum...");',
-            '      const prof = denoise.extractNoiseProfile(payload.noiseSignal, payload.sampleRate, payload.options || {});',
+            '      const hasMulti = Array.isArray(payload.noiseSlices) && payload.noiseSlices.length > 0;',
+            '      postProgress(id, "NOISE_PROF", 0.25, hasMulti ? ("Analyzing " + payload.noiseSlices.length + " noise region(s)...") : "Analyzing noise portion spectrum...");',
+            '      const prof = hasMulti ? denoise.extractMultiNoiseProfile(payload.noiseSlices, payload.sampleRate, payload.options || {}) : denoise.extractNoiseProfile(payload.noiseSignal, payload.sampleRate, payload.options || {});',
             '      const elapsedMs = performance.now() - t0;',
-            '      postProgress(id, "DONE", 1.0, "Noise profile captured in " + elapsedMs.toFixed(0) + " ms");',
+            '      postProgress(id, "DONE", 1.0, "Captured " + (prof.regionCount || 1) + " noise region(s) in " + elapsedMs.toFixed(0) + " ms");',
             '      self.postMessage({ id, type: "RESULT", payload: { noiseProfile: prof, elapsedMs } });',
             '      return;',
             '    }',
             '    if (type === "DENOISE_AUDIO") {',
             '      const t0 = performance.now();',
             '      const { signal, sampleRate, noiseProfile, params } = payload;',
-            '      const engine = denoise.normalizeEngineId(params && params.engine);',
-            '      const labelMap = { deepfilternet: "DeepFilterNet", wiener: "Wiener Smooth", hum_notch: "Hum & Buzz Filter", voice_gate: "Smart Voice Gate", spectral: "1s Noise Match" };',
-            '      const engineLabel = labelMap[engine] || "DeepFilterNet";',
+            '      const engines = denoise.normalizeEnginesList(params || {});',
+            '      const labelMap = { deepfilternet: "DeepFilterNet", wiener: "Wiener Smooth", hum_notch: "Hum & Buzz", voice_gate: "Voice Gate", spectral: "Noise Match" };',
+            '      const chainLabel = engines.map((e) => labelMap[e] || e).join(" + ");',
             '      const passes = Math.max(1, Math.min(5, Math.round(Number((params && params.passes) || 1))));',
-            '      const res = denoise.denoiseAudio(signal, sampleRate, noiseProfile, Object.assign({}, params || {}, { engine, passes }), (f, passIdx, totalP) => {',
-            '        postProgress(id, "DENOISE", f, engineLabel + " (Pass " + (passIdx || 1) + "/" + (totalP || passes) + ")...");',
+            '      const res = denoise.denoiseAudio(signal, sampleRate, noiseProfile, Object.assign({}, params || {}, { engines, engine: engines[0], passes }), (f, stepIdx, totalSteps, curEng) => {',
+            '        const stepName = labelMap[curEng] || chainLabel;',
+            '        postProgress(id, "DENOISE", f, stepName + " (Step " + (stepIdx || 1) + "/" + (totalSteps || passes) + ")...");',
             '      });',
             '      const elapsedMs = performance.now() - t0;',
             '      const rmsBeforeDb = dsp.computeRmsDb(signal);',
             '      const rmsAfterDb = dsp.computeRmsDb(res.signal);',
-            '      postProgress(id, "DONE", 1.0, engineLabel + " done (" + passes + "x) in " + elapsedMs.toFixed(0) + " ms");',
+            '      postProgress(id, "DONE", 1.0, chainLabel + " done (" + passes + "x) in " + elapsedMs.toFixed(0) + " ms");',
             '      self.postMessage({ id, type: "RESULT", payload: { signal: res.signal, sampleRate, stats: res.stats, rmsBeforeDb, rmsAfterDb, elapsedMs } }, [res.signal.buffer]);',
             '      return;',
             '    }',
@@ -6817,15 +7444,17 @@
             '      }',
       // STAGE 1 (OPTIONAL WHEN ALREADY USING SLOT 2 DENOISED FILE): Multi-pass Noise Removal before reverb clarification
       '      let denoiseStats = null;',
-      '      const dnEngine = denoise.normalizeEngineId(denoiseParams && denoiseParams.engine);',
-      '      const dnLabelMap = { deepfilternet: "DeepFilterNet", wiener: "Wiener Smooth", hum_notch: "Hum & Buzz Filter", voice_gate: "Smart Voice Gate", spectral: "1s Noise Match" };',
+      '      const dnEngines = denoise.normalizeEnginesList(denoiseParams || {});',
+      '      const dnLabelMap = { deepfilternet: "DeepFilterNet", wiener: "Wiener Smooth", hum_notch: "Hum & Buzz", voice_gate: "Voice Gate", spectral: "Noise Match" };',
       '      const hasProfileBins = Boolean(noiseProfile && Array.isArray(noiseProfile.powerPerBin) && noiseProfile.powerPerBin.length > 0);',
-      '      if (applyDenoise && (dnEngine !== "spectral" || hasProfileBins)) {',
+      '      const canRunDenoise = dnEngines.some((e) => e !== "spectral") || hasProfileBins;',
+      '      if (applyDenoise && canRunDenoise) {',
       '        const cleaned = [];',
-      '        const dnLabel = dnLabelMap[dnEngine] || "DeepFilterNet";',
+      '        const runEngines = hasProfileBins ? dnEngines : dnEngines.filter((e) => e !== "spectral");',
+      '        const dnLabel = runEngines.map((e) => dnLabelMap[e] || e).join(" + ");',
       '        for (let c = 0; c < chCount; c++) {',
-      '          const dRes = denoise.denoiseChannelMultiPass(stftChannels[c], hasProfileBins ? noiseProfile : null, Object.assign({}, denoiseParams || {}, { engine: dnEngine, sampleRate, passes: nPasses }), (f, passIdx, totalP) => {',
-      '            postProgress(id, "DENOISE", 0.18 + 0.24 * ((c + f) / chCount), "Noise (" + dnLabel + ") Pass " + passIdx + "/" + totalP + "...");',
+      '          const dRes = denoise.denoiseChannelMultiPass(stftChannels[c], hasProfileBins ? noiseProfile : null, Object.assign({}, denoiseParams || {}, { engines: runEngines, engine: runEngines[0], sampleRate, passes: nPasses }), (f, stepIdx, totalSteps) => {',
+      '            postProgress(id, "DENOISE", 0.18 + 0.24 * ((c + f) / chCount), "Noise (" + dnLabel + ") Step " + stepIdx + "/" + totalSteps + "...");',
       '          });',
       '          cleaned.push(dRes.stftData);',
       '          if (c === 0) denoiseStats = dRes.stats;',
@@ -6840,20 +7469,25 @@
             '      const allWarnings = [];',
             '      const baseAlpha = Number(params.alpha !== undefined ? params.alpha : 1.0);',
             '      const baseBeta = Number(params.beta !== undefined ? params.beta : 0.10);',
-            '      for (let rp = 0; rp < rPasses; rp++) {',
-            '        // Progressive multi-pass reverb reduction (gentle step down on subsequent passes to avoid harsh artifacts while deepening tail cut)',
-            '        const passParams = Object.assign({}, params, {',
-            '          alpha: rp === 0 ? baseAlpha : Math.max(0.25, baseAlpha * Math.pow(0.78, rp)),',
-            '          beta: Math.max(0.06, baseBeta * Math.pow(0.92, rp))',
-            '        });',
-            '        const pRes = plugin.process(currentStft, { sampleRate, params: passParams, rt60PerBand, bandsHz }, (f) => {',
-            '          postProgress(id, "SUPPRESS", supStart + supSpan * ((rp + f) / rPasses), "Stage 2: Reverb Reduction Pass " + (rp + 1) + "/" + rPasses + "...");',
-            '        });',
-            '        currentStft = pRes.stftChannels;',
-            '        lastSupRes = pRes;',
-            '        if (rp === 0 && pRes.warnings) allWarnings.push.apply(allWarnings, pRes.warnings);',
+            '      if (baseAlpha <= 0.001) {',
+            '        postProgress(id, "SUPPRESS", 0.78, "De-Reverb Strength 0% (Bypassed)...");',
+            '        lastSupRes = { stats: { L: 0, meanGain: 1.0, activeFrames: 0, totalFrames: currentStft[0].numFrames } };',
+            '      } else {',
+            '        for (let rp = 0; rp < rPasses; rp++) {',
+            '          // Progressive multi-pass reverb reduction (gentle step down on subsequent passes to avoid harsh artifacts while deepening tail cut)',
+            '          const passParams = Object.assign({}, params, {',
+            '            alpha: rp === 0 ? baseAlpha : Math.max(0.25, baseAlpha * Math.pow(0.78, rp)),',
+            '            beta: Math.max(0.06, baseBeta * Math.pow(0.92, rp))',
+            '          });',
+            '          const pRes = plugin.process(currentStft, { sampleRate, params: passParams, rt60PerBand, bandsHz }, (f) => {',
+            '            postProgress(id, "SUPPRESS", supStart + supSpan * ((rp + f) / rPasses), "Stage 2: Reverb Reduction Pass " + (rp + 1) + "/" + rPasses + "...");',
+            '          });',
+            '          currentStft = pRes.stftChannels;',
+            '          lastSupRes = pRes;',
+            '          if (rp === 0 && pRes.warnings) allWarnings.push.apply(allWarnings, pRes.warnings);',
+            '        }',
             '      }',
-            '      const finalStats = Object.assign({}, lastSupRes.stats, { reverbPasses: rPasses, noisePasses: denoiseStats ? nPasses : 0 });',
+            '      const finalStats = Object.assign({}, lastSupRes.stats, { reverbPasses: baseAlpha <= 0.001 ? 0 : rPasses, noisePasses: denoiseStats ? nPasses : 0 });',
             '      const outChannels = [];',
             '      const normStats = [];',
             '      const transfers = [];',
@@ -7037,6 +7671,14 @@
             });
           },
           extractNoiseProfile(payload, onProgress) {
+            if (Array.isArray(payload.noiseSlices) && payload.noiseSlices.length > 0) {
+              const clonedSlices = payload.noiseSlices.map((s) => new Float32Array(s));
+              const transfers = clonedSlices.map((s) => s.buffer);
+              return send('EXTRACT_NOISE_PROFILE', Object.assign({}, payload, { noiseSlices: clonedSlices }), {
+                onProgress,
+                transfers
+              });
+            }
             const cloned = new Float32Array(payload.noiseSignal);
             return send('EXTRACT_NOISE_PROFILE', Object.assign({}, payload, { noiseSignal: cloned }), {
               onProgress,
@@ -7181,7 +7823,7 @@
         denoisedAudio: null,
         denoisedMeta: null,
         processSourceSlot: 'original',
-        denoiseParams: { engine: 'deepfilternet', strength: 1.2, floor: 0.12, smoothing: 0.65, passes: 1, attLimDb: 36, dfMaxFreqHz: 5000, postFilter: 0.06, adaptiveNoise: true, humHz: 0 },
+        denoiseParams: { engine: 'deepfilternet', engines: ['deepfilternet'], strength: 1.2, floor: 0.12, smoothing: 0.65, passes: 1, attLimDb: 36, dfMaxFreqHz: 5000, postFilter: 0.06, adaptiveNoise: true, humHz: 0 },
         reverbPasses: 1,
         applyDenoiseBeforeDereverb: true,
         impulseCal: Object.assign({ decayScale: 1.0, airScale: 1.0, reflectionTlMs: 50, reflectionDamping: 1.0 }, initialProfile.impulseCalibration || {})
@@ -7601,6 +8243,7 @@
       const btnProcAB = document.getElementById('btn-proc-ab');
       const chkProcLevelMatch = document.getElementById('proc-level-match');
       const btnProcStop = document.getElementById('btn-proc-stop');
+      const btnProcMp3 = document.getElementById('btn-proc-mp3');
       const btnProcWav16 = document.getElementById('btn-proc-wav16');
       const btnProcWav32 = document.getElementById('btn-proc-wav32');
 
@@ -7732,6 +8375,7 @@
           const nmEl = document.getElementById('slot-dn-name');
           const mtEl = document.getElementById('slot-dn-meta');
           const playBtn = document.getElementById('btn-slot-dn-play');
+          const mp3Btn = document.getElementById('btn-slot-dn-mp3');
           const wavBtn = document.getElementById('btn-slot-dn-wav');
           const useBtn = document.getElementById('btn-slot-dn-use');
           if (stEl) stEl.textContent = dn ? (activeSrc.slot === 'denoised' ? 'Active in Stage 4' : 'Ready') : 'Not Created Yet';
@@ -7742,6 +8386,7 @@
               : 'Automatically referenced by Stage 4 & Stage 5';
           }
           if (playBtn) playBtn.disabled = !dn;
+          if (mp3Btn) mp3Btn.disabled = !dn;
           if (wavBtn) wavBtn.disabled = !dn;
           if (useBtn) {
             useBtn.disabled = !dn;
@@ -7754,11 +8399,13 @@
           const nmEl = document.getElementById('slot-final-name');
           const mtEl = document.getElementById('slot-final-meta');
           const playBtn = document.getElementById('btn-slot-final-play');
+          const mp3Btn = document.getElementById('btn-slot-final-mp3');
           const wavBtn = document.getElementById('btn-slot-final-wav');
           if (stEl) stEl.textContent = out ? 'Ready to Export' : 'Not Created Yet';
-          if (nmEl) nmEl.textContent = out ? (out.name + '.wav') : 'Run Stage 4 to remove room echo';
-          if (mtEl) mtEl.textContent = out ? (out.duration.toFixed(2) + ' s · ' + out.sampleRate + ' Hz · Normalized WAV') : 'Ready for Before / After comparison & WAV export';
+          if (nmEl) nmEl.textContent = out ? audio.stripAudioExt(out.name) : 'Run Stage 4 to remove room echo';
+          if (mtEl) mtEl.textContent = out ? (out.duration.toFixed(2) + ' s · ' + out.sampleRate + ' Hz · MP3 & WAV ready') : 'Ready for Before / After comparison & MP3 / WAV export';
           if (playBtn) playBtn.disabled = !out;
+          if (mp3Btn) mp3Btn.disabled = !out;
           if (wavBtn) wavBtn.disabled = !out;
         }
 
@@ -7768,6 +8415,7 @@
         const s1Sub = document.getElementById('stage1-ref-sub');
         const s1PlayOrig = document.getElementById('btn-stage1-play-orig');
         const s1PlayDn = document.getElementById('btn-stage1-play-dn');
+        const s1SaveMp3 = document.getElementById('btn-stage1-save-mp3');
         const s1SaveWav = document.getElementById('btn-stage1-save-wav');
         const s1GotoClean = document.getElementById('btn-stage1-goto-clean');
         if (s1Box) s1Box.classList.toggle('empty', !dn);
@@ -7783,6 +8431,7 @@
         }
         if (s1PlayOrig) s1PlayOrig.disabled = !orig;
         if (s1PlayDn) s1PlayDn.disabled = !dn;
+        if (s1SaveMp3) s1SaveMp3.disabled = !dn;
         if (s1SaveWav) s1SaveWav.disabled = !dn;
         if (s1GotoClean) s1GotoClean.disabled = !dn;
 
@@ -7832,6 +8481,7 @@
         btnProcStop.disabled = !hasIn && !hasOut;
         btnProcPlayOut.disabled = !hasOut;
         btnProcAB.disabled = !(hasIn && hasOut);
+        if (btnProcMp3) btnProcMp3.disabled = !hasOut;
         btnProcWav16.disabled = !hasOut;
         btnProcWav32.disabled = !hasOut;
         const btnOpenCmp = document.getElementById('btn-proc-open-compare');
@@ -7883,17 +8533,57 @@
         renderManualRt60Bands();
       });
 
-      procFileInput.addEventListener('change', async (ev) => {
-        const file = ev.target.files && ev.target.files[0];
+      /* ---- Upload Safety Memory & 6-Scenario Local Demo Test Suite ---- */
+      let lastUserUploadedAudio = null;
+      let activeDemoId = null;
+
+      function syncUploadAndRestoreUI() {
+        const st = core.store.getState();
+        const curInp = st.inputAudio;
+        const nFn = document.getElementById('noise-upload-filename');
+        const pFn = document.getElementById('proc-upload-filename');
+        const nBar = document.getElementById('noise-restore-bar');
+        const pBar = document.getElementById('proc-restore-bar');
+        const nTxt = document.getElementById('noise-restore-text');
+        const pTxt = document.getElementById('proc-restore-text');
+
+        if (lastUserUploadedAudio) {
+          const desc = 'Your file: ' + lastUserUploadedAudio.name + ' (' + lastUserUploadedAudio.duration.toFixed(2) + ' s)';
+          if (nFn) nFn.textContent = activeDemoId ? (desc + ' — saved safely while demo is active') : desc;
+          if (pFn) pFn.textContent = activeDemoId ? (desc + ' — saved safely') : desc;
+        } else {
+          if (nFn) nFn.textContent = activeDemoId ? 'Demo clip active below — drop your own file here anytime' : 'No personal file uploaded yet — drop an audio file here or click Upload';
+          if (pFn) pFn.textContent = curInp && !activeDemoId ? ('Loaded: ' + curInp.name) : 'Or process your Slot 2 Denoised File above';
+        }
+
+        const showRestore = Boolean(lastUserUploadedAudio && activeDemoId);
+        if (nBar) nBar.classList.toggle('visible', showRestore);
+        if (pBar) pBar.classList.toggle('visible', showRestore);
+        if (showRestore) {
+          const msg = 'Testing simulated demo clip — your uploaded file "' + lastUserUploadedAudio.name + '" is safely saved.';
+          if (nTxt) nTxt.textContent = msg;
+          if (pTxt) pTxt.textContent = msg;
+        }
+
+        document.querySelectorAll('.demo-card[data-demo-id]').forEach((card) => {
+          card.classList.toggle('active', Boolean(activeDemoId && card.getAttribute('data-demo-id') === activeDemoId));
+        });
+      }
+
+      async function handleUserAudioUploadFile(file, sourceLabel) {
         if (!file) return;
         try {
           const decoded = await audio.decodeAudioFile(file);
+          lastUserUploadedAudio = decoded;
+          activeDemoId = null;
+          if (typeof extraNoiseClips !== 'undefined') extraNoiseClips = [];
           core.store.setState({
             inputAudio: decoded,
             denoisedAudio: null,
             denoisedMeta: null,
             processedAudio: null,
             blindEstimate: null,
+            noiseProfile: null,
             processSourceSlot: 'original',
             applyDenoiseBeforeDereverb: true
           });
@@ -7903,86 +8593,362 @@
             loadAudioIntoNoiseEditor(decoded, Math.min(1.0, decoded.duration));
           }
           recomputeAndRenderPriorityTable();
-          procStatus.textContent = 'Ready — clean noise in Stage 1 first, or click Clean Room Echo here.';
+          syncUploadAndRestoreUI();
+          const readyMsg = 'Uploaded "' + decoded.name + '" (' + decoded.duration.toFixed(2) + ' s). Select noise regions in Stage 1 or remove echo in Stage 4.';
+          procStatus.textContent = readyMsg;
           procProgress.value = 0;
           procWarnings.innerHTML = '';
+          const nStat = document.getElementById('noise-status');
+          if (nStat) nStat.textContent = readyMsg;
+          if (typeof syncJourneyAndEasyStates === 'function') syncJourneyAndEasyStates();
+          core.logger.info('Uploaded user audio (' + sourceLabel + '): ' + decoded.name);
         } catch (err) {
-          core.errors.report('ProcessFileDecode', err);
+          core.errors.report('AudioFileDecode', err);
           procStatus.textContent = 'Decode failed: ' + err.message;
+          const nStat = document.getElementById('noise-status');
+          if (nStat) nStat.textContent = 'Decode failed: ' + err.message;
         }
-      });
+      }
 
-      /* Generate a realistic 3.5 s reverberant voice-like test clip so users can test immediately */
-      document.getElementById('btn-proc-demo').addEventListener('click', () => {
-        const fs = 24000;
-        const len = Math.floor(fs * 3.5);
-        const sig = new Float32Array(len);
-        const rt60 = 0.90;
-        const delta = (3 * Math.LN10) / rt60;
-        let seed = 771133;
-        function rand() { seed = (seed * 16807) % 2147483647; return (seed / 2147483647) * 2 - 1; }
-        const syllables = [
-          { t0: 0.15, dur: 0.12, f0: 190 },
-          { t0: 0.65, dur: 0.14, f0: 230 },
-          { t0: 1.35, dur: 0.11, f0: 175 },
-          { t0: 2.05, dur: 0.15, f0: 215 }
-        ];
-        for (const s of syllables) {
-          const start = Math.floor(s.t0 * fs);
-          const dryLen = Math.floor(s.dur * fs);
-          const tailLen = Math.floor(1.1 * fs);
-          for (let n = 0; n < tailLen && start + n < len; n++) {
-            const t = n / fs;
-            if (n < dryLen) {
-              const env = Math.sin(Math.PI * (n / dryLen));
-              const voice = 0.55 * Math.sin(2 * Math.PI * s.f0 * t)
-                + 0.30 * Math.sin(2 * Math.PI * s.f0 * 2.5 * t)
-                + 0.15 * Math.sin(2 * Math.PI * s.f0 * 4.2 * t);
-              sig[start + n] += env * voice * 0.75;
-            }
-            const revEnv = Math.min(1, n / Math.max(1, 0.03 * fs)) * Math.exp(-delta * t);
-            sig[start + n] += revEnv * 0.24 * rand();
-          }
-        }
-        const norm = dsp.normalizeSignal(sig, 0.85).signal;
-        const demoAudio = audio.createAudioData([norm], fs, 'demo_reverberant_clip.wav');
+      function restoreUserUploadedAudio() {
+        if (!lastUserUploadedAudio) return;
+        const decoded = lastUserUploadedAudio;
+        activeDemoId = null;
+        if (typeof extraNoiseClips !== 'undefined') extraNoiseClips = [];
         core.store.setState({
-          inputAudio: demoAudio,
+          inputAudio: decoded,
           denoisedAudio: null,
           denoisedMeta: null,
           processedAudio: null,
           blindEstimate: null,
+          noiseProfile: null,
           processSourceSlot: 'original',
           applyDenoiseBeforeDereverb: true
         });
         const chkDn = document.getElementById('proc-apply-denoise');
         if (chkDn) chkDn.checked = true;
         if (typeof loadAudioIntoNoiseEditor === 'function') {
-          loadAudioIntoNoiseEditor(demoAudio, Math.min(1.0, demoAudio.duration));
+          loadAudioIntoNoiseEditor(decoded, Math.min(1.0, decoded.duration));
         }
         recomputeAndRenderPriorityTable();
-        procStatus.textContent = 'Demo clip loaded — click Clean Room Echo.';
+        syncUploadAndRestoreUI();
+        const msg = 'Restored your uploaded file "' + decoded.name + '" (' + decoded.duration.toFixed(2) + ' s).';
+        procStatus.textContent = msg;
+        const nStat = document.getElementById('noise-status');
+        if (nStat) nStat.textContent = msg;
+        if (typeof syncJourneyAndEasyStates === 'function') syncJourneyAndEasyStates();
+      }
+
+      const DEMO_SCENARIO_SPECS = {
+        office_fan_hum: {
+          title: 'Office Fan + 60 Hz Hum + Echo',
+          filename: 'demo_office_fan_60hz_echo.wav',
+          duration: 4.5,
+          rt60: 0.85,
+          regions: [{ start: 0.0, end: 1.05, label: 'Noise #1' }, { start: 2.65, end: 3.35, label: 'Noise #2' }],
+          hasNoise: true,
+          hint: 'Loaded Demo 1 (Office Fan + 60 Hz Hum + Mid-Track AC Hiss) with 2 noise regions pre-selected.'
+        },
+        bathroom_echo: {
+          title: 'Bathroom / Tile Heavy Echo + Pipe Hiss',
+          filename: 'demo_bathroom_heavy_echo_hiss.wav',
+          duration: 5.0,
+          rt60: 1.45,
+          regions: [{ start: 0.0, end: 1.00, label: 'Noise #1' }, { start: 2.85, end: 3.55, label: 'Noise #2' }],
+          hasNoise: true,
+          hint: 'Loaded Demo 2 (Bathroom Heavy Echo RT60 1.45 s + Pipe Hiss). Try sliding De-Reverb Strength from 25% to 80%+!'
+        },
+        street_classroom: {
+          title: 'Street Rumble + AC Vent + Classroom Echo',
+          filename: 'demo_classroom_traffic_ac.wav',
+          duration: 5.0,
+          rt60: 1.15,
+          regions: [{ start: 0.0, end: 1.05, label: 'Noise #1' }, { start: 2.80, end: 3.55, label: 'Noise #2' }],
+          hasNoise: true,
+          hint: 'Loaded Demo 3 (Low Street Traffic Rumble + AC Whoosh + Classroom Echo RT60 1.15 s).'
+        },
+        mic_buzz_whine: {
+          title: 'Laptop Mic Buzz + 3.8 kHz Coil Whine',
+          filename: 'demo_mic_buzz_coil_whine.wav',
+          duration: 4.5,
+          rt60: 0.65,
+          regions: [{ start: 0.0, end: 1.00, label: 'Noise #1' }, { start: 2.55, end: 3.30, label: 'Noise #2' }],
+          hasNoise: true,
+          hint: 'Loaded Demo 4 (120/240 Hz Mic Buzz + 3.8 kHz Coil Whine + Bedroom Reverb). Try chaining Hum Notch + DeepFilterNet!'
+        },
+        podcast_pc_fan: {
+          title: 'Podcast Close Voice + PC Fan Hiss',
+          filename: 'demo_podcast_pc_fan.wav',
+          duration: 4.5,
+          rt60: 0.45,
+          regions: [{ start: 0.0, end: 1.05, label: 'Noise #1' }],
+          hasNoise: true,
+          hint: 'Loaded Demo 5 (Close Podcast Speech + Steady PC Fan Hiss + Mild Room Tail).'
+        },
+        pure_hall_reverb: {
+          title: 'Pure Heavy Hall Echo (No Background Noise)',
+          filename: 'demo_pure_heavy_hall_echo.wav',
+          duration: 4.5,
+          rt60: 1.60,
+          regions: [{ start: 0.0, end: 0.40, label: 'Quiet Lead-In' }],
+          hasNoise: false,
+          hint: 'Loaded Demo 6 (Pure Cavernous Hall Echo RT60 1.60 s, zero background hiss) — ideal for testing De-Reverb Strength!'
+        }
+      };
+
+      function buildDemoScenarioAudio(demoId) {
+        const spec = DEMO_SCENARIO_SPECS[demoId] || DEMO_SCENARIO_SPECS.office_fan_hum;
+        const fs = 24000;
+        const len = Math.floor(fs * spec.duration);
+        const sig = new Float32Array(len);
+        let seed = 335577 + demoId.split('').reduce((a, ch) => a + ch.charCodeAt(0) * 131, 0);
+        function rand() { seed = (seed * 16807) % 2147483647; return (seed / 2147483647) * 2 - 1; }
+        let lp1 = 0, lp2 = 0, prevW = 0;
+
+        // 1. Background noise layer tailored to each scenario
+        for (let n = 0; n < len; n++) {
+          const t = n / fs;
+          const w = rand();
+          lp1 = 0.74 * lp1 + 0.26 * w;
+          lp2 = 0.93 * lp2 + 0.07 * w;
+          const hp = w - prevW;
+          prevW = w;
+
+          if (demoId === 'office_fan_hum') {
+            const hum = 0.036 * Math.sin(2 * Math.PI * 60 * t) + 0.022 * Math.sin(2 * Math.PI * 180 * t);
+            const hiss = (t >= 2.50 && t <= 3.45) ? (0.044 * hp) : (0.015 * hp);
+            sig[n] = 0.072 * lp1 + hum + hiss;
+          } else if (demoId === 'bathroom_echo') {
+            const pipeHiss = (t >= 2.75 && t <= 3.65) ? (0.050 * hp + 0.038 * w) : (0.024 * hp + 0.022 * lp1);
+            const fanHum = 0.020 * Math.sin(2 * Math.PI * 120 * t);
+            sig[n] = pipeHiss + fanHum;
+          } else if (demoId === 'street_classroom') {
+            const rumble = 0.085 * lp2 + 0.038 * Math.sin(2 * Math.PI * 55 * t) + 0.024 * Math.sin(2 * Math.PI * 92 * t);
+            const acWhoosh = (t >= 2.70 && t <= 3.65) ? (0.045 * lp1 + 0.026 * hp) : (0.022 * lp1);
+            sig[n] = rumble + acWhoosh;
+          } else if (demoId === 'mic_buzz_whine') {
+            const buzz = 0.045 * Math.sin(2 * Math.PI * 120 * t) + 0.030 * Math.sin(2 * Math.PI * 240 * t) + 0.016 * Math.sin(2 * Math.PI * 360 * t);
+            const whineAmp = (t >= 2.45 && t <= 3.35) ? 0.046 : 0.022;
+            const whine = whineAmp * Math.sin(2 * Math.PI * 3800 * t);
+            sig[n] = 0.030 * lp1 + buzz + whine;
+          } else if (demoId === 'podcast_pc_fan') {
+            const pcFan = 0.048 * lp1 + 0.028 * hp + 0.012 * Math.sin(2 * Math.PI * 100 * t);
+            sig[n] = pcFan;
+          } else if (demoId === 'pure_hall_reverb') {
+            sig[n] = 0.0008 * w; // ultra-clean noise floor so reverb tail stands out cleanly
+          }
+        }
+
+        // 2. Spoken vocal syllables + room early reflections + exponential late reverb tail
+        const delta = (3 * Math.LN10) / spec.rt60;
+        const tailDur = Math.min(1.8, spec.rt60 * 1.15);
+        const revGain = demoId === 'pure_hall_reverb' ? 0.34
+          : demoId === 'bathroom_echo' ? 0.31
+          : demoId === 'street_classroom' ? 0.25
+          : demoId === 'podcast_pc_fan' ? 0.12
+          : 0.20;
+        const syls = spec.duration >= 4.9
+          ? [
+              { t0: 1.18, dur: 0.16, f0: 185 },
+              { t0: 1.72, dur: 0.15, f0: 225 },
+              { t0: 2.24, dur: 0.14, f0: 198 },
+              { t0: 3.72, dur: 0.16, f0: 176 },
+              { t0: 4.22, dur: 0.15, f0: 218 }
+            ]
+          : (demoId === 'pure_hall_reverb'
+            ? [
+                { t0: 0.50, dur: 0.15, f0: 190 },
+                { t0: 1.30, dur: 0.16, f0: 232 },
+                { t0: 2.20, dur: 0.14, f0: 178 },
+                { t0: 3.05, dur: 0.16, f0: 215 }
+              ]
+            : [
+                { t0: 1.22, dur: 0.15, f0: 195 },
+                { t0: 1.82, dur: 0.15, f0: 235 },
+                { t0: 3.52, dur: 0.15, f0: 185 },
+                { t0: 3.98, dur: 0.14, f0: 218 }
+              ]);
+
+        for (const s of syls) {
+          const stIdx = Math.floor(s.t0 * fs);
+          const dryLen = Math.floor(s.dur * fs);
+          const tailLen = Math.floor(tailDur * fs);
+          let revLp = 0;
+          for (let n = 0; n < tailLen && stIdx + n < len; n++) {
+            const t = n / fs;
+            if (n < dryLen) {
+              const env = Math.sin(Math.PI * (n / dryLen));
+              const voice = 0.52 * Math.sin(2 * Math.PI * s.f0 * t)
+                + 0.30 * Math.sin(2 * Math.PI * s.f0 * 2.4 * t)
+                + 0.18 * Math.sin(2 * Math.PI * s.f0 * 4.1 * t);
+              sig[stIdx + n] += env * 0.72 * voice;
+            }
+            const rawTail = rand();
+            revLp = (demoId === 'bathroom_echo' ? 0.30 : 0.62) * revLp + (demoId === 'bathroom_echo' ? 0.70 : 0.38) * rawTail;
+            const revEnv = Math.min(1, n / Math.max(1, 0.028 * fs)) * Math.exp(-delta * t);
+            sig[stIdx + n] += revEnv * revGain * revLp;
+          }
+        }
+
+        const norm = dsp.normalizeSignal(sig, 0.85).signal;
+        return {
+          spec,
+          audioData: audio.createAudioData([norm], fs, spec.filename)
+        };
+      }
+
+      function loadDemoScenario(demoId) {
+        const built = buildDemoScenarioAudio(demoId);
+        const { spec, audioData } = built;
+        activeDemoId = demoId;
+        if (typeof extraNoiseClips !== 'undefined') extraNoiseClips = [];
+        if (typeof loadAudioIntoNoiseEditor === 'function') {
+          const r0 = spec.regions[0] || { start: 0, end: 1.0 };
+          loadAudioIntoNoiseEditor(audioData, r0.end);
+          if (typeof noiseRegions !== 'undefined' && noiseRegions.length > 0) {
+            noiseRegions[0].startSec = r0.start;
+            noiseRegions[0].endSec = r0.end;
+            noiseRegions[0].label = r0.label || 'Noise #1';
+            for (let i = 1; i < spec.regions.length; i++) {
+              const rx = spec.regions[i];
+              if (typeof createNoiseRegion === 'function') createNoiseRegion(rx.start, rx.end, rx.label || ('Noise #' + (i + 1)));
+            }
+            if (typeof activeRegionId !== 'undefined') activeRegionId = noiseRegions[0].id;
+            if (typeof clampNoiseSelection === 'function') clampNoiseSelection();
+            if (typeof drawNoiseSelectionCanvas === 'function') drawNoiseSelectionCanvas();
+            if (typeof drawNoiseMinimapCanvas === 'function') drawNoiseMinimapCanvas();
+          }
+        }
+        core.store.setState({
+          inputAudio: audioData,
+          denoisedAudio: null,
+          denoisedMeta: null,
+          processedAudio: null,
+          blindEstimate: null,
+          noiseProfile: null,
+          processSourceSlot: 'original',
+          applyDenoiseBeforeDereverb: spec.hasNoise
+        });
+        const chkDn = document.getElementById('proc-apply-denoise');
+        if (chkDn) chkDn.checked = spec.hasNoise;
+        recomputeAndRenderPriorityTable();
+        syncUploadAndRestoreUI();
+        procStatus.textContent = spec.hint;
         procProgress.value = 0;
         procWarnings.innerHTML = '';
-        core.logger.info('Loaded synthetic 3.5 s reverberant demo clip (RT60 ≈ 0.90 s).');
+        const nStat = document.getElementById('noise-status');
+        if (nStat) nStat.textContent = spec.hint;
+        if (typeof drawLiveProcessingPreview === 'function') drawLiveProcessingPreview();
+        if (typeof syncJourneyAndEasyStates === 'function') syncJourneyAndEasyStates();
+        core.logger.info('Loaded test demo "' + spec.title + '" (RT60 ≈ ' + spec.rt60.toFixed(2) + ' s).');
+      }
+
+      procFileInput.addEventListener('change', async (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        await handleUserAudioUploadFile(file, 'Stage 4');
+        procFileInput.value = '';
       });
 
-      function applyStrengthPreset(presetName, overrides) {
-        const cur = core.store.getState().suppressorParams;
-        const next = Object.assign({}, cur, overrides);
-        core.store.setState({ suppressorParams: next });
-        renderActiveSuppressorControls();
-        procStatus.textContent = 'Preset "' + presetName + '" applied (α=' + next.alpha + ', Tl=' + next.Tl + 's, β=' + next.beta + ').';
+      document.getElementById('btn-proc-demo').addEventListener('click', () => loadDemoScenario('pure_hall_reverb'));
+
+      const btnNoiseRestoreUpload = document.getElementById('btn-noise-restore-upload');
+      const btnProcRestoreUpload = document.getElementById('btn-proc-restore-upload');
+      if (btnNoiseRestoreUpload) btnNoiseRestoreUpload.addEventListener('click', restoreUserUploadedAudio);
+      if (btnProcRestoreUpload) btnProcRestoreUpload.addEventListener('click', restoreUserUploadedAudio);
+
+      // Drag-and-drop support on both Upload Zones
+      function wireUploadDropzone(el, label) {
+        if (!el) return;
+        const stopEv = (e) => { e.preventDefault(); e.stopPropagation(); };
+        ['dragenter', 'dragover'].forEach((t) => el.addEventListener(t, (e) => { stopEv(e); el.classList.add('drag-over'); }));
+        ['dragleave', 'drop'].forEach((t) => el.addEventListener(t, (e) => { stopEv(e); el.classList.remove('drag-over'); }));
+        el.addEventListener('drop', async (e) => {
+          const files = e.dataTransfer && e.dataTransfer.files;
+          if (files && files[0]) await handleUserAudioUploadFile(files[0], label + ' Drag & Drop');
+        });
       }
-      document.getElementById('btn-preset-gentle').addEventListener('click', () =>
-        applyStrengthPreset('Gentle', { alpha: 0.75, Tl: 0.06, beta: 0.20 })
-      );
-      document.getElementById('btn-preset-balanced').addEventListener('click', () =>
-        applyStrengthPreset('Balanced', { alpha: 1.0, Tl: 0.05, beta: 0.12 })
-      );
-      document.getElementById('btn-preset-strong').addEventListener('click', () =>
-        applyStrengthPreset('Strong', { alpha: 1.6, Tl: 0.04, beta: 0.10 })
-      );
+      wireUploadDropzone(document.getElementById('noise-upload-dropzone'), 'Stage 1');
+      wireUploadDropzone(document.getElementById('proc-upload-dropzone'), 'Stage 4');
+
+      // ---- Prominent De-Reverb Strength Controller (0% to 100%) ----
+      const inpDereverbStrength = document.getElementById('proc-dereverb-strength');
+      const valDereverbStrength = document.getElementById('proc-dereverb-strength-val');
+      const metaDereverbStrength = document.getElementById('proc-dereverb-strength-meta');
+
+      function describeDereverbLevel(pct) {
+        if (pct <= 0) return 'Off (Echo Bypassed)';
+        if (pct <= 30) return 'Light & Natural';
+        if (pct <= 65) return 'Balanced';
+        if (pct <= 85) return 'Strong';
+        return 'Maximum';
+      }
+
+      function computeDereverbParamsFromPct(pct) {
+        const clamped = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+        if (clamped <= 0) {
+          return { pct: 0, alpha: 0, beta: 1.0, Tl: 0.05, reverbPasses: 1 };
+        }
+        const s = clamped / 100;
+        const alpha = Number((0.25 + 1.10 * s + 1.25 * s * s).toFixed(2));
+        const beta = Number(Math.max(0.10, 0.34 - 0.30 * Math.min(1, s / 0.80)).toFixed(2));
+        const Tl = Number((0.068 - 0.036 * s).toFixed(3));
+        const reverbPasses = clamped >= 95 ? 3 : (clamped >= 75 ? 2 : 1);
+        return { pct: clamped, alpha, beta, Tl, reverbPasses };
+      }
+
+      function applyDereverbStrengthPct(pct, opts) {
+        const cfg = computeDereverbParamsFromPct(pct);
+        const cur = core.store.getState().suppressorParams || {};
+        const nextSup = Object.assign({}, cur, { alpha: cfg.alpha, beta: cfg.beta, Tl: cfg.Tl });
+        const passCount = (opts && opts.keepPasses) ? (core.store.getState().reverbPasses || 1) : cfg.reverbPasses;
+
+        core.store.setState({
+          suppressorParams: nextSup,
+          reverbPasses: passCount,
+          dereverbStrengthPct: cfg.pct
+        });
+
+        if (inpDereverbStrength) inpDereverbStrength.value = String(cfg.pct);
+        if (valDereverbStrength) valDereverbStrength.textContent = cfg.pct + '% · ' + describeDereverbLevel(cfg.pct);
+        if (metaDereverbStrength) {
+          metaDereverbStrength.textContent = cfg.pct === 0
+            ? 'Bypassed (keeps audio reverb unchanged)'
+            : ('α = ' + cfg.alpha.toFixed(2) + ' · β = ' + cfg.beta.toFixed(2) + ' · Tl = ' + cfg.Tl.toFixed(3) + ' s · ' + passCount + '× pass' + (passCount > 1 ? 'es' : ''));
+        }
+
+        document.querySelectorAll('[data-dereverb-pct]').forEach((b) => {
+          const targetPct = Number(b.getAttribute('data-dereverb-pct'));
+          b.classList.toggle('active', targetPct === cfg.pct);
+        });
+
+        const rpEl = document.getElementById('proc-reverb-passes');
+        const rpVal = document.getElementById('proc-reverb-passes-val');
+        if (rpEl && rpVal) {
+          rpEl.value = String(passCount);
+          rpVal.textContent = passCount + '×';
+        }
+
+        renderActiveSuppressorControls();
+        if (typeof drawLiveProcessingPreview === 'function') drawLiveProcessingPreview();
+        if (!opts || !opts.silent) {
+          procStatus.textContent = 'De-Reverb Strength set to ' + cfg.pct + '% (' + describeDereverbLevel(cfg.pct) + ').';
+        }
+      }
+
+      if (inpDereverbStrength) {
+        inpDereverbStrength.addEventListener('input', () => applyDereverbStrengthPct(Number(inpDereverbStrength.value)));
+      }
+      document.querySelectorAll('[data-dereverb-pct]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const pct = Number(btn.getAttribute('data-dereverb-pct'));
+          applyDereverbStrengthPct(pct);
+        });
+      });
+
+      document.getElementById('btn-preset-gentle').addEventListener('click', () => applyDereverbStrengthPct(25));
+      document.getElementById('btn-preset-balanced').addEventListener('click', () => applyDereverbStrengthPct(55));
+      document.getElementById('btn-preset-strong').addEventListener('click', () => applyDereverbStrengthPct(80));
 
       document.getElementById('btn-proc-goto-cal').addEventListener('click', () => switchToTab('panel-calibrate'));
       document.getElementById('btn-proc-goto-room').addEventListener('click', () => switchToTab('panel-room'));
@@ -8132,16 +9098,29 @@
         btnProcAB.textContent = 'Start A/B (Original)';
       });
 
+      if (btnProcMp3) {
+        btnProcMp3.addEventListener('click', () => {
+          const out = core.store.getState().processedAudio;
+          if (!out) return;
+          try {
+            const blob = audio.encodeMp3(out, 192);
+            audio.triggerWavDownload(blob, audio.stripAudioExt(out.name) + '.mp3');
+          } catch (err) {
+            core.logger.error('MP3 export failed: ' + err.message);
+          }
+        });
+      }
+
       btnProcWav16.addEventListener('click', () => {
         const out = core.store.getState().processedAudio;
         if (!out) return;
-        audio.triggerWavDownload(audio.encodeWav(out, 16), out.name + '_16bit.wav');
+        audio.triggerWavDownload(audio.encodeWav(out, 16), audio.stripAudioExt(out.name) + '_16bit.wav');
       });
 
       btnProcWav32.addEventListener('click', () => {
         const out = core.store.getState().processedAudio;
         if (!out) return;
-        audio.triggerWavDownload(audio.encodeWav(out, 32), out.name + '_32bit_float.wav');
+        audio.triggerWavDownload(audio.encodeWav(out, 32), audio.stripAudioExt(out.name) + '_32bit_float.wav');
       });
 
       /* Stage 2 Automated Verification Tests (Suppressor Math + Rules + Inline Blob Worker) */
@@ -9605,9 +10584,12 @@
 
       const chkCmpExportNorm = document.getElementById('cmp-export-norm');
       const selCmpExportPeak = document.getElementById('cmp-export-peak');
+      const selCmpExportBitrate = document.getElementById('cmp-export-bitrate');
       const inpCmpExportName = document.getElementById('cmp-export-name');
+      const btnCmpMp3 = document.getElementById('btn-cmp-mp3');
       const btnCmpWav16 = document.getElementById('btn-cmp-wav16');
       const btnCmpWav32 = document.getElementById('btn-cmp-wav32');
+      const btnCmpOrigMp3 = document.getElementById('btn-cmp-orig-mp3');
       const btnCmpOrigWav16 = document.getElementById('btn-cmp-orig-wav16');
       const cmpExportStatus = document.getElementById('cmp-export-status');
 
@@ -10049,7 +11031,7 @@
       cmpSpecRange.addEventListener('change', () => refreshCompareVisuals({ keepFilename: true }));
       btnCmpBlind.addEventListener('click', () => refreshCompareVisuals({ keepFilename: true, includeBlindRt60: true }));
 
-      function exportCompareWav(which, bitDepth) {
+      function exportCompareAudio(which, format, quality) {
         const st = core.store.getState();
         const sourceAudio = which === 'original'
           ? (st.inputAudio ? audio.toMonoAudioData(st.inputAudio) : null)
@@ -10067,8 +11049,30 @@
         }
 
         const outData = audio.createAudioData(exportChannels, sourceAudio.sampleRate, sourceAudio.name);
+        const baseName = audio.stripAudioExt(inpCmpExportName.value.trim() || 'output_dereverb').replace(/[^a-zA-Z0-9._-]/g, '_');
+
+        if (format === 'mp3') {
+          try {
+            const kbps = Number(quality || (selCmpExportBitrate ? selCmpExportBitrate.value : 192) || 192);
+            cmpExportStatus.textContent = 'Encoding MP3 (' + kbps + ' kbps)...';
+            const blob = audio.encodeMp3(outData, kbps);
+            const suffix = which === 'original' ? '_original_mono.mp3' : '.mp3';
+            const filename = baseName + suffix;
+            audio.triggerWavDownload(blob, filename);
+            const kb = (blob.size / 1024).toFixed(1);
+            cmpExportStatus.textContent = 'Exported "' + filename + '" (' + kb + ' KB · compact MP3 | ' +
+              sourceAudio.sampleRate + ' Hz | ' + kbps + ' kbps | peak ' + peakDbAfter.toFixed(2) + ' dBFS' +
+              (doNorm ? ', normalized' : '') + ').';
+            core.logger.info(cmpExportStatus.textContent);
+          } catch (err) {
+            cmpExportStatus.textContent = 'MP3 export failed: ' + err.message;
+            core.logger.error(cmpExportStatus.textContent);
+          }
+          return;
+        }
+
+        const bitDepth = Number(quality || 16);
         const blob = audio.encodeWav(outData, bitDepth);
-        const baseName = (inpCmpExportName.value.trim() || 'output_dereverb').replace(/[^a-zA-Z0-9._-]/g, '_');
         const suffix = which === 'original'
           ? '_original_mono_16bit.wav'
           : ('_' + (bitDepth === 32 ? '32bit_float' : '16bit_pcm') + '.wav');
@@ -10077,13 +11081,15 @@
 
         const kb = (blob.size / 1024).toFixed(1);
         cmpExportStatus.textContent = 'Exported "' + filename + '" (' + kb + ' KB | ' + sourceAudio.sampleRate + ' Hz | ' +
-          bitDepth + '-bit | peak ' + peakDbAfter.toFixed(2) + ' dBFS' + (doNorm ? ', normalized' : '') + ').';
+          bitDepth + '-bit WAV | peak ' + peakDbAfter.toFixed(2) + ' dBFS' + (doNorm ? ', normalized' : '') + ').';
         core.logger.info(cmpExportStatus.textContent);
       }
 
-      btnCmpWav16.addEventListener('click', () => exportCompareWav('processed', 16));
-      btnCmpWav32.addEventListener('click', () => exportCompareWav('processed', 32));
-      btnCmpOrigWav16.addEventListener('click', () => exportCompareWav('original', 16));
+      if (btnCmpMp3) btnCmpMp3.addEventListener('click', () => exportCompareAudio('processed', 'mp3'));
+      btnCmpWav16.addEventListener('click', () => exportCompareAudio('processed', 'wav', 16));
+      btnCmpWav32.addEventListener('click', () => exportCompareAudio('processed', 'wav', 32));
+      if (btnCmpOrigMp3) btnCmpOrigMp3.addEventListener('click', () => exportCompareAudio('original', 'mp3'));
+      btnCmpOrigWav16.addEventListener('click', () => exportCompareAudio('original', 'wav', 16));
 
       core.bus.on('audio:processed', () => {
         cmpBlindTableWrap.innerHTML = '';
@@ -10281,7 +11287,7 @@
       const btnCalNext = document.getElementById('btn-cal-next');
       if (btnCalNext) btnCalNext.addEventListener('click', () => switchToTab('panel-impulse'));
 
-      /* ---- STEP 1: Noise Removal & Interactive Expandable/Shrinkable Selection ---- */
+      /* ---- STEP 1: Multi-Noise Audio Track Selector (Expand/Shrink + Minimap + Multi-Filter Chain) ---- */
       const noiseRecDur = document.getElementById('noise-rec-dur');
       const btnNoiseRecord = document.getElementById('btn-noise-record');
       const noiseFileInput = document.getElementById('noise-file-input');
@@ -10292,15 +11298,29 @@
       const noiseWaveTitle = document.getElementById('noise-wave-title');
       const noiseSelReadout = document.getElementById('noise-sel-readout');
       const canvasNoiseWave = document.getElementById('canvas-noise-wave');
+      const canvasNoiseMinimap = document.getElementById('canvas-noise-minimap');
       const inpNoiseStart = document.getElementById('noise-sel-start');
       const inpNoiseEnd = document.getElementById('noise-sel-end');
+      const btnNoiseAddRegion = document.getElementById('btn-noise-add-region');
+      const btnNoiseAutofind = document.getElementById('btn-noise-autofind');
+      const btnNoisePlayTrack = document.getElementById('btn-noise-play-track');
+      const btnNoiseStopTrack = document.getElementById('btn-noise-stop-track');
+      const btnNoiseExpL = document.getElementById('btn-noise-exp-l');
+      const btnNoiseShrL = document.getElementById('btn-noise-shr-l');
       const btnNoiseExpand = document.getElementById('btn-noise-expand');
       const btnNoiseShrink = document.getElementById('btn-noise-shrink');
+      const btnNoiseShrR = document.getElementById('btn-noise-shr-r');
+      const btnNoiseExpR = document.getElementById('btn-noise-exp-r');
       const btnNoiseZoomIn = document.getElementById('btn-noise-zoom-in');
       const btnNoiseZoomOut = document.getElementById('btn-noise-zoom-out');
+      const btnNoiseZoomFit = document.getElementById('btn-noise-zoom-fit');
       const btnNoiseZoomReset = document.getElementById('btn-noise-zoom-reset');
       const btnNoisePlaySel = document.getElementById('btn-noise-play-sel');
       const btnNoiseExtract = document.getElementById('btn-noise-extract');
+      const btnNoiseRecExtra = document.getElementById('btn-noise-rec-extra');
+      const btnNoiseClearRegions = document.getElementById('btn-noise-clear-regions');
+      const noiseRegionsSummary = document.getElementById('noise-regions-summary');
+      const noiseRegionsList = document.getElementById('noise-regions-list');
       const btnNoiseSaveProf = document.getElementById('btn-noise-save-prof');
       const btnNoiseClearProf = document.getElementById('btn-noise-clear-prof');
       const noiseProfileBadge = document.getElementById('noise-profile-badge');
@@ -10319,51 +11339,350 @@
       const btnNoiseStop = document.getElementById('btn-noise-stop');
       const noiseTestMetrics = document.getElementById('noise-test-metrics');
 
+      const REGION_COLORS = ['#d97706', '#4f46e5', '#059669', '#e11d48', '#0891b2', '#7c3aed', '#ca8a04', '#ea580c'];
+
       let noiseSourceAudio = null; // mono AudioData loaded/recorded in Step 1
       let noiseCleanedAudio = null;
+      let noiseRegions = []; // [{ id, label, startSec, endSec, color }]
+      let activeRegionId = null;
+      let extraNoiseClips = []; // [{ id, label, audioData, color }] recorded extra 1s mic clips
+      let noiseRegionCounter = 1;
+      let noiseRegionsDirty = false; // true when regions changed since last profile capture
       let noiseSel = { startSec: 0, endSec: 1.0 };
       let noiseView = { startSec: 0, endSec: 1.0 };
       let noiseDragMode = null; // 'left' | 'right' | 'move' | 'new'
+      let noiseDragRegionId = null;
       let noiseDragOriginSec = 0;
       let noiseDragInitSel = null;
+      let noiseHoverSec = null;
+      let miniDragMode = null; // 'pan' | 'left' | 'right'
+      let miniDragOriginSec = 0;
+      let miniDragInitView = null;
+      let playheadState = { active: false, startWallMs: 0, offsetSec: 0, endSec: 0, rafId: 0 };
+
+      function getActiveRegion() {
+        if (!noiseRegions.length) return null;
+        return noiseRegions.find((r) => r.id === activeRegionId) || noiseRegions[0];
+      }
+
+      function hexToRgba(hex, alpha) {
+        const h = hex.replace('#', '');
+        const r = parseInt(h.slice(0, 2), 16) || 217;
+        const g = parseInt(h.slice(2, 4), 16) || 119;
+        const b = parseInt(h.slice(4, 6), 16) || 6;
+        return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+      }
+
+      function stopNoisePlayhead() {
+        playheadState.active = false;
+        if (playheadState.rafId) {
+          cancelAnimationFrame(playheadState.rafId);
+          playheadState.rafId = 0;
+        }
+        drawNoiseSelectionCanvas();
+        drawNoiseMinimapCanvas();
+      }
+
+      function startNoisePlayhead(startSec, endSec) {
+        stopNoisePlayhead();
+        playheadState = {
+          active: true,
+          startWallMs: performance.now(),
+          offsetSec: startSec,
+          endSec: endSec,
+          rafId: 0
+        };
+        function tick() {
+          if (!playheadState.active) return;
+          const cur = playheadState.offsetSec + (performance.now() - playheadState.startWallMs) / 1000;
+          if (cur >= playheadState.endSec) {
+            stopNoisePlayhead();
+            return;
+          }
+          drawNoiseSelectionCanvas();
+          drawNoiseMinimapCanvas();
+          playheadState.rafId = requestAnimationFrame(tick);
+        }
+        playheadState.rafId = requestAnimationFrame(tick);
+      }
+
+      function getCurrentPlayheadSec() {
+        if (!playheadState.active) return null;
+        const cur = playheadState.offsetSec + (performance.now() - playheadState.startWallMs) / 1000;
+        return cur <= playheadState.endSec ? cur : null;
+      }
+
+      function clampRegionBounds(reg) {
+        if (!noiseSourceAudio || !reg) return;
+        const dur = noiseSourceAudio.duration;
+        const minLen = Math.min(0.08, dur);
+        let s = Math.max(0, Math.min(dur - minLen, Number(reg.startSec) || 0));
+        let e = Math.max(s + minLen, Math.min(dur, Number(reg.endSec) || Math.min(1.0, dur)));
+        reg.startSec = Number(s.toFixed(3));
+        reg.endSec = Number(e.toFixed(3));
+      }
 
       function clampNoiseSelection() {
-        if (!noiseSourceAudio) return;
+        if (!noiseSourceAudio) {
+          noiseSelReadout.textContent = 'No audio loaded yet';
+          return;
+        }
         const dur = noiseSourceAudio.duration;
-        const minLen = Math.min(0.10, dur);
-        let s = Math.max(0, Math.min(dur - minLen, Number(noiseSel.startSec) || 0));
-        let e = Math.max(s + minLen, Math.min(dur, Number(noiseSel.endSec) || Math.min(1.0, dur)));
-        noiseSel = { startSec: s, endSec: e };
-        inpNoiseStart.max = dur.toFixed(2);
-        inpNoiseEnd.max = dur.toFixed(2);
-        inpNoiseStart.value = s.toFixed(2);
-        inpNoiseEnd.value = e.toFixed(2);
-        noiseSelReadout.textContent = 'Selection: ' + s.toFixed(2) + ' s – ' + e.toFixed(2) + ' s (length ' + (e - s).toFixed(2) + ' s)';
+        noiseRegions.forEach(clampRegionBounds);
+        const active = getActiveRegion();
+        if (active) {
+          activeRegionId = active.id;
+          noiseSel = { startSec: active.startSec, endSec: active.endSec };
+          inpNoiseStart.max = dur.toFixed(2);
+          inpNoiseEnd.max = dur.toFixed(2);
+          inpNoiseStart.value = active.startSec.toFixed(2);
+          inpNoiseEnd.value = active.endSec.toFixed(2);
+          const totalCount = noiseRegions.length + extraNoiseClips.length;
+          noiseSelReadout.textContent =
+            active.label + ': ' + active.startSec.toFixed(2) + 's – ' + active.endSec.toFixed(2) + 's (' + (active.endSec - active.startSec).toFixed(2) + 's)' +
+            (totalCount > 1 ? (' · ' + totalCount + ' noises selected') : '');
+        } else {
+          noiseSel = { startSec: 0, endSec: Math.min(1.0, dur) };
+          noiseSelReadout.textContent = 'No region selected — drag on waveform or click + Add Noise Region';
+        }
+        renderNoiseRegionsList();
+      }
+
+      function computeRegionRmsDb(reg) {
+        if (!noiseSourceAudio || !reg) return -120;
+        const fs = noiseSourceAudio.sampleRate;
+        const i0 = Math.floor(reg.startSec * fs);
+        const i1 = Math.min(noiseSourceAudio.length, Math.ceil(reg.endSec * fs));
+        if (i1 <= i0) return -120;
+        return dsp.computeRmsDb(noiseSourceAudio.channels[0].subarray(i0, i1));
+      }
+
+      function createNoiseRegion(startSec, endSec, customLabel) {
+        if (!noiseSourceAudio) return null;
+        if (noiseRegions.length >= 8) {
+          noiseStatus.textContent = 'Maximum 8 track noise regions reached — remove one to add another.';
+          return null;
+        }
+        const idx = noiseRegionCounter++;
+        const color = REGION_COLORS[(idx - 1) % REGION_COLORS.length];
+        const reg = {
+          id: 'nreg_' + idx,
+          label: customLabel || ('Noise #' + idx),
+          startSec: Number(startSec) || 0,
+          endSec: Number(endSec) || Math.min(1.0, noiseSourceAudio.duration),
+          color
+        };
+        clampRegionBounds(reg);
+        noiseRegions.push(reg);
+        activeRegionId = reg.id;
+        noiseRegionsDirty = true;
+        clampNoiseSelection();
+        drawNoiseSelectionCanvas();
+        drawNoiseMinimapCanvas();
+        syncNoiseUI();
+        return reg;
+      }
+
+      function removeNoiseRegion(id) {
+        noiseRegions = noiseRegions.filter((r) => r.id !== id);
+        if (activeRegionId === id) {
+          activeRegionId = noiseRegions.length ? noiseRegions[0].id : null;
+        }
+        noiseRegionsDirty = true;
+        clampNoiseSelection();
+        drawNoiseSelectionCanvas();
+        drawNoiseMinimapCanvas();
+        syncNoiseUI();
+      }
+
+      function nudgeRegion(reg, deltaLeft, deltaRight) {
+        if (!noiseSourceAudio || !reg) return;
+        const dur = noiseSourceAudio.duration;
+        const minLen = Math.min(0.08, dur);
+        let s = reg.startSec + deltaLeft;
+        let e = reg.endSec + deltaRight;
+        s = Math.max(0, Math.min(dur - minLen, s));
+        e = Math.max(minLen, Math.min(dur, e));
+        if (e - s < minLen) {
+          const mid = (reg.startSec + reg.endSec) * 0.5;
+          s = Math.max(0, mid - minLen * 0.5);
+          e = Math.min(dur, s + minLen);
+        }
+        reg.startSec = s;
+        reg.endSec = e;
+        activeRegionId = reg.id;
+        noiseRegionsDirty = true;
+        clampNoiseSelection();
+        drawNoiseSelectionCanvas();
+        drawNoiseMinimapCanvas();
+      }
+
+      function findQuietNoiseCandidates(maxCount = 3, winSec = 0.65) {
+        if (!noiseSourceAudio) return [];
+        const sig = noiseSourceAudio.channels[0];
+        const fs = noiseSourceAudio.sampleRate;
+        const dur = noiseSourceAudio.duration;
+        const actualWin = Math.min(winSec, Math.max(0.20, dur * 0.25));
+        const stepSec = 0.10;
+        const winSamp = Math.max(256, Math.floor(actualWin * fs));
+        const stepSamp = Math.max(64, Math.floor(stepSec * fs));
+        const windows = [];
+        for (let i = 0; i + winSamp <= sig.length; i += stepSamp) {
+          let sumSq = 0;
+          for (let k = i; k < i + winSamp; k++) sumSq += sig[k] * sig[k];
+          const rms = Math.sqrt(sumSq / winSamp);
+          windows.push({ startSec: i / fs, endSec: (i + winSamp) / fs, rms });
+        }
+        if (!windows.length) return [{ startSec: 0, endSec: Math.min(1.0, dur) }];
+        windows.sort((a, b) => a.rms - b.rms);
+        const minRms = windows[0].rms;
+        const maxRms = windows[windows.length - 1].rms;
+        // Pick non-overlapping quiet segments (avoid speech peaks)
+        const picked = [];
+        const threshold = Math.max(minRms * 3.2, minRms + (maxRms - minRms) * 0.28);
+        for (const w of windows) {
+          if (picked.length >= maxCount) break;
+          if (picked.length > 0 && w.rms > threshold) break;
+          const overlaps = picked.some((p) => !(w.endSec + 0.15 < p.startSec || w.startSec - 0.15 > p.endSec));
+          if (!overlaps) picked.push(w);
+        }
+        picked.sort((a, b) => a.startSec - b.startSec);
+        return picked;
+      }
+
+      function playTrackSlice(startSec, endSec, label) {
+        if (!noiseSourceAudio) return;
+        const fs = noiseSourceAudio.sampleRate;
+        const i0 = Math.max(0, Math.floor(startSec * fs));
+        const i1 = Math.min(noiseSourceAudio.length, Math.ceil(endSec * fs));
+        if (i1 <= i0) return;
+        const slice = noiseSourceAudio.channels[0].slice(i0, i1);
+        audio.playback.play(audio.createAudioData([slice], fs, label || 'noise_selection'));
+        startNoisePlayhead(startSec, endSec);
+      }
+
+      function renderNoiseRegionsList() {
+        if (!noiseRegionsList) return;
+        const totalCount = noiseRegions.length + extraNoiseClips.length;
+        const totalTrackSec = noiseRegions.reduce((a, r) => a + Math.max(0, r.endSec - r.startSec), 0);
+        const totalExtraSec = extraNoiseClips.reduce((a, c) => a + (c.audioData ? c.audioData.duration : 0), 0);
+        if (noiseRegionsSummary) {
+          noiseRegionsSummary.textContent = totalCount === 0
+            ? '0 noise regions selected'
+            : (totalCount + ' noise source' + (totalCount > 1 ? 's' : '') + ' · ' + (totalTrackSec + totalExtraSec).toFixed(2) + ' s total' + (noiseRegionsDirty ? ' · click Capture or Clean' : ' · captured'));
+        }
+        if (btnNoiseExtract) {
+          btnNoiseExtract.textContent = totalCount > 1
+            ? ('Capture All ' + totalCount + ' Noises')
+            : 'Capture Combined Noise Profile';
+        }
+        if (totalCount === 0) {
+          noiseRegionsList.innerHTML = '<div class="mono" style="font-size:12px; color:var(--muted);">No noise regions selected yet. Drag anywhere on the waveform above or click <strong>+ Add Noise Region</strong> / <strong>Auto-Find Quiet Noises</strong>.</div>';
+          return;
+        }
+        noiseRegionsList.innerHTML = '';
+        noiseRegions.forEach((reg) => {
+          const isAct = reg.id === activeRegionId;
+          const lenSec = Math.max(0, reg.endSec - reg.startSec);
+          const rmsDb = computeRegionRmsDb(reg);
+          const row = document.createElement('div');
+          row.className = 'noise-region-row' + (isAct ? ' active' : '');
+          row.innerHTML =
+            '<div class="noise-region-info">' +
+              '<span class="noise-region-swatch" style="background:' + reg.color + ';"></span>' +
+              '<span class="noise-region-title">' + escapeHtml(reg.label) + (isAct ? ' (Active)' : '') + '</span>' +
+              '<span class="noise-region-meta">' + reg.startSec.toFixed(2) + 's – ' + reg.endSec.toFixed(2) + 's · ' + lenSec.toFixed(2) + 's · ' + rmsDb.toFixed(1) + ' dBFS</span>' +
+            '</div>' +
+            '<div class="noise-region-actions">' +
+              '<button type="button" class="btn" data-reg-play="' + reg.id + '">Play</button>' +
+              '<button type="button" class="btn" data-reg-shrink="' + reg.id + '">Shrink</button>' +
+              '<button type="button" class="btn" data-reg-expand="' + reg.id + '">Expand</button>' +
+              '<button type="button" class="btn" data-reg-focus="' + reg.id + '">Zoom</button>' +
+              '<button type="button" class="btn" data-reg-del="' + reg.id + '" aria-label="Remove">&times;</button>' +
+            '</div>';
+          row.addEventListener('click', (ev) => {
+            if (ev.target.closest('button')) return;
+            activeRegionId = reg.id;
+            clampNoiseSelection();
+            drawNoiseSelectionCanvas();
+            drawNoiseMinimapCanvas();
+          });
+          row.querySelector('[data-reg-play]').addEventListener('click', () => {
+            activeRegionId = reg.id;
+            clampNoiseSelection();
+            playTrackSlice(reg.startSec, reg.endSec, reg.label);
+          });
+          row.querySelector('[data-reg-shrink]').addEventListener('click', () => nudgeRegion(reg, 0.12, -0.12));
+          row.querySelector('[data-reg-expand]').addEventListener('click', () => nudgeRegion(reg, -0.12, 0.12));
+          row.querySelector('[data-reg-focus]').addEventListener('click', () => {
+            activeRegionId = reg.id;
+            const pad = Math.max(0.25, (reg.endSec - reg.startSec) * 0.75);
+            noiseView = {
+              startSec: Math.max(0, reg.startSec - pad),
+              endSec: Math.min(noiseSourceAudio.duration, reg.endSec + pad)
+            };
+            clampNoiseSelection();
+            drawNoiseSelectionCanvas();
+            drawNoiseMinimapCanvas();
+          });
+          row.querySelector('[data-reg-del]').addEventListener('click', () => removeNoiseRegion(reg.id));
+          noiseRegionsList.appendChild(row);
+        });
+
+        extraNoiseClips.forEach((clip) => {
+          const rmsDb = dsp.computeRmsDb(clip.audioData.channels[0]);
+          const row = document.createElement('div');
+          row.className = 'noise-region-row';
+          row.innerHTML =
+            '<div class="noise-region-info">' +
+              '<span class="noise-region-swatch" style="background:' + clip.color + ';"></span>' +
+              '<span class="noise-region-title">' + escapeHtml(clip.label) + '</span>' +
+              '<span class="noise-region-meta">Recorded Mic Clip · ' + clip.audioData.duration.toFixed(2) + 's · ' + rmsDb.toFixed(1) + ' dBFS</span>' +
+            '</div>' +
+            '<div class="noise-region-actions">' +
+              '<button type="button" class="btn" data-clip-play="' + clip.id + '">Play</button>' +
+              '<button type="button" class="btn" data-clip-del="' + clip.id + '" aria-label="Remove">&times;</button>' +
+            '</div>';
+          row.querySelector('[data-clip-play]').addEventListener('click', () => audio.playback.play(clip.audioData));
+          row.querySelector('[data-clip-del]').addEventListener('click', () => {
+            extraNoiseClips = extraNoiseClips.filter((c) => c.id !== clip.id);
+            noiseRegionsDirty = true;
+            clampNoiseSelection();
+            syncNoiseUI();
+          });
+          noiseRegionsList.appendChild(row);
+        });
       }
 
       function drawNoiseSelectionCanvas() {
         const ctx = canvasNoiseWave.getContext('2d');
         const W = canvasNoiseWave.width;
         const H = canvasNoiseWave.height;
-        const padL = 36, padR = 12, padT = 10, padB = 22;
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        const padL = 42, padR = 14, padT = 24, padB = 24;
         const plotW = W - padL - padR;
         const plotH = H - padT - padB;
         const midY = padT + plotH / 2;
 
         ctx.clearRect(0, 0, W, H);
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = isDark ? '#141923' : '#ffffff';
         ctx.fillRect(0, 0, W, H);
 
-        ctx.strokeStyle = '#e5e5df';
-        ctx.beginPath();
-        ctx.moveTo(padL, midY); ctx.lineTo(W - padR, midY);
-        ctx.stroke();
+        // Subtle horizontal amplitude grid lines
+        ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.06)' : '#f0f1f4';
+        ctx.lineWidth = 1;
+        for (const frac of [0.25, 0.5, 0.75]) {
+          const y = padT + plotH * frac;
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        }
+        ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.14)' : '#dfe3ea';
+        ctx.beginPath(); ctx.moveTo(padL, midY); ctx.lineTo(W - padR, midY); ctx.stroke();
 
         if (!noiseSourceAudio) {
-          ctx.fillStyle = '#5f6368';
-          ctx.font = '12px system-ui, sans-serif';
+          ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
+          ctx.font = '13px system-ui, sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText('Record 1 s of room noise or load an audio file to drag / expand / shrink the noise selection.', W / 2, midY + 4);
+          ctx.fillText('Load an audio file or click "Try Demo Noisy Voice" to select one or multiple noise regions on the waveform.', W / 2, midY + 4);
           return;
         }
 
@@ -10380,51 +11699,205 @@
           const a = Math.abs(samples[i]);
           if (a > peak) peak = a;
         }
-        const scaleY = (plotH / 2) / peak;
+        const scaleY = (plotH * 0.46) / peak;
 
-        // Draw waveform within current zoom view
+        // Draw crisp vertical waveform bars (2px stride for ultra-clean studio legibility)
         const totalVis = Math.max(1, sIdx1 - sIdx0);
+        const stride = 2;
         const spp = totalVis / plotW;
-        for (let x = 0; x < plotW; x++) {
+        ctx.fillStyle = isDark ? '#60a5fa' : '#3b6ca8';
+        for (let x = 0; x < plotW; x += stride) {
           const i0 = sIdx0 + Math.floor(x * spp);
-          const i1 = Math.min(sIdx1, Math.max(i0 + 1, sIdx0 + Math.floor((x + 1) * spp)));
+          const i1 = Math.min(sIdx1, Math.max(i0 + 1, sIdx0 + Math.floor((x + stride) * spp)));
           let lo = 0, hi = 0;
           for (let i = i0; i < i1; i++) {
             const v = samples[i];
             if (v < lo) lo = v;
             if (v > hi) hi = v;
           }
-          ctx.fillStyle = '#5c7894';
-          ctx.fillRect(padL + x, midY - hi * scaleY, 1, Math.max(1, (hi - lo) * scaleY));
+          const yTop = midY - hi * scaleY;
+          const barH = Math.max(1.5, (hi - lo) * scaleY);
+          ctx.fillRect(padL + x, yTop, stride - 0.5, barH);
         }
 
-        // Draw shaded expandable/shrinkable selection window
+        // Draw ALL multi-noise selection regions (inactive first, active on top)
         const secToX = (sec) => padL + ((sec - vStart) / vSpan) * plotW;
-        const x0 = Math.max(padL, Math.min(padL + plotW, secToX(noiseSel.startSec)));
-        const x1 = Math.max(padL, Math.min(padL + plotW, secToX(noiseSel.endSec)));
-        if (x1 > x0) {
-          ctx.fillStyle = 'rgba(201, 132, 30, 0.24)';
-          ctx.fillRect(x0, padT, x1 - x0, plotH);
-          ctx.strokeStyle = '#c47b10';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(x0, padT, x1 - x0, plotH);
+        const orderedRegions = noiseRegions.slice().sort((a, b) => (a.id === activeRegionId ? 1 : b.id === activeRegionId ? -1 : 0));
 
-          // Left & Right visible grab handles
-          ctx.fillStyle = '#c47b10';
-          ctx.fillRect(x0 - 4, midY - 18, 8, 36);
-          ctx.fillRect(x1 - 4, midY - 18, 8, 36);
+        for (const reg of orderedRegions) {
+          if (reg.endSec < vStart || reg.startSec > vEnd) continue;
+          const isAct = reg.id === activeRegionId;
+          const rx0 = Math.max(padL, Math.min(padL + plotW, secToX(reg.startSec)));
+          const rx1 = Math.max(padL, Math.min(padL + plotW, secToX(reg.endSec)));
+          const rw = Math.max(2, rx1 - rx0);
+
+          // Region fill
+          ctx.fillStyle = hexToRgba(reg.color, isAct ? 0.24 : 0.14);
+          ctx.fillRect(rx0, padT, rw, plotH);
+
+          // Region border
+          ctx.strokeStyle = reg.color;
+          ctx.lineWidth = isAct ? 2.5 : 1.5;
+          ctx.strokeRect(rx0, padT, rw, plotH);
+
+          // Top flag label tab (shows "Noise #1 · 1.00s")
+          const tabText = reg.label + ' (' + (reg.endSec - reg.startSec).toFixed(2) + 's)';
+          ctx.font = 'bold 11px ui-monospace, Menlo, monospace';
+          const tw = ctx.measureText(tabText).width + 12;
+          const tabX = Math.max(padL, Math.min(W - padR - tw, rx0));
+          ctx.fillStyle = reg.color;
+          ctx.fillRect(tabX, 4, tw, 18);
           ctx.fillStyle = '#ffffff';
-          ctx.fillRect(x0 - 1, midY - 9, 2, 18);
-          ctx.fillRect(x1 - 1, midY - 9, 2, 18);
+          ctx.textAlign = 'left';
+          ctx.fillText(tabText, tabX + 6, 16);
+
+          // Large tactile Left & Right Expand/Shrink drag handles
+          const hw = isAct ? 14 : 9;
+          const hh = isAct ? 46 : 30;
+          const drawHandle = (hx, isLeft) => {
+            if (hx < padL - 2 || hx > padL + plotW + 2) return;
+            ctx.fillStyle = reg.color;
+            ctx.beginPath();
+            const r = 4;
+            const bx = hx - hw / 2;
+            const by = midY - hh / 2;
+            if (typeof ctx.roundRect === 'function') ctx.roundRect(bx, by, hw, hh, r);
+            else ctx.rect(bx, by, hw, hh);
+            ctx.fill();
+            // Crisp grip lines / arrow cue inside handle
+            ctx.fillStyle = '#ffffff';
+            if (isAct) {
+              ctx.font = 'bold 11px system-ui, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText(isLeft ? '‹' : '›', hx, midY + 4);
+              ctx.fillRect(hx - 1, by + 6, 2, 7);
+              ctx.fillRect(hx - 1, by + hh - 13, 2, 7);
+            } else {
+              ctx.fillRect(hx - 1, midY - 7, 2, 14);
+            }
+          };
+          drawHandle(rx0, true);
+          drawHandle(rx1, false);
         }
 
-        // Time axis labels
-        ctx.fillStyle = '#5f6368';
+        // Hover cursor guide + timestamp readout
+        if (noiseHoverSec !== null && noiseHoverSec >= vStart && noiseHoverSec <= vEnd) {
+          const hx = secToX(noiseHoverSec);
+          ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.35)' : 'rgba(15,23,42,0.3)';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, padT + plotH); ctx.stroke();
+          ctx.setLineDash([]);
+          const tip = noiseHoverSec.toFixed(2) + 's';
+          ctx.font = '10px ui-monospace, Menlo, monospace';
+          const tipW = ctx.measureText(tip).width + 8;
+          const tx = Math.min(W - padR - tipW, Math.max(padL, hx - tipW / 2));
+          ctx.fillStyle = isDark ? '#334155' : '#0f172a';
+          ctx.fillRect(tx, padT + plotH - 16, tipW, 15);
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.fillText(tip, tx + tipW / 2, padT + plotH - 5);
+        }
+
+        // Live animated playback playhead
+        const phSec = getCurrentPlayheadSec();
+        if (phSec !== null && phSec >= vStart && phSec <= vEnd) {
+          const px = secToX(phSec);
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, padT + plotH); ctx.stroke();
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.moveTo(px - 5, padT); ctx.lineTo(px + 5, padT); ctx.lineTo(px, padT + 7);
+          ctx.closePath(); ctx.fill();
+        }
+
+        // Left dB hint & bottom time ruler
+        ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
         ctx.font = '10px ui-monospace, Menlo, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText('+1.0', padL - 5, padT + 9);
+        ctx.fillText('0.0', padL - 5, midY + 3);
+        ctx.fillText('-1.0', padL - 5, padT + plotH - 2);
+
         ctx.textAlign = 'center';
-        for (let t = 0; t <= 6; t++) {
-          const frac = t / 6;
-          ctx.fillText((vStart + frac * vSpan).toFixed(2) + 's', padL + frac * plotW, H - 5);
+        const ticks = 8;
+        for (let t = 0; t <= ticks; t++) {
+          const frac = t / ticks;
+          const tx = padL + frac * plotW;
+          ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.12)' : '#cbd5e1';
+          ctx.beginPath(); ctx.moveTo(tx, padT + plotH); ctx.lineTo(tx, padT + plotH + 4); ctx.stroke();
+          ctx.fillText((vStart + frac * vSpan).toFixed(2) + 's', tx, H - 6);
+        }
+      }
+
+      function drawNoiseMinimapCanvas() {
+        if (!canvasNoiseMinimap) return;
+        const ctx = canvasNoiseMinimap.getContext('2d');
+        const W = canvasNoiseMinimap.width;
+        const H = canvasNoiseMinimap.height;
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        const padL = 42, padR = 14, padT = 4, padB = 4;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+        const midY = padT + plotH / 2;
+
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = isDark ? '#0f131b' : '#f4f6f9';
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
+        ctx.font = '9px ui-monospace, Menlo, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText('MAP', padL - 6, midY + 3);
+
+        if (!noiseSourceAudio) return;
+        const samples = noiseSourceAudio.channels[0];
+        const dur = Math.max(0.05, noiseSourceAudio.duration);
+        let peak = 0.05;
+        for (let i = 0; i < samples.length; i += 4) {
+          const a = Math.abs(samples[i]);
+          if (a > peak) peak = a;
+        }
+        const scaleY = (plotH * 0.44) / peak;
+        const spp = samples.length / plotW;
+        ctx.fillStyle = isDark ? 'rgba(148,163,184,0.55)' : 'rgba(71,85,105,0.45)';
+        for (let x = 0; x < plotW; x += 2) {
+          const i0 = Math.floor(x * spp);
+          const i1 = Math.min(samples.length, Math.max(i0 + 1, Math.floor((x + 2) * spp)));
+          let lo = 0, hi = 0;
+          for (let i = i0; i < i1; i++) {
+            const v = samples[i];
+            if (v < lo) lo = v;
+            if (v > hi) hi = v;
+          }
+          ctx.fillRect(padL + x, midY - hi * scaleY, 1.5, Math.max(1, (hi - lo) * scaleY));
+        }
+
+        const secToX = (sec) => padL + (sec / dur) * plotW;
+        for (const reg of noiseRegions) {
+          const x0 = secToX(reg.startSec);
+          const x1 = secToX(reg.endSec);
+          ctx.fillStyle = hexToRgba(reg.color, 0.42);
+          ctx.fillRect(x0, padT, Math.max(3, x1 - x0), plotH);
+        }
+
+        // Shade outside current zoom viewport & draw draggable viewport frame
+        const vx0 = secToX(Math.max(0, noiseView.startSec));
+        const vx1 = secToX(Math.min(dur, noiseView.endSec));
+        ctx.fillStyle = isDark ? 'rgba(0,0,0,0.45)' : 'rgba(15,23,42,0.14)';
+        if (vx0 > padL) ctx.fillRect(padL, padT, vx0 - padL, plotH);
+        if (vx1 < padL + plotW) ctx.fillRect(vx1, padT, (padL + plotW) - vx1, plotH);
+        ctx.strokeStyle = isDark ? '#60a5fa' : '#2563eb';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(vx0, padT + 1, Math.max(8, vx1 - vx0), plotH - 2);
+
+        const phSec = getCurrentPlayheadSec();
+        if (phSec !== null) {
+          const px = secToX(phSec);
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, padT + plotH); ctx.stroke();
         }
       }
 
@@ -10457,7 +11930,8 @@
           return;
         }
 
-        noiseSpecMeta.textContent = 'Floor: ' + prof.rmsDb.toFixed(1) + ' dBFS (' + prof.durationSec + ' s @ ' + prof.sampleRate + ' Hz)';
+        const rCnt = prof.regionCount || 1;
+        noiseSpecMeta.textContent = rCnt + ' region' + (rCnt > 1 ? 's' : '') + ' · Floor ' + prof.rmsDb.toFixed(1) + ' dBFS (' + prof.durationSec + ' s @ ' + prof.sampleRate + ' Hz)';
         const binHz = prof.sampleRate / prof.fftSize;
         const fMin = 60, fMax = Math.min(12000, prof.sampleRate / 2);
         const logRatio = Math.log(fMax / fMin);
@@ -10488,24 +11962,45 @@
         }
       }
 
+      function getSelectedNoiseEngines() {
+        const dn = core.store.getState().denoiseParams || {};
+        return denoise.normalizeEnginesList(dn);
+      }
+
+      function formatEnginesChainLabel(engines) {
+        return engines.map((id) => (NOISE_ENGINE_META[id] ? NOISE_ENGINE_META[id].label : id)).join(' + ');
+      }
+
       function syncNoiseUI() {
         const st = core.store.getState();
         const hasAudio = Boolean(noiseSourceAudio);
         const hasProf = Boolean(st.noiseProfile);
-        const dn = st.denoiseParams || { engine: 'deepfilternet' };
-        const engId = denoise.normalizeEngineId(dn.engine);
-        const meta = NOISE_ENGINE_META[engId] || NOISE_ENGINE_META.deepfilternet;
-        const isAuto = meta.auto;
-        btnNoiseExpand.disabled = !hasAudio;
-        btnNoiseShrink.disabled = !hasAudio;
+        const hasAnyRegion = noiseRegions.length > 0 || extraNoiseClips.length > 0;
+        const activeReg = getActiveRegion();
+        const engines = getSelectedNoiseEngines();
+        const chainLabel = formatEnginesChainLabel(engines);
+        const isAuto = engines.some((e) => (NOISE_ENGINE_META[e] && NOISE_ENGINE_META[e].auto));
+
+        if (btnNoiseAddRegion) btnNoiseAddRegion.disabled = !hasAudio;
+        if (btnNoiseAutofind) btnNoiseAutofind.disabled = !hasAudio;
+        if (btnNoisePlayTrack) btnNoisePlayTrack.disabled = !hasAudio;
+        if (btnNoiseStopTrack) btnNoiseStopTrack.disabled = !(hasAudio || noiseCleanedAudio);
+        if (btnNoiseExpL) btnNoiseExpL.disabled = !activeReg;
+        if (btnNoiseShrL) btnNoiseShrL.disabled = !activeReg;
+        btnNoiseExpand.disabled = !activeReg;
+        btnNoiseShrink.disabled = !activeReg;
+        if (btnNoiseShrR) btnNoiseShrR.disabled = !activeReg;
+        if (btnNoiseExpR) btnNoiseExpR.disabled = !activeReg;
         btnNoiseZoomIn.disabled = !hasAudio;
         btnNoiseZoomOut.disabled = !hasAudio;
+        if (btnNoiseZoomFit) btnNoiseZoomFit.disabled = !activeReg;
         btnNoiseZoomReset.disabled = !hasAudio;
-        btnNoisePlaySel.disabled = !hasAudio;
-        btnNoiseExtract.disabled = !hasAudio;
+        btnNoisePlaySel.disabled = !activeReg;
+        btnNoiseExtract.disabled = !hasAnyRegion;
+        if (btnNoiseClearRegions) btnNoiseClearRegions.disabled = !hasAnyRegion;
         btnNoisePlayOrig.disabled = !hasAudio;
-        btnNoiseApplyTest.disabled = !(hasAudio && (isAuto || hasProf));
-        btnNoiseApplyTest.textContent = 'Run ' + meta.label + ' & Update Slot 2';
+        btnNoiseApplyTest.disabled = !(hasAudio && (isAuto || hasProf || hasAnyRegion));
+        btnNoiseApplyTest.textContent = 'Run ' + chainLabel + ' & Update Slot 2';
         btnNoisePlayClean.disabled = !noiseCleanedAudio;
         btnNoiseStop.disabled = !(hasAudio || noiseCleanedAudio);
         btnNoiseSaveProf.disabled = !hasProf;
@@ -10513,26 +12008,36 @@
         btnNoiseUseProc.disabled = !st.inputAudio;
 
         document.querySelectorAll('#noise-engine-cards [data-noise-engine]').forEach((card) => {
-          card.classList.toggle('active', card.getAttribute('data-noise-engine') === engId);
+          const isOn = engines.indexOf(card.getAttribute('data-noise-engine')) >= 0;
+          card.classList.toggle('active', isOn);
+          card.setAttribute('aria-pressed', isOn ? 'true' : 'false');
         });
+        const btnResetEng = document.getElementById('btn-noise-engines-reset');
+        if (btnResetEng) {
+          btnResetEng.style.display = (engines.length > 1 || engines[0] !== 'deepfilternet') ? 'inline-flex' : 'none';
+        }
+        if (noiseEngineNote) {
+          noiseEngineNote.textContent = 'Active Chain (' + engines.length + '): ' + chainLabel;
+        }
 
         const procBadge = document.getElementById('proc-denoise-badge');
         if (hasProf) {
-          noiseProfileBadge.textContent = meta.label + ' + 1s Noise Profile Ready (' + st.noiseProfile.rmsDb.toFixed(1) + ' dBFS · ' + st.noiseProfile.durationSec + ' s)';
+          const rCnt = st.noiseProfile.regionCount || 1;
+          noiseProfileBadge.textContent = chainLabel + ' + ' + rCnt + ' Noise Region' + (rCnt > 1 ? 's' : '') + ' Ready (' + st.noiseProfile.rmsDb.toFixed(1) + ' dBFS · ' + st.noiseProfile.durationSec + ' s)';
           if (procBadge) {
-            procBadge.textContent = meta.label + ' + 1s Profile (' + st.noiseProfile.rmsDb.toFixed(1) + ' dBFS)';
+            procBadge.textContent = chainLabel + ' + ' + rCnt + ' Region' + (rCnt > 1 ? 's' : '') + ' (' + st.noiseProfile.rmsDb.toFixed(1) + ' dBFS)';
             procBadge.className = 'badge high';
           }
         } else if (isAuto) {
-          noiseProfileBadge.textContent = meta.label + ' Auto-Adaptive Ready (or drag selection & capture 1s noise slice for tighter lock).';
+          noiseProfileBadge.textContent = chainLabel + ' Auto-Adaptive Ready (select 1 or more noise regions above to lock onto specific noises).';
           if (procBadge) {
-            procBadge.textContent = meta.label + ' Auto-Adaptive Ready';
+            procBadge.textContent = chainLabel + ' Auto-Adaptive Ready';
             procBadge.className = 'badge high';
           }
         } else {
-          noiseProfileBadge.textContent = 'Capture a 1s noise selection above to run 1s Noise Match (Classic Spectral).';
+          noiseProfileBadge.textContent = 'Select 1 or more noise regions above (or click Auto-Find Quiet Noises) for Noise Fingerprint Match.';
           if (procBadge) {
-            procBadge.textContent = 'Needs 1s noise slice (Stage 1)';
+            procBadge.textContent = 'Needs noise region (Stage 1)';
             procBadge.className = 'badge none';
           }
         }
@@ -10541,24 +12046,46 @@
       }
 
       function loadAudioIntoNoiseEditor(audioData, defaultSelDur = 1.0) {
+        stopNoisePlayhead();
         noiseSourceAudio = audio.toMonoAudioData(audioData);
         noiseCleanedAudio = null;
-        noiseWaveTitle.textContent = noiseSourceAudio.name + ' (' + noiseSourceAudio.duration.toFixed(2) + ' s @ ' + noiseSourceAudio.sampleRate + ' Hz)';
+        noiseWaveTitle.textContent = noiseSourceAudio.name + ' (' + noiseSourceAudio.duration.toFixed(2) + ' s @ ' + noiseSourceAudio.sampleRate + ' Hz) — Drag empty area to add more noise regions';
         noiseView = { startSec: 0, endSec: noiseSourceAudio.duration };
-        noiseSel = { startSec: 0, endSec: Math.min(defaultSelDur, noiseSourceAudio.duration) };
-        clampNoiseSelection();
-        drawNoiseSelectionCanvas();
-        syncNoiseUI();
+        noiseRegions = [];
+        noiseRegionCounter = 1;
+        noiseRegionsDirty = true;
+        createNoiseRegion(0, Math.min(defaultSelDur, noiseSourceAudio.duration), 'Noise #1');
       }
 
-      // Pointer drag for expand / shrink / move selection on noise waveform canvas
+      // Pointer drag for multi-region expand / shrink / move / draw-new on main waveform canvas
       function noiseCanvasXToSec(clientX) {
         const rect = canvasNoiseWave.getBoundingClientRect();
         const x = ((clientX - rect.left) / rect.width) * canvasNoiseWave.width;
-        const padL = 36, padR = 12;
+        const padL = 42, padR = 14;
         const plotW = canvasNoiseWave.width - padL - padR;
         const frac = Math.max(0, Math.min(1, (x - padL) / plotW));
         return noiseView.startSec + frac * (noiseView.endSec - noiseView.startSec);
+      }
+
+      function hitTestNoiseRegion(canvasX) {
+        const padL = 42, padR = 14;
+        const plotW = canvasNoiseWave.width - padL - padR;
+        const vSpan = Math.max(0.05, noiseView.endSec - noiseView.startSec);
+        const secToX = (sec) => padL + ((sec - noiseView.startSec) / vSpan) * plotW;
+        // Test active region first so its handles win when close
+        const ordered = noiseRegions.slice().sort((a, b) => (a.id === activeRegionId ? -1 : b.id === activeRegionId ? 1 : 0));
+        for (const reg of ordered) {
+          const x0 = secToX(reg.startSec);
+          const x1 = secToX(reg.endSec);
+          if (Math.abs(canvasX - x0) <= 16) return { reg, hit: 'left' };
+          if (Math.abs(canvasX - x1) <= 16) return { reg, hit: 'right' };
+        }
+        for (const reg of ordered) {
+          const x0 = secToX(reg.startSec);
+          const x1 = secToX(reg.endSec);
+          if (canvasX > x0 && canvasX < x1) return { reg, hit: 'move' };
+        }
+        return null;
       }
 
       canvasNoiseWave.addEventListener('pointerdown', (ev) => {
@@ -10566,103 +12093,243 @@
         canvasNoiseWave.setPointerCapture(ev.pointerId);
         const rect = canvasNoiseWave.getBoundingClientRect();
         const x = ((ev.clientX - rect.left) / rect.width) * canvasNoiseWave.width;
-        const padL = 36, padR = 12;
-        const plotW = canvasNoiseWave.width - padL - padR;
-        const vSpan = Math.max(0.05, noiseView.endSec - noiseView.startSec);
-        const x0 = padL + ((noiseSel.startSec - noiseView.startSec) / vSpan) * plotW;
-        const x1 = padL + ((noiseSel.endSec - noiseView.startSec) / vSpan) * plotW;
-
         noiseDragOriginSec = noiseCanvasXToSec(ev.clientX);
-        noiseDragInitSel = Object.assign({}, noiseSel);
-        if (Math.abs(x - x0) <= 12) noiseDragMode = 'left';
-        else if (Math.abs(x - x1) <= 12) noiseDragMode = 'right';
-        else if (x > x0 && x < x1) noiseDragMode = 'move';
-        else {
+
+        const hitInfo = hitTestNoiseRegion(x);
+        if (hitInfo) {
+          activeRegionId = hitInfo.reg.id;
+          noiseDragRegionId = hitInfo.reg.id;
+          noiseDragMode = hitInfo.hit;
+          noiseDragInitSel = { startSec: hitInfo.reg.startSec, endSec: hitInfo.reg.endSec };
+        } else {
+          // Dragging on empty audio track creates a NEW noise region!
+          const created = createNoiseRegion(noiseDragOriginSec, Math.min(noiseSourceAudio.duration, noiseDragOriginSec + 0.12));
+          if (!created) return;
+          noiseDragRegionId = created.id;
           noiseDragMode = 'new';
-          noiseSel = { startSec: noiseDragOriginSec, endSec: Math.min(noiseSourceAudio.duration, noiseDragOriginSec + 0.15) };
+          noiseDragInitSel = { startSec: created.startSec, endSec: created.endSec };
         }
         clampNoiseSelection();
         drawNoiseSelectionCanvas();
+        drawNoiseMinimapCanvas();
       });
 
       canvasNoiseWave.addEventListener('pointermove', (ev) => {
         if (!noiseSourceAudio) return;
         const rect = canvasNoiseWave.getBoundingClientRect();
         const x = ((ev.clientX - rect.left) / rect.width) * canvasNoiseWave.width;
-        const padL = 36, padR = 12;
-        const plotW = canvasNoiseWave.width - padL - padR;
-        const vSpan = Math.max(0.05, noiseView.endSec - noiseView.startSec);
-        const x0 = padL + ((noiseSel.startSec - noiseView.startSec) / vSpan) * plotW;
-        const x1 = padL + ((noiseSel.endSec - noiseView.startSec) / vSpan) * plotW;
+        noiseHoverSec = noiseCanvasXToSec(ev.clientX);
 
         if (!noiseDragMode) {
-          if (Math.abs(x - x0) <= 12 || Math.abs(x - x1) <= 12) canvasNoiseWave.style.cursor = 'ew-resize';
-          else if (x > x0 && x < x1) canvasNoiseWave.style.cursor = 'grab';
+          const hitInfo = hitTestNoiseRegion(x);
+          if (hitInfo && (hitInfo.hit === 'left' || hitInfo.hit === 'right')) canvasNoiseWave.style.cursor = 'ew-resize';
+          else if (hitInfo && hitInfo.hit === 'move') canvasNoiseWave.style.cursor = 'grab';
           else canvasNoiseWave.style.cursor = 'crosshair';
+          drawNoiseSelectionCanvas();
           return;
         }
-        const curSec = noiseCanvasXToSec(ev.clientX);
+        const reg = noiseRegions.find((r) => r.id === noiseDragRegionId);
+        if (!reg) return;
+        const curSec = noiseHoverSec;
         const dur = noiseSourceAudio.duration;
         if (noiseDragMode === 'left') {
-          noiseSel.startSec = Math.max(0, Math.min(noiseSel.endSec - 0.10, curSec));
+          reg.startSec = Math.max(0, Math.min(reg.endSec - 0.08, curSec));
         } else if (noiseDragMode === 'right') {
-          noiseSel.endSec = Math.min(dur, Math.max(noiseSel.startSec + 0.10, curSec));
+          reg.endSec = Math.min(dur, Math.max(reg.startSec + 0.08, curSec));
         } else if (noiseDragMode === 'move') {
           const width = noiseDragInitSel.endSec - noiseDragInitSel.startSec;
           const dt = curSec - noiseDragOriginSec;
           const nextStart = Math.max(0, Math.min(dur - width, noiseDragInitSel.startSec + dt));
-          noiseSel = { startSec: nextStart, endSec: nextStart + width };
+          reg.startSec = nextStart;
+          reg.endSec = nextStart + width;
         } else if (noiseDragMode === 'new') {
           const lo = Math.min(noiseDragOriginSec, curSec);
           const hi = Math.max(noiseDragOriginSec, curSec);
-          noiseSel = { startSec: lo, endSec: Math.max(lo + 0.10, hi) };
+          reg.startSec = lo;
+          reg.endSec = Math.max(lo + 0.08, hi);
         }
+        noiseRegionsDirty = true;
         clampNoiseSelection();
         drawNoiseSelectionCanvas();
+        drawNoiseMinimapCanvas();
       });
 
-      canvasNoiseWave.addEventListener('pointerup', () => { noiseDragMode = null; });
-      canvasNoiseWave.addEventListener('pointercancel', () => { noiseDragMode = null; });
+      canvasNoiseWave.addEventListener('pointerup', () => { noiseDragMode = null; noiseDragRegionId = null; });
+      canvasNoiseWave.addEventListener('pointercancel', () => { noiseDragMode = null; noiseDragRegionId = null; });
+      canvasNoiseWave.addEventListener('pointerleave', () => {
+        if (!noiseDragMode) {
+          noiseHoverSec = null;
+          drawNoiseSelectionCanvas();
+        }
+      });
+
+      // Smooth mouse-wheel zoom centered on cursor position
+      canvasNoiseWave.addEventListener('wheel', (ev) => {
+        if (!noiseSourceAudio) return;
+        ev.preventDefault();
+        const cursorSec = noiseCanvasXToSec(ev.clientX);
+        const curSpan = noiseView.endSec - noiseView.startSec;
+        const factor = ev.deltaY < 0 ? 0.72 : 1.38;
+        const nextSpan = Math.max(0.20, Math.min(noiseSourceAudio.duration, curSpan * factor));
+        const ratio = curSpan > 0 ? (cursorSec - noiseView.startSec) / curSpan : 0.5;
+        let s = cursorSec - ratio * nextSpan;
+        let e = s + nextSpan;
+        if (s < 0) { e -= s; s = 0; }
+        if (e > noiseSourceAudio.duration) { s = Math.max(0, s - (e - noiseSourceAudio.duration)); e = noiseSourceAudio.duration; }
+        noiseView = { startSec: s, endSec: e };
+        drawNoiseSelectionCanvas();
+        drawNoiseMinimapCanvas();
+      }, { passive: false });
+
+      // Overview Minimap pan & viewport-edge drag
+      if (canvasNoiseMinimap) {
+        const miniXToSec = (clientX) => {
+          const rect = canvasNoiseMinimap.getBoundingClientRect();
+          const x = ((clientX - rect.left) / rect.width) * canvasNoiseMinimap.width;
+          const padL = 42, padR = 14;
+          const plotW = canvasNoiseMinimap.width - padL - padR;
+          const frac = Math.max(0, Math.min(1, (x - padL) / plotW));
+          return frac * (noiseSourceAudio ? noiseSourceAudio.duration : 1);
+        };
+        canvasNoiseMinimap.addEventListener('pointerdown', (ev) => {
+          if (!noiseSourceAudio) return;
+          canvasNoiseMinimap.setPointerCapture(ev.pointerId);
+          const sec = miniXToSec(ev.clientX);
+          const dur = noiseSourceAudio.duration;
+          const tol = dur * 0.025;
+          miniDragOriginSec = sec;
+          miniDragInitView = Object.assign({}, noiseView);
+          if (Math.abs(sec - noiseView.startSec) <= tol) miniDragMode = 'left';
+          else if (Math.abs(sec - noiseView.endSec) <= tol) miniDragMode = 'right';
+          else if (sec >= noiseView.startSec && sec <= noiseView.endSec) miniDragMode = 'pan';
+          else {
+            const span = noiseView.endSec - noiseView.startSec;
+            const s = Math.max(0, Math.min(dur - span, sec - span / 2));
+            noiseView = { startSec: s, endSec: s + span };
+            miniDragMode = 'pan';
+            miniDragInitView = Object.assign({}, noiseView);
+            drawNoiseSelectionCanvas();
+            drawNoiseMinimapCanvas();
+          }
+        });
+        canvasNoiseMinimap.addEventListener('pointermove', (ev) => {
+          if (!noiseSourceAudio || !miniDragMode) return;
+          const sec = miniXToSec(ev.clientX);
+          const dur = noiseSourceAudio.duration;
+          if (miniDragMode === 'pan') {
+            const span = miniDragInitView.endSec - miniDragInitView.startSec;
+            const s = Math.max(0, Math.min(dur - span, miniDragInitView.startSec + (sec - miniDragOriginSec)));
+            noiseView = { startSec: s, endSec: s + span };
+          } else if (miniDragMode === 'left') {
+            noiseView.startSec = Math.max(0, Math.min(noiseView.endSec - 0.20, sec));
+          } else if (miniDragMode === 'right') {
+            noiseView.endSec = Math.min(dur, Math.max(noiseView.startSec + 0.20, sec));
+          }
+          drawNoiseSelectionCanvas();
+          drawNoiseMinimapCanvas();
+        });
+        canvasNoiseMinimap.addEventListener('pointerup', () => { miniDragMode = null; });
+        canvasNoiseMinimap.addEventListener('pointercancel', () => { miniDragMode = null; });
+      }
 
       inpNoiseStart.addEventListener('change', () => {
-        noiseSel.startSec = Number(inpNoiseStart.value);
+        const reg = getActiveRegion();
+        if (!reg) return;
+        reg.startSec = Number(inpNoiseStart.value);
+        noiseRegionsDirty = true;
         clampNoiseSelection();
         drawNoiseSelectionCanvas();
+        drawNoiseMinimapCanvas();
       });
       inpNoiseEnd.addEventListener('change', () => {
-        noiseSel.endSec = Number(inpNoiseEnd.value);
+        const reg = getActiveRegion();
+        if (!reg) return;
+        reg.endSec = Number(inpNoiseEnd.value);
+        noiseRegionsDirty = true;
         clampNoiseSelection();
         drawNoiseSelectionCanvas();
+        drawNoiseMinimapCanvas();
       });
 
-      btnNoiseExpand.addEventListener('click', () => {
-        if (!noiseSourceAudio) return;
-        noiseSel.startSec = Math.max(0, noiseSel.startSec - 0.10);
-        noiseSel.endSec = Math.min(noiseSourceAudio.duration, noiseSel.endSec + 0.10);
-        clampNoiseSelection();
-        drawNoiseSelectionCanvas();
-      });
+      // Dedicated Left / Right / Both Shrink & Expand buttons
+      if (btnNoiseExpL) btnNoiseExpL.addEventListener('click', () => nudgeRegion(getActiveRegion(), -0.15, 0));
+      if (btnNoiseShrL) btnNoiseShrL.addEventListener('click', () => nudgeRegion(getActiveRegion(), 0.15, 0));
+      btnNoiseExpand.addEventListener('click', () => nudgeRegion(getActiveRegion(), -0.15, 0.15));
+      btnNoiseShrink.addEventListener('click', () => nudgeRegion(getActiveRegion(), 0.15, -0.15));
+      if (btnNoiseShrR) btnNoiseShrR.addEventListener('click', () => nudgeRegion(getActiveRegion(), 0, -0.15));
+      if (btnNoiseExpR) btnNoiseExpR.addEventListener('click', () => nudgeRegion(getActiveRegion(), 0, 0.15));
 
-      btnNoiseShrink.addEventListener('click', () => {
-        if (!noiseSourceAudio) return;
-        const len = noiseSel.endSec - noiseSel.startSec;
-        if (len <= 0.15) return;
-        const delta = Math.min(0.10, (len - 0.10) / 2);
-        noiseSel.startSec += delta;
-        noiseSel.endSec -= delta;
-        clampNoiseSelection();
-        drawNoiseSelectionCanvas();
-      });
+      if (btnNoiseAddRegion) {
+        btnNoiseAddRegion.addEventListener('click', () => {
+          if (!noiseSourceAudio) return;
+          const dur = noiseSourceAudio.duration;
+          const candidates = findQuietNoiseCandidates(6, 0.65);
+          // Pick the quietest candidate that does not heavily overlap an existing region
+          let chosen = candidates.find((c) => !noiseRegions.some((r) => !(c.endSec < r.startSec + 0.05 || c.startSec > r.endSec - 0.05)));
+          if (!chosen) {
+            const win = Math.min(0.65, dur * 0.25);
+            const lastEnd = noiseRegions.length ? Math.max(...noiseRegions.map((r) => r.endSec)) : 0;
+            const s = lastEnd + 0.20 < dur - win ? lastEnd + 0.20 : Math.max(0, dur - win);
+            chosen = { startSec: s, endSec: Math.min(dur, s + win) };
+          }
+          const created = createNoiseRegion(chosen.startSec, chosen.endSec);
+          if (created) {
+            noiseStatus.textContent = 'Added ' + created.label + ' (' + created.startSec.toFixed(2) + 's – ' + created.endSec.toFixed(2) + 's). Drag its edges to expand or shrink.';
+          }
+        });
+      }
+
+      if (btnNoiseAutofind) {
+        btnNoiseAutofind.addEventListener('click', () => {
+          if (!noiseSourceAudio) return;
+          const found = findQuietNoiseCandidates(3, 0.65);
+          noiseRegions = [];
+          noiseRegionCounter = 1;
+          found.forEach((w) => createNoiseRegion(w.startSec, w.endSec));
+          noiseView = { startSec: 0, endSec: noiseSourceAudio.duration };
+          drawNoiseSelectionCanvas();
+          drawNoiseMinimapCanvas();
+          noiseStatus.textContent = 'Auto-selected ' + noiseRegions.length + ' quiet noise region' + (noiseRegions.length > 1 ? 's' : '') + ' on the track! Adjust handles or click Capture / Clean.';
+        });
+      }
+
+      if (btnNoiseClearRegions) {
+        btnNoiseClearRegions.addEventListener('click', () => {
+          noiseRegions = [];
+          extraNoiseClips = [];
+          activeRegionId = null;
+          noiseRegionsDirty = true;
+          clampNoiseSelection();
+          drawNoiseSelectionCanvas();
+          drawNoiseMinimapCanvas();
+          syncNoiseUI();
+        });
+      }
+
+      if (btnNoisePlayTrack) {
+        btnNoisePlayTrack.addEventListener('click', () => {
+          if (!noiseSourceAudio) return;
+          playTrackSlice(noiseView.startSec, noiseView.endSec, noiseSourceAudio.name);
+        });
+      }
+      if (btnNoiseStopTrack) {
+        btnNoiseStopTrack.addEventListener('click', () => {
+          audio.playback.stop();
+          stopNoisePlayhead();
+        });
+      }
 
       btnNoiseZoomIn.addEventListener('click', () => {
         if (!noiseSourceAudio) return;
-        const center = (noiseSel.startSec + noiseSel.endSec) / 2;
-        const newSpan = Math.max(0.25, (noiseView.endSec - noiseView.startSec) * 0.5);
+        const reg = getActiveRegion();
+        const center = reg ? (reg.startSec + reg.endSec) / 2 : (noiseView.startSec + noiseView.endSec) / 2;
+        const newSpan = Math.max(0.20, (noiseView.endSec - noiseView.startSec) * 0.5);
         let s = Math.max(0, center - newSpan / 2);
         let e = Math.min(noiseSourceAudio.duration, s + newSpan);
         s = Math.max(0, e - newSpan);
         noiseView = { startSec: s, endSec: e };
         drawNoiseSelectionCanvas();
+        drawNoiseMinimapCanvas();
       });
 
       btnNoiseZoomOut.addEventListener('click', () => {
@@ -10674,26 +12341,40 @@
         s = Math.max(0, e - newSpan);
         noiseView = { startSec: s, endSec: e };
         drawNoiseSelectionCanvas();
+        drawNoiseMinimapCanvas();
       });
+
+      if (btnNoiseZoomFit) {
+        btnNoiseZoomFit.addEventListener('click', () => {
+          const reg = getActiveRegion();
+          if (!noiseSourceAudio || !reg) return;
+          const pad = Math.max(0.20, (reg.endSec - reg.startSec) * 0.65);
+          noiseView = {
+            startSec: Math.max(0, reg.startSec - pad),
+            endSec: Math.min(noiseSourceAudio.duration, reg.endSec + pad)
+          };
+          drawNoiseSelectionCanvas();
+          drawNoiseMinimapCanvas();
+        });
+      }
 
       btnNoiseZoomReset.addEventListener('click', () => {
         if (!noiseSourceAudio) return;
         noiseView = { startSec: 0, endSec: noiseSourceAudio.duration };
         drawNoiseSelectionCanvas();
+        drawNoiseMinimapCanvas();
       });
 
       btnNoisePlaySel.addEventListener('click', () => {
-        if (!noiseSourceAudio) return;
-        const fs = noiseSourceAudio.sampleRate;
-        const i0 = Math.floor(noiseSel.startSec * fs);
-        const i1 = Math.min(noiseSourceAudio.length, Math.ceil(noiseSel.endSec * fs));
-        const slice = noiseSourceAudio.channels[0].slice(i0, i1);
-        audio.playback.play(audio.createAudioData([slice], fs, 'noise_selection'));
+        const reg = getActiveRegion();
+        if (!noiseSourceAudio || !reg) return;
+        playTrackSlice(reg.startSec, reg.endSec, reg.label);
       });
 
-      btnNoiseRecord.addEventListener('click', async () => {
+      async function recordMicNoiseClip(appendAsExtra) {
         const dur = Math.max(0.5, Math.min(5.0, Number(noiseRecDur.value) || 1.0));
         btnNoiseRecord.disabled = true;
+        if (btnNoiseRecExtra) btnNoiseRecExtra.disabled = true;
         noiseProgress.value = 0;
         noiseStatus.textContent = 'Recording ' + dur.toFixed(1) + ' s of pure room noise (stay quiet)...';
         try {
@@ -10704,126 +12385,116 @@
               noiseStatus.textContent = 'Recording room noise (' + el.toFixed(1) + ' / ' + tot.toFixed(1) + ' s)...';
             }
           });
-          loadAudioIntoNoiseEditor(rec, dur);
-          noiseProgress.value = 100;
-          noiseStatus.textContent = 'Recorded ' + rec.duration.toFixed(2) + ' s room noise. Extracting noise profile...';
-          btnNoiseExtract.click();
+          if (appendAsExtra && noiseSourceAudio) {
+            const monoRec = audio.toMonoAudioData(rec);
+            const idx = extraNoiseClips.length + 1;
+            extraNoiseClips.push({
+              id: 'clip_' + Date.now() + '_' + idx,
+              label: 'Mic Noise Clip #' + idx,
+              audioData: monoRec,
+              color: REGION_COLORS[(noiseRegions.length + idx) % REGION_COLORS.length]
+            });
+            noiseRegionsDirty = true;
+            clampNoiseSelection();
+            syncNoiseUI();
+            noiseProgress.value = 100;
+            noiseStatus.textContent = 'Added recorded ' + dur.toFixed(1) + 's mic clip to your multi-noise list. Capturing combined profile...';
+            await captureAllNoiseRegionsProfile();
+          } else {
+            loadAudioIntoNoiseEditor(rec, dur);
+            noiseProgress.value = 100;
+            noiseStatus.textContent = 'Recorded ' + rec.duration.toFixed(2) + ' s room noise. Extracting noise profile...';
+            await captureAllNoiseRegionsProfile();
+          }
         } catch (err) {
           noiseStatus.textContent = err.message;
           core.errors.report('NoiseRecord', err);
         } finally {
           btnNoiseRecord.disabled = false;
+          if (btnNoiseRecExtra) btnNoiseRecExtra.disabled = false;
         }
-      });
+      }
+
+      btnNoiseRecord.addEventListener('click', () => recordMicNoiseClip(false));
+      if (btnNoiseRecExtra) btnNoiseRecExtra.addEventListener('click', () => recordMicNoiseClip(true));
 
       noiseFileInput.addEventListener('change', async (ev) => {
         const file = ev.target.files && ev.target.files[0];
         if (!file) return;
-        try {
-          const decoded = await audio.decodeAudioFile(file);
-          loadAudioIntoNoiseEditor(decoded, Math.min(1.0, decoded.duration));
-          core.store.setState({
-            inputAudio: decoded,
-            denoisedAudio: null,
-            denoisedMeta: null,
-            processedAudio: null,
-            blindEstimate: null,
-            processSourceSlot: 'original',
-            applyDenoiseBeforeDereverb: true
-          });
-          const chkDn = document.getElementById('proc-apply-denoise');
-          if (chkDn) chkDn.checked = true;
-          noiseStatus.textContent = 'Loaded "' + decoded.name + '" into Slot 1. Pick a noise engine and click Clean Noise & Create File.';
-        } catch (err) {
-          noiseStatus.textContent = 'Decode failed: ' + err.message;
-          core.errors.report('NoiseFileDecode', err);
-        }
+        await handleUserAudioUploadFile(file, 'Stage 1');
+        noiseFileInput.value = '';
       });
 
       btnNoiseUseProc.addEventListener('click', () => {
         const inp = core.store.getState().inputAudio;
         if (!inp) return;
         loadAudioIntoNoiseEditor(inp, Math.min(1.0, inp.duration));
-        noiseStatus.textContent = 'Loaded current recording into noise selector. Select the noise-only portion.';
+        noiseStatus.textContent = 'Loaded current recording into track selector. Select one or multiple noise portions.';
       });
 
-      btnNoiseDemo.addEventListener('click', () => {
-        // 4.0 s demo clip: first 1.2 s is pure room fan/hiss + 60 Hz hum, then reverberant speech-like syllables!
-        const fs = 24000;
-        const len = Math.floor(fs * 4.0);
-        const sig = new Float32Array(len);
-        let seed = 335577;
-        function rand() { seed = (seed * 16807) % 2147483647; return (seed / 2147483647) * 2 - 1; }
-        let lp = 0;
-        for (let n = 0; n < len; n++) {
-          const t = n / fs;
-          const white = rand();
-          lp = 0.72 * lp + 0.28 * white; // pink-ish fan noise
-          const hum = 0.035 * Math.sin(2 * Math.PI * 60 * t) + 0.02 * Math.sin(2 * Math.PI * 180 * t);
-          sig[n] = 0.075 * lp + hum;
-        }
-        const rt60 = 0.85;
-        const delta = (3 * Math.LN10) / rt60;
-        const syls = [{ t0: 1.35, f0: 195 }, { t0: 2.05, f0: 235 }, { t0: 2.75, f0: 180 }];
-        for (const s of syls) {
-          const stIdx = Math.floor(s.t0 * fs);
-          const dryLen = Math.floor(0.14 * fs);
-          const tailLen = Math.floor(1.0 * fs);
-          for (let n = 0; n < tailLen && stIdx + n < len; n++) {
-            const t = n / fs;
-            if (n < dryLen) {
-              const env = Math.sin(Math.PI * (n / dryLen));
-              sig[stIdx + n] += env * 0.65 * (0.6 * Math.sin(2 * Math.PI * s.f0 * t) + 0.4 * Math.sin(2 * Math.PI * s.f0 * 2.5 * t));
-            }
-            sig[stIdx + n] += Math.min(1, n / (0.03 * fs)) * Math.exp(-delta * t) * 0.20 * rand();
+      btnNoiseDemo.addEventListener('click', () => loadDemoScenario('office_fan_hum'));
+
+      // Wire all 6 Demo Test Scenario cards across Stage 1 and Stage 4
+      document.querySelectorAll('.demo-card[data-demo-id]').forEach((card) => {
+        card.addEventListener('click', () => {
+          const id = card.getAttribute('data-demo-id');
+          if (id) loadDemoScenario(id);
+        });
+      });
+
+      function collectSelectedNoiseSlices() {
+        const slices = [];
+        let refFs = noiseSourceAudio ? noiseSourceAudio.sampleRate : 48000;
+        if (noiseSourceAudio) {
+          const fs = noiseSourceAudio.sampleRate;
+          refFs = fs;
+          for (const reg of noiseRegions) {
+            const i0 = Math.floor(reg.startSec * fs);
+            const i1 = Math.min(noiseSourceAudio.length, Math.ceil(reg.endSec * fs));
+            if (i1 - i0 >= 256) slices.push(noiseSourceAudio.channels[0].slice(i0, i1));
           }
         }
-        const norm = dsp.normalizeSignal(sig, 0.85).signal;
-        const demo = audio.createAudioData([norm], fs, 'demo_noisy_reverb_4s.wav');
-        loadAudioIntoNoiseEditor(demo, 1.0);
-        core.store.setState({
-          inputAudio: demo,
-          denoisedAudio: null,
-          denoisedMeta: null,
-          processedAudio: null,
-          blindEstimate: null,
-          processSourceSlot: 'original',
-          applyDenoiseBeforeDereverb: true
-        });
-        const chkDn = document.getElementById('proc-apply-denoise');
-        if (chkDn) chkDn.checked = true;
-        noiseStatus.textContent = 'Demo loaded into Slot 1: 0.00–1.20 s is pure fan/60 Hz hum noise, 1.35–4.00 s has voice + room echo. Click Clean Noise & Create File!';
-      });
+        for (const clip of extraNoiseClips) {
+          if (clip.audioData && clip.audioData.channels[0] && clip.audioData.channels[0].length >= 256) {
+            if (!noiseSourceAudio) refFs = clip.audioData.sampleRate;
+            slices.push(clip.audioData.channels[0].slice(0));
+          }
+        }
+        return { slices, sampleRate: refFs };
+      }
 
-      btnNoiseExtract.addEventListener('click', async () => {
-        if (!noiseSourceAudio) return;
-        const fs = noiseSourceAudio.sampleRate;
-        const i0 = Math.floor(noiseSel.startSec * fs);
-        const i1 = Math.min(noiseSourceAudio.length, Math.ceil(noiseSel.endSec * fs));
-        const slice = noiseSourceAudio.channels[0].slice(i0, i1);
-        if (slice.length < 512) {
-          noiseStatus.textContent = 'Selection is too short — expand selection to at least 0.10 s.';
-          return;
+      async function captureAllNoiseRegionsProfile() {
+        const { slices, sampleRate } = collectSelectedNoiseSlices();
+        if (!slices.length) {
+          noiseStatus.textContent = 'Select at least one noise region (min 0.08 s) on the waveform first.';
+          return null;
         }
         btnNoiseExtract.disabled = true;
         noiseProgress.value = 15;
-        noiseStatus.textContent = 'Extracting noise spectrum in Web Worker...';
+        noiseStatus.textContent = 'Analyzing ' + slices.length + ' selected noise region' + (slices.length > 1 ? 's' : '') + ' in Web Worker...';
         try {
           const res = await workerBridge.extractNoiseProfile({
-            noiseSignal: slice,
-            sampleRate: fs,
+            noiseSlices: slices,
+            sampleRate,
             options: { fftSize: 2048, hopSize: 512, bandsHz: core.store.getState().bandsHz }
           }, (p) => { noiseProgress.value = Math.round(p.fraction * 100); });
+          noiseRegionsDirty = false;
           core.store.setState({ noiseProfile: res.noiseProfile });
-          noiseStatus.textContent = 'Captured noise profile (' + res.noiseProfile.durationSec + ' s, floor ' + res.noiseProfile.rmsDb.toFixed(1) + ' dBFS) in ' + res.elapsedMs.toFixed(0) + ' ms.';
+          const rCnt = res.noiseProfile.regionCount || slices.length;
+          noiseStatus.textContent = 'Captured combined fingerprint from ' + rCnt + ' noise region' + (rCnt > 1 ? 's' : '') + ' (' + res.noiseProfile.durationSec + ' s total, floor ' + res.noiseProfile.rmsDb.toFixed(1) + ' dBFS) in ' + res.elapsedMs.toFixed(0) + ' ms.';
+          clampNoiseSelection();
           syncNoiseUI();
+          return res.noiseProfile;
         } catch (err) {
           noiseStatus.textContent = err.message;
           core.errors.report('NoiseExtract', err);
+          return null;
         } finally {
-          btnNoiseExtract.disabled = false;
+          btnNoiseExtract.disabled = !(noiseRegions.length > 0 || extraNoiseClips.length > 0);
         }
-      });
+      }
+
+      btnNoiseExtract.addEventListener('click', () => captureAllNoiseRegionsProfile());
 
       btnNoiseSaveProf.addEventListener('click', () => {
         const st = core.store.getState();
@@ -10832,13 +12503,15 @@
         active.noiseProfile = JSON.parse(JSON.stringify(st.noiseProfile));
         profiles.save(active);
         renderProfilesUI();
-        noiseStatus.textContent = 'Noise profile saved into room profile "' + active.name + '".';
+        noiseStatus.textContent = 'Combined noise profile saved into room profile "' + active.name + '".';
       });
 
       btnNoiseClearProf.addEventListener('click', () => {
         core.store.setState({ noiseProfile: null });
         noiseCleanedAudio = null;
         noiseTestMetrics.textContent = '';
+        noiseRegionsDirty = true;
+        clampNoiseSelection();
         syncNoiseUI();
       });
 
@@ -10874,6 +12547,7 @@
       const selProcDenoiseEngine = document.getElementById('proc-denoise-engine');
       const selNoiseHumHz = document.getElementById('noise-hum-hz');
       const noiseEngineNote = document.getElementById('noise-engine-note');
+      const btnNoiseEnginesReset = document.getElementById('btn-noise-engines-reset');
       const inpNoiseAttLim = document.getElementById('noise-df-attlim');
       const valNoiseAttLim = document.getElementById('noise-df-attlim-val');
       const inpNoiseDfMaxFreq = document.getElementById('noise-df-maxfreq');
@@ -10882,28 +12556,47 @@
       const valNoiseDfPf = document.getElementById('noise-df-pf-val');
       const chkNoiseDfAdaptive = document.getElementById('noise-df-adaptive');
 
-      function setNoiseEngine(engine) {
-        const eng = denoise.normalizeEngineId(engine);
-        const meta = NOISE_ENGINE_META[eng] || NOISE_ENGINE_META.deepfilternet;
-        if (selNoiseEngine) selNoiseEngine.value = eng;
-        if (selProcDenoiseEngine) selProcDenoiseEngine.value = eng;
-        if (noiseEngineNote) noiseEngineNote.textContent = meta.shortNote;
-        document.querySelectorAll('#noise-engine-cards [data-noise-engine]').forEach((card) => {
-          card.classList.toggle('active', card.getAttribute('data-noise-engine') === eng);
-        });
+      function setNoiseEnginesList(nextList) {
+        const normalized = denoise.normalizeEnginesList({ engines: nextList });
+        const primary = normalized[0];
+        if (selNoiseEngine) selNoiseEngine.value = primary;
+        if (selProcDenoiseEngine) selProcDenoiseEngine.value = primary;
         const cur = core.store.getState().denoiseParams || {};
-        core.store.setState({ denoiseParams: Object.assign({}, cur, { engine: eng }) });
+        core.store.setState({ denoiseParams: Object.assign({}, cur, { engine: primary, engines: normalized }) });
         syncNoiseUI();
       }
+
+      function setNoiseEngine(engine) {
+        setNoiseEnginesList([denoise.normalizeEngineId(engine)]);
+      }
+
+      function toggleNoiseEngine(engine) {
+        const eng = denoise.normalizeEngineId(engine);
+        const current = getSelectedNoiseEngines();
+        const exists = current.indexOf(eng) >= 0;
+        let next;
+        if (exists) {
+          if (current.length <= 1) return; // keep at least 1 filter active
+          next = current.filter((id) => id !== eng);
+        } else {
+          next = current.concat([eng]);
+        }
+        setNoiseEnginesList(next);
+      }
+
       if (selNoiseEngine) selNoiseEngine.addEventListener('change', () => setNoiseEngine(selNoiseEngine.value));
       if (selProcDenoiseEngine) selProcDenoiseEngine.addEventListener('change', () => setNoiseEngine(selProcDenoiseEngine.value));
       document.querySelectorAll('#noise-engine-cards [data-noise-engine]').forEach((card) => {
-        card.addEventListener('click', () => setNoiseEngine(card.getAttribute('data-noise-engine')));
+        card.addEventListener('click', () => toggleNoiseEngine(card.getAttribute('data-noise-engine')));
       });
+      if (btnNoiseEnginesReset) {
+        btnNoiseEnginesReset.addEventListener('click', () => setNoiseEnginesList(['deepfilternet']));
+      }
 
       function updateDenoiseParamSliders() {
         const cur = core.store.getState().denoiseParams || {};
-        const engine = denoise.normalizeEngineId(selNoiseEngine ? selNoiseEngine.value : cur.engine);
+        const engines = denoise.normalizeEnginesList(cur);
+        const engine = engines[0];
         const strength = Number(inpNoiseStrength.value);
         const floor = Number(inpNoiseFloor.value);
         const smoothing = Number(inpNoiseSmooth.value);
@@ -10921,7 +12614,7 @@
         if (valNoiseAttLim) valNoiseAttLim.textContent = attLimDb + ' dB';
         if (valNoiseDfMaxFreq) valNoiseDfMaxFreq.textContent = dfMaxFreqHz + ' Hz';
         if (valNoiseDfPf) valNoiseDfPf.textContent = postFilter.toFixed(2);
-        core.store.setState({ denoiseParams: { engine, strength, floor, smoothing, passes, attLimDb, dfMaxFreqHz, postFilter, adaptiveNoise, humHz } });
+        core.store.setState({ denoiseParams: { engine, engines, strength, floor, smoothing, passes, attLimDb, dfMaxFreqHz, postFilter, adaptiveNoise, humHz } });
         drawLiveProcessingPreview();
       }
       inpNoiseStrength.addEventListener('input', updateDenoiseParamSliders);
@@ -10934,44 +12627,61 @@
       if (selNoiseHumHz) selNoiseHumHz.addEventListener('change', updateDenoiseParamSliders);
 
       async function runStage1DenoiseAndCreateSlot2(options = {}) {
-        const st = core.store.getState();
-        const dn = st.denoiseParams || { engine: 'deepfilternet' };
-        const engId = denoise.normalizeEngineId(dn.engine);
-        const meta = NOISE_ENGINE_META[engId] || NOISE_ENGINE_META.deepfilternet;
         if (!noiseSourceAudio) return null;
-        if (!meta.auto && !st.noiseProfile) {
-          noiseStatus.textContent = 'Select a 1s noise portion and click Capture 1s Noise Profile first (or pick an auto-adaptive filter).';
+        // Automatically capture ALL selected noise regions if any were added or adjusted!
+        const hasSelectedRegions = noiseRegions.length > 0 || extraNoiseClips.length > 0;
+        let activeProfile = core.store.getState().noiseProfile;
+        if (hasSelectedRegions && (noiseRegionsDirty || !activeProfile)) {
+          activeProfile = await captureAllNoiseRegionsProfile();
+        }
+        const st = core.store.getState();
+        const dn = st.denoiseParams || { engine: 'deepfilternet', engines: ['deepfilternet'] };
+        const engines = denoise.normalizeEnginesList(dn);
+        const chainLabel = formatEnginesChainLabel(engines);
+        const isAuto = engines.some((e) => NOISE_ENGINE_META[e] && NOISE_ENGINE_META[e].auto);
+        if (!isAuto && !activeProfile) {
+          noiseStatus.textContent = 'Select at least one noise region on the waveform first (or toggle an auto-adaptive filter).';
           return null;
         }
         btnNoiseApplyTest.disabled = true;
         if (easyNoiseHear) easyNoiseHear.disabled = true;
         noiseProgress.value = 0;
         const passes = Math.max(1, Math.min(5, Math.round(Number(dn.passes || 1))));
-        noiseStatus.textContent = 'Running ' + meta.label + ' (' + passes + '×) to create Slot 2 Denoised File...';
+        noiseStatus.textContent = 'Running ' + chainLabel + ' (' + passes + '×) to create Slot 2 Denoised File...';
         try {
           const res = await workerBridge.denoiseAudio({
             signal: noiseSourceAudio.channels[0],
             sampleRate: noiseSourceAudio.sampleRate,
-            noiseProfile: st.noiseProfile || null,
-            params: Object.assign({}, dn, { engine: engId, passes })
+            noiseProfile: activeProfile || null,
+            params: Object.assign({}, dn, { engines, engine: engines[0], passes })
           }, (p) => {
             noiseProgress.value = Math.round(p.fraction * 100);
             noiseStatus.textContent = p.message;
           });
           const baseName = noiseSourceAudio.name.replace(/\.[^.]+$/, '');
-          const denoisedName = baseName + '_' + engId + '_clean.wav';
+          const slug = engines.length > 1 ? 'multi_clean' : (engines[0] + '_clean');
+          const denoisedName = baseName + '_' + slug + '.wav';
           noiseCleanedAudio = audio.createAudioData([res.signal], res.sampleRate, denoisedName);
-          const i0 = Math.floor(noiseSel.startSec * res.sampleRate);
-          const i1 = Math.min(res.signal.length, Math.ceil(noiseSel.endSec * res.sampleRate));
-          const selBeforeDb = dsp.computeRmsDb(noiseSourceAudio.channels[0].subarray(i0, i1));
-          const selAfterDb = dsp.computeRmsDb(res.signal.subarray(i0, i1));
+
+          // Measure average noise reduction across ALL selected track regions (or active region)
+          const evalRegions = noiseRegions.length ? noiseRegions : [{ startSec: 0, endSec: Math.min(1.0, noiseSourceAudio.duration) }];
+          let sumBefore = 0, sumAfter = 0, nEval = 0;
+          for (const reg of evalRegions) {
+            const i0 = Math.floor(reg.startSec * res.sampleRate);
+            const i1 = Math.min(res.signal.length, Math.ceil(reg.endSec * res.sampleRate));
+            if (i1 > i0) {
+              sumBefore += dsp.computeRmsDb(noiseSourceAudio.channels[0].subarray(i0, i1));
+              sumAfter += dsp.computeRmsDb(res.signal.subarray(i0, i1));
+              nEval++;
+            }
+          }
+          const selBeforeDb = nEval > 0 ? sumBefore / nEval : dsp.computeRmsDb(noiseSourceAudio.channels[0]);
+          const selAfterDb = nEval > 0 ? sumAfter / nEval : dsp.computeRmsDb(res.signal);
           const dropDb = selAfterDb - selBeforeDb;
           const dropText = dropDb <= 0 ? (Math.abs(dropDb).toFixed(1) + ' dB noise cut') : (dropDb.toFixed(1) + ' dB');
           const humNote = (res.stats && res.stats.mainsHz) ? (' · ' + res.stats.mainsHz + ' Hz notch') : '';
-          const cohNote = (res.stats && typeof res.stats.meanHarmonicCoherence === 'number')
-            ? (' · coherence ' + res.stats.meanHarmonicCoherence.toFixed(2))
-            : '';
-          noiseTestMetrics.textContent = meta.label + ' (' + (res.stats.passes || passes) + '×) | Noise slice: ' + selBeforeDb.toFixed(1) + ' -> ' + selAfterDb.toFixed(1) + ' dBFS (' + dropText + ')' + humNote + cohNote;
+          const regNote = evalRegions.length > 1 ? (' across ' + evalRegions.length + ' noise regions') : '';
+          noiseTestMetrics.textContent = chainLabel + ' (' + (res.stats.passes || passes) + '×) | Noise' + regNote + ': ' + selBeforeDb.toFixed(1) + ' -> ' + selAfterDb.toFixed(1) + ' dBFS (' + dropText + ')' + humNote;
 
           // Create reusable Slot 2 Denoised File & automatically reference it in Stage 4!
           const curStore = core.store.getState();
@@ -10981,9 +12691,11 @@
             inputAudio: curStore.inputAudio || noiseSourceAudio,
             denoisedAudio: noiseCleanedAudio,
             denoisedMeta: {
-              engine: engId,
-              engineLabel: meta.label,
+              engine: engines[0],
+              engines,
+              engineLabel: chainLabel,
               passes: res.stats.passes || passes,
+              regionCount: activeProfile ? (activeProfile.regionCount || evalRegions.length) : 0,
               dropDb: Number(dropDb.toFixed(1)),
               dropText,
               createdAt: Date.now()
@@ -10991,7 +12703,7 @@
             processSourceSlot: 'denoised',
             applyDenoiseBeforeDereverb: false
           });
-          noiseStatus.textContent = 'Created Slot 2 Denoised File ("' + denoisedName + '") — automatically linked to Stage 4 & Stage 5!';
+          noiseStatus.textContent = 'Created Slot 2 Denoised File ("' + denoisedName + '") using ' + chainLabel + ' — automatically linked to Stage 4 & Stage 5!';
           syncNoiseUI();
           syncAllAudioSlotsUI();
           if (options.autoPlay) audio.playback.play(noiseCleanedAudio);
@@ -11009,12 +12721,15 @@
       btnNoiseApplyTest.addEventListener('click', () => runStage1DenoiseAndCreateSlot2({ autoPlay: false }));
 
       btnNoisePlayOrig.addEventListener('click', () => {
-        if (noiseSourceAudio) audio.playback.play(noiseSourceAudio);
+        if (noiseSourceAudio) playTrackSlice(0, noiseSourceAudio.duration, noiseSourceAudio.name);
       });
       btnNoisePlayClean.addEventListener('click', () => {
         if (noiseCleanedAudio) audio.playback.play(noiseCleanedAudio);
       });
-      btnNoiseStop.addEventListener('click', () => audio.playback.stop());
+      btnNoiseStop.addEventListener('click', () => {
+        audio.playback.stop();
+        stopNoisePlayhead();
+      });
       document.getElementById('btn-noise-next').addEventListener('click', () => switchToTab('panel-calibrate'));
 
       /* ---- STEP 3: Impulse, Decay Proportion, Air Absorption & Reflections ---- */
@@ -11554,13 +13269,13 @@
         const cal = st.impulseCal || { decayScale: 1.0, airScale: 1.0, reflectionTlMs: 50, reflectionDamping: 1.0 };
         const effRt60 = computeCalibratedRt60Map(baseRt60, bands, cal);
         const params = st.suppressorParams || { Tl: 0.05, alpha: 1.0, beta: 0.1 };
-        const Tl = Math.max(0.01, Number(params.Tl || 0.05));
-        const alpha = Math.max(0, Number(params.alpha || 1.0));
-        const beta = Math.max(0.1, Number(params.beta || 0.1));
-        const dn = st.denoiseParams || { engine: 'deepfilternet', passes: 1, attLimDb: 36, floor: 0.12 };
-        const dnEngineId = denoise.normalizeEngineId(dn.engine);
-        const dnMeta = NOISE_ENGINE_META[dnEngineId] || NOISE_ENGINE_META.deepfilternet;
-        const isAutoEngine = dnEngineId !== 'spectral';
+        const Tl = Math.max(0.01, Number(params.Tl !== undefined ? params.Tl : 0.05));
+        const alpha = Math.max(0, Number(params.alpha !== undefined ? params.alpha : 1.0));
+        const beta = Math.max(0.1, Number(params.beta !== undefined ? params.beta : 0.1));
+        const dn = st.denoiseParams || { engine: 'deepfilternet', engines: ['deepfilternet'], passes: 1, attLimDb: 36, floor: 0.12 };
+        const dnEngines = denoise.normalizeEnginesList(dn);
+        const dnChainLabel = formatEnginesChainLabel(dnEngines);
+        const isAutoEngine = dnEngines.some((id) => id !== 'spectral');
         const usingSlot2 = Boolean(st.processSourceSlot === 'denoised' && st.denoisedAudio);
         const hasDenoise = Boolean(st.applyDenoiseBeforeDereverb && (isAutoEngine || st.noiseProfile));
         const noisePasses = Math.max(1, Math.min(5, Math.round(Number(dn.passes || 1))));
@@ -11722,7 +13437,7 @@
           (usingSlot2 && !hasDenoise
             ? '1) Input: Slot 2 Denoised File (already cleaned) → '
             : hasDenoise
-              ? ('1) ' + dnMeta.label + ' ' + noisePasses + '× (up to -' + denoiseDropDb.toFixed(0) + ' dB' + (st.noiseProfile ? (' @ ' + noiseFloorDb.toFixed(0) + ' dBFS') : ' auto') + ') → ')
+              ? ('1) ' + dnChainLabel + ' ' + noisePasses + '× (up to -' + denoiseDropDb.toFixed(0) + ' dB' + (st.noiseProfile ? (' @ ' + noiseFloorDb.toFixed(0) + ' dBFS') : ' auto') + ') → ')
               : '1) Noise OFF → ') +
           '2) Reverb ' + reverbPasses + '× (protect 0–' + Math.round(tlMs) + ' ms, tail ≈ -' + tailDropDb.toFixed(1) + ' dB)';
       }
@@ -11825,7 +13540,10 @@
           updateStageToggleButtons();
           if (pid === 'panel-room') updateRoomPredictionAndDraw();
           if (pid === 'panel-process') drawLiveProcessingPreview();
-          if (pid === 'panel-noise') drawNoiseSelectionCanvas();
+          if (pid === 'panel-noise') {
+            drawNoiseSelectionCanvas();
+            drawNoiseMinimapCanvas();
+          }
           if (pid === 'panel-impulse') {
             drawImpulseDecayCanvas();
             drawAirAbsorptionCurveCanvas();
@@ -11841,6 +13559,8 @@
         else document.documentElement.removeAttribute('data-theme');
         if (btnThemeToggle) btnThemeToggle.textContent = dark ? 'Light Studio' : 'Dark Studio';
         try { localStorage.setItem('acoustic_studio_theme', dark ? 'dark' : 'light'); } catch (_) {}
+        if (typeof drawNoiseSelectionCanvas === 'function') drawNoiseSelectionCanvas();
+        if (typeof drawNoiseMinimapCanvas === 'function') drawNoiseMinimapCanvas();
       }
       if (btnThemeToggle) {
         btnThemeToggle.addEventListener('click', () => {
@@ -11894,9 +13614,11 @@
       const btnSlotOrigLoad = document.getElementById('btn-slot-orig-load');
       const btnSlotOrigPlay = document.getElementById('btn-slot-orig-play');
       const btnSlotDnPlay = document.getElementById('btn-slot-dn-play');
+      const btnSlotDnMp3 = document.getElementById('btn-slot-dn-mp3');
       const btnSlotDnWav = document.getElementById('btn-slot-dn-wav');
       const btnSlotDnUse = document.getElementById('btn-slot-dn-use');
       const btnSlotFinalPlay = document.getElementById('btn-slot-final-play');
+      const btnSlotFinalMp3 = document.getElementById('btn-slot-final-mp3');
       const btnSlotFinalWav = document.getElementById('btn-slot-final-wav');
       if (btnSlotOrigLoad) btnSlotOrigLoad.addEventListener('click', () => noiseFileInput.click());
       if (btnSlotOrigPlay) btnSlotOrigPlay.addEventListener('click', () => {
@@ -11907,9 +13629,13 @@
         const dn = core.store.getState().denoisedAudio;
         if (dn) audio.playback.play(dn);
       });
+      if (btnSlotDnMp3) btnSlotDnMp3.addEventListener('click', () => {
+        const dn = core.store.getState().denoisedAudio;
+        if (dn) audio.triggerWavDownload(audio.encodeMp3(dn, 192), audio.stripAudioExt(dn.name) + '.mp3');
+      });
       if (btnSlotDnWav) btnSlotDnWav.addEventListener('click', () => {
         const dn = core.store.getState().denoisedAudio;
-        if (dn) audio.triggerWavDownload(audio.encodeWav(dn, 16), dn.name.endsWith('.wav') ? dn.name : (dn.name + '.wav'));
+        if (dn) audio.triggerWavDownload(audio.encodeWav(dn, 16), audio.stripAudioExt(dn.name) + '.wav');
       });
       if (btnSlotDnUse) btnSlotDnUse.addEventListener('click', () => {
         setStage4SourceSlot('denoised');
@@ -11919,14 +13645,19 @@
         const out = core.store.getState().processedAudio;
         if (out) audio.playback.play(out);
       });
+      if (btnSlotFinalMp3) btnSlotFinalMp3.addEventListener('click', () => {
+        const out = core.store.getState().processedAudio;
+        if (out) audio.triggerWavDownload(audio.encodeMp3(out, 192), audio.stripAudioExt(out.name) + '.mp3');
+      });
       if (btnSlotFinalWav) btnSlotFinalWav.addEventListener('click', () => {
         const out = core.store.getState().processedAudio;
-        if (out) audio.triggerWavDownload(audio.encodeWav(out, 16), out.name + '_16bit.wav');
+        if (out) audio.triggerWavDownload(audio.encodeWav(out, 16), audio.stripAudioExt(out.name) + '_16bit.wav');
       });
 
       // Stage 1 Denoised Reference Box quick buttons
       const btnStage1PlayOrig = document.getElementById('btn-stage1-play-orig');
       const btnStage1PlayDn = document.getElementById('btn-stage1-play-dn');
+      const btnStage1SaveMp3 = document.getElementById('btn-stage1-save-mp3');
       const btnStage1SaveWav = document.getElementById('btn-stage1-save-wav');
       const btnStage1GotoClean = document.getElementById('btn-stage1-goto-clean');
       if (btnStage1PlayOrig) btnStage1PlayOrig.addEventListener('click', () => {
@@ -11937,9 +13668,13 @@
         const dn = core.store.getState().denoisedAudio || noiseCleanedAudio;
         if (dn) audio.playback.play(dn);
       });
+      if (btnStage1SaveMp3) btnStage1SaveMp3.addEventListener('click', () => {
+        const dn = core.store.getState().denoisedAudio || noiseCleanedAudio;
+        if (dn) audio.triggerWavDownload(audio.encodeMp3(dn, 192), audio.stripAudioExt(dn.name) + '.mp3');
+      });
       if (btnStage1SaveWav) btnStage1SaveWav.addEventListener('click', () => {
         const dn = core.store.getState().denoisedAudio || noiseCleanedAudio;
-        if (dn) audio.triggerWavDownload(audio.encodeWav(dn, 16), dn.name.endsWith('.wav') ? dn.name : (dn.name + '.wav'));
+        if (dn) audio.triggerWavDownload(audio.encodeWav(dn, 16), audio.stripAudioExt(dn.name) + '.wav');
       });
       if (btnStage1GotoClean) btnStage1GotoClean.addEventListener('click', () => {
         setStage4SourceSlot('denoised');
@@ -11949,14 +13684,9 @@
       // ---- Easy Hero Quick Actions (Stages 1-5) ----
       const easyNoiseRec = document.getElementById('easy-noise-rec');
       const easyNoiseLoad = document.getElementById('easy-noise-load');
-      const easyNoiseDemo = document.getElementById('easy-noise-demo');
       const easyNoiseNext = document.getElementById('easy-noise-next');
       if (easyNoiseRec) easyNoiseRec.addEventListener('click', () => btnNoiseRecord.click());
       if (easyNoiseLoad) easyNoiseLoad.addEventListener('click', () => noiseFileInput.click());
-      if (easyNoiseDemo) easyNoiseDemo.addEventListener('click', () => {
-        btnNoiseDemo.click();
-        setTimeout(syncJourneyAndEasyStates, 60);
-      });
       if (easyNoiseHear) easyNoiseHear.addEventListener('click', async () => {
         if (!noiseSourceAudio) return;
         const dn = core.store.getState().denoiseParams || { engine: 'deepfilternet' };
@@ -12003,40 +13733,13 @@
 
       // Step 4 Easy buttons
       const easyProcLoad = document.getElementById('easy-proc-load');
-      const easyProcDemo = document.getElementById('easy-proc-demo');
       if (easyProcLoad) easyProcLoad.addEventListener('click', () => procFileInput.click());
-      if (easyProcDemo) easyProcDemo.addEventListener('click', () => document.getElementById('btn-proc-demo').click());
       if (easyProcRun) easyProcRun.addEventListener('click', () => btnProcRun.click());
       if (easyProcPlay) easyProcPlay.addEventListener('click', () => btnProcPlayOut.click());
       if (easyProcCompare) easyProcCompare.addEventListener('click', () => switchToTab('panel-compare'));
 
-      document.querySelectorAll('[data-easy-strength]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const lvl = btn.getAttribute('data-easy-strength');
-          document.querySelectorAll('[data-easy-strength]').forEach((b) => b.classList.toggle('active-choice', b === btn));
-          if (lvl === 'soft') {
-            document.getElementById('btn-preset-gentle').click();
-            setNoisePasses(1);
-            core.store.setState({ reverbPasses: 1 });
-          } else if (lvl === 'balanced') {
-            document.getElementById('btn-preset-balanced').click();
-            setNoisePasses(1);
-            core.store.setState({ reverbPasses: 1 });
-          } else if (lvl === 'deep') {
-            document.getElementById('btn-preset-strong').click();
-            setNoisePasses(2);
-            core.store.setState({ reverbPasses: 2 });
-          }
-          const rpEl = document.getElementById('proc-reverb-passes');
-          const rpVal = document.getElementById('proc-reverb-passes-val');
-          if (rpEl && rpVal) {
-            const p = core.store.getState().reverbPasses || 1;
-            rpEl.value = String(p);
-            rpVal.textContent = p + '×';
-          }
-          drawLiveProcessingPreview();
-        });
-      });
+      // Initialize De-Reverb Strength at 55% Balanced on startup
+      applyDereverbStrengthPct(55, { silent: true });
 
       // Step 5 Easy buttons (3-Way Listening: Slot 1 Original / Slot 2 Denoised / Slot 3 Final Clean)
       const easyCmpOrig = document.getElementById('easy-cmp-orig');
@@ -12044,6 +13747,7 @@
       const easyCmpClean = document.getElementById('easy-cmp-clean');
       const easyCmpAb = document.getElementById('easy-cmp-ab');
       const easyCmpStop = document.getElementById('easy-cmp-stop');
+      const easyCmpSaveMp3 = document.getElementById('easy-cmp-save-mp3');
       const easyCmpSave = document.getElementById('easy-cmp-save');
       if (easyCmpOrig) easyCmpOrig.addEventListener('click', () => document.getElementById('btn-cmp-play-orig').click());
       if (easyCmpDenoised) easyCmpDenoised.addEventListener('click', () => {
@@ -12053,6 +13757,7 @@
       if (easyCmpClean) easyCmpClean.addEventListener('click', () => document.getElementById('btn-cmp-play-proc').click());
       if (easyCmpAb) easyCmpAb.addEventListener('click', () => document.getElementById('btn-cmp-ab').click());
       if (easyCmpStop) easyCmpStop.addEventListener('click', () => document.getElementById('btn-cmp-stop').click());
+      if (easyCmpSaveMp3) easyCmpSaveMp3.addEventListener('click', () => exportCompareAudio('processed', 'mp3'));
       if (easyCmpSave) easyCmpSave.addEventListener('click', () => btnCmpWav16.click());
 
       /* =========================================================================
@@ -12625,6 +14330,7 @@
       // Initialize Step 1, Step 3, Step 4, Audio Slots, Journey Rail, and Library on startup
       syncCalibrationSliders();
       drawNoiseSelectionCanvas();
+      drawNoiseMinimapCanvas();
       syncNoiseUI();
       drawImpulseDecayCanvas();
       drawAirAbsorptionCurveCanvas();
